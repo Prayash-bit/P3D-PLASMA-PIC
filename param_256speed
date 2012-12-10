@@ -1,0 +1,91 @@
+! Precision of Real Numbers
+! default:
+#define drk 8
+! Particles:
+#define prk 4
+
+! box dimensions
+! processors in each space directions
+#define pex 16
+#define pey 16
+#define pez 1
+! grid points per processor (power of two in each direction highly recommended)
+! nz must be power of two, nx and should be powers of two for multigrid
+! if nz=1 set pez=1 (2D case)
+#define nx 64
+#define ny 64
+#define nz 1
+! box dimensions
+#define lx 12.8
+#define ly 12.8
+#define lz 1.
+
+! physical and numerical parameters
+#define c_2 625.
+#define m_e 0.01
+#define dt 0.001
+#define substeps 2
+#define boundary_condition periodic
+#define diagout 1.
+#define subtract_average_rho
+!#define relativistic
+!#define smooth_e_j_rho
+#define steps_per_energy_out 10
+#define steps_per_partsort 10
+
+! movie diagnostics
+#define movie_header "movieempty.h" 
+#define double_byte
+!#define four_byte
+!#define movieout 2.0
+#define movieout 0.01
+
+! other definitions
+#define head 'p3d'
+#define bufsize 5000
+#define maxparticles 10000000
+#define nchannels 16
+#define maxruntime 5000
+
+! initialization
+#define init_scheme initspeed
+#define ppg 500
+#define T_e 1.
+#define T_i 1.
+#define w0 0.5
+#define psi0 0.0
+!#define n_0 0.
+!#define alt_initial_current
+!#define smooth_sheet
+#define b0 0.
+!#define n_frac 0.
+
+! multigrid parameters
+#define nu1 4
+#define nu2 4
+#define nu3 20
+#define maxiter 1000
+#define eps 1e-3
+#define norm_res
+#define mgverbose
+!#define mgverbose2
+#define alt_restrict_prolong
+#define skip_poisson 10
+#define coarsegrid_sor
+#define miniter 4
+#define JACOBI
+!#define GS_RB
+!#define WCYCLE
+
+! domain for post processing
+#define pexv 1
+#define peyv 1
+#define pezv 1
+#define nxv 256
+#define nyv 256
+#define nzv 1
+
+
+
+
+
