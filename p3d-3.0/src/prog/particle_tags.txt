@@ -1,0 +1,2 @@
+Allocate( poi (1))
+poi(1)=0
