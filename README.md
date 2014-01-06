@@ -1,3 +1,6 @@
+11/5/2013: In the process of committing a new framework that will make
+using github much more natural while using p3d. 
+
 12/10/2012: Setting up "official" p3d repository. First commit of a README file.
 
 12/10/12: To use the code the following directory structure is assumed: ~/p3d-2.2/ exists, with the subdirectories p3d-2.2/bin/, p3d-2.2/prog/, and p3d-2.2/prog/src. The places this matters are: 1. makefile-yellowstone in the VPATH command 2. exp3d_speed. Search for ROOT
