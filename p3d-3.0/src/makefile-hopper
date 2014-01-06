@@ -25,7 +25,7 @@ OBJS_FLUID = $(OBJS_BASE) twofluid.o p3d-twofluid.o
 OBJS_HYB = $(OBJS_BASE) particles.o hybrid.o p3d-hybrid.o
 OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
-VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src/
+VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
 
 # Blank suffixes line insures the .f files are not treated as source
 .SUFFIXES:
@@ -97,7 +97,7 @@ p3d-twofluid: $(OBJS_FLUID)
 # is usually a symlink there pointing "makefile" to the appropriate
 # file.
 clean:
-	rm $(VPATH)/../*.{f,o,oo,mod}
+	rm $(VPATH)/prog/*.{f,o,oo,mod}
 
 # Everything depends on param_*, so recompile all files if it changes
 $(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o volume.o ener.o: param_$(par)
