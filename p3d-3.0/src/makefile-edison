@@ -21,7 +21,7 @@ OBJS_FLUID = $(OBJS_BASE) twofluid.o p3d-twofluid.o
 OBJS_HYB = $(OBJS_BASE) particles.o hybrid.o p3d-hybrid.o
 OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
-VPATH = $(HOME)/play-2.2/p3d-2.2/prog/src
+VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/
 
 # Blank suffixes line insures the .f files are not treated as source
 .SUFFIXES:
