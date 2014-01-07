@@ -1,6 +1,6 @@
 V27 0x4 nr
 7 nraux.f S582 0
-01/06/2014  14:06:36
+01/07/2014  11:07:12
 use nrtype private
 enduse
 D 56 24 623 272 622 7
