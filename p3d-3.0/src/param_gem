@@ -43,7 +43,7 @@
 !#define extra_ran_seed 9245
 
 ! movie parameters
-#define movie_header "movie_pic.h" 
+#define movie_header "movie_pic3.0.h" 
 #define double_byte
 !#define four_byte
 #define movieout 0.004
