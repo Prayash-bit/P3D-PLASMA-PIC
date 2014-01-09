@@ -1,6 +1,6 @@
 V27 0x4 ran_state
 9 ran_num.f S582 0
-01/09/2014  11:30:06
+01/09/2014  13:01:21
 use nrtype public 0 direct
 enduse
 D 110 21 6 2 122 121 0 1 0 0 1
