@@ -1,4 +1,4 @@
 # This should make git ignore everything in the prog directory
-p3d-3.0/src/prog/
+~/P3D-PLASMA-PIC/p3d-3.0/src/prog/
 # Ignore modified temporary files
 *~
