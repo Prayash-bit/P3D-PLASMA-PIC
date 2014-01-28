@@ -1,4 +1,9 @@
 # This should make git ignore everything in the prog directory
 p3d-3.0/src/prog/
+
 # Ignore modified temporary files
 *~
+
+# Ignore all files in runtime directory, e.g., param files and shell
+# scripts used for running the code.
+p3d-3.0/runtime/
