@@ -1,4 +1,3 @@
-
 !******************************************************************************
 ! 3D particle code: random number generator
 ! Marc Swisdak, 2007
