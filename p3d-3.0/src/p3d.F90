@@ -208,7 +208,7 @@ Program p3d
 ! MS: Changed .true. to .false.  The idea is that if div(B) is not
 ! zero at t=0, this hack will not help.  Keeping it true also means
 ! that on re-starts the magnetic field gets a random jostle so that
-! othersie identical runs, one with a restart and one without, will
+! otherwise identical runs, one with a restart and one without, will
 ! diverge.
   call divergence(e1x,e1y,e1z,b1x,b1y,b1z,.false.)
 ! NEW: B must be smoothed initially to keep j = curl(B).  If not done

@@ -18,10 +18,10 @@
   #else
     Real(kind=drk) :: t_movieout
   #endif
-  Integer :: fileinfo,filetype,i_movie,moviecount
-  Integer, Dimension(3) :: sizes,subsizes,starts
-  Integer, Dimension(30) :: fh
-  Integer(kind=MPI_OFFSET_KIND) :: disp,offset
+    Integer :: fileinfo,filetype,i_movie,moviecount
+    Integer, Dimension(3) :: sizes,subsizes,starts
+    Integer, Dimension(30) :: fh
+    Integer(kind=MPI_OFFSET_KIND) :: disp,offset
 #endif
 
 #ifdef movie_open

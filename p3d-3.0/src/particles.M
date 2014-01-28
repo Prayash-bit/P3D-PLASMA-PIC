@@ -463,9 +463,9 @@ Subroutine calc_p(rv,np,mass_in,reset,stress_tensor)
 ! MS: 10/2013.  Added flag to output the full stress tensor rather
 ! than the pressure tensor, the difference being the inclusion of the
 ! convective velocity in the former.  Note: Triggering this flag is
-! potentially dangerous as their will be indication in the name of the
-! movie file that something different has been plotted.  A note will
-! be writte in p3d.stdout
+! potentially dangerous as there will be no indication in the name of
+! the movie file that something different has been plotted.  A note
+! will be written in p3d.stdout
 
   Use pe_env
   Use partfield
@@ -591,9 +591,6 @@ Subroutine calc_p(rv,np,mass_in,reset,stress_tensor)
   call bound_rho_j(pressure(4,:,:,:))
   call bound_rho_j(pressure(5,:,:,:))
   call bound_rho_j(pressure(6,:,:,:))
-
-
-
   call bound_rho_j(momentum(1,:,:,:))
   call bound_rho_j(momentum(2,:,:,:))
   call bound_rho_j(momentum(3,:,:,:))

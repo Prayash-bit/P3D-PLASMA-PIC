@@ -38,10 +38,6 @@ Subroutine bound_e(ex,ey,ez)
   call dirichlet(0,0,ex)
   call von_neumann(0,0,ey)
   call dirichlet(0,0,ez)
-! MS in the house going crazy
-!  call dirichlet(0,0,ex)
-!  call dirichlet(0,0,ey)
-!  call dirichlet(0,0,ez)
 #else
   we never should get here
 #endif
@@ -68,9 +64,6 @@ Subroutine bound_b(bx,by,bz)
   call von_neumann(0,0,bx)
   call dirichlet(0,0,by)
   call von_neumann(0,0,bz)
-!  call dirichlet(0,0,bx)
-!  call dirichlet(0,0,by)
-!  call dirichlet(0,0,bz)
 #else
   we never should get here
 #endif
@@ -123,10 +116,6 @@ Subroutine bound_j(jx,jy,jz)
   call dirichlet(0,0,jx)
   call von_neumann(0,0,jy)
   call dirichlet(0,0,jz)
-! MS in the house
-!  call dirichlet(0,0,jx)
-!  call dirichlet(0,0,jy)
-!  call dirichlet(0,0,jz)
 #else
   we never should get here
 #endif
@@ -238,8 +227,6 @@ Subroutine virtual_charge(mc)
 #elif (boundary_condition == gem_3d)
 ! gem reconnection setup of harris sheet, 3D case with conducting wall
   mc=-1                            ! virtual charge with opposite sign
-! MS again
-!  mc=1
 #else
   we never should get here
 #endif
@@ -268,13 +255,14 @@ Subroutine virtual_current(mcx,mcy,mcz)
 ! the image charge (see virtual_charge) is actually of opposite sign,
 ! so an alternate (and perhaps better) way of thinking of this is a
 ! particle with opposite sign with vx and vz flipped and vy the same.
-!  mcx = 1                         ! virtual particle: same momentum 
-!  mcy =-1                         ! in x and z, opposite momentum in y   
-!  mcz = 1
-! MS
-  mcx = -1                         ! virtual particle: same momentum 
-  mcy = -1                         ! in x and z, opposite momentum in y   
-  mcz = -1
+  mcx = 1                         ! virtual particle: same momentum 
+  mcy =-1                         ! in x and z, opposite momentum in y   
+  mcz = 1
+! MS: Musings about BCs led me to think about the following, but 
+! since it is untested (and probably wrong), keep it commented.
+!  mcx = -1                         ! virtual particle: same momentum 
+!  mcy = -1                         ! in x and z, opposite momentum in y   
+!  mcz = -1
 #else
   we never should get here
 #endif
