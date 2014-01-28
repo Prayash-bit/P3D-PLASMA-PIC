@@ -1,9 +1,5 @@
 #******************************************************************************
-#                  3D particle code: makefile for IBM SP
-#                           Andreas Zeiler, 1999
-#
-#                        LATEST CHANGE: June 11, 2003
-#
+#                  3D particle code: makefile for NERSC's hopper
 #******************************************************************************
 
 OPTIMIZE    = -fast -Mipa -O3
@@ -26,6 +22,7 @@ OBJS_HYB = $(OBJS_BASE) particles.o hybrid.o p3d-hybrid.o
 OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
 VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
+vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
 
 # Blank suffixes line insures the .f files are not treated as source
 .SUFFIXES:

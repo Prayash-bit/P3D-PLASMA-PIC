@@ -1,9 +1,5 @@
 #******************************************************************************
-#                  3D particle code: makefile for IBM SP
-#                           Andreas Zeiler, 1999
-#
-#                        LATEST CHANGE: June 11, 2003
-#
+#                  3D particle code: makefile for NERSC's edison
 #******************************************************************************
 
 OPTIMIZE    = -fast -no-ipo
