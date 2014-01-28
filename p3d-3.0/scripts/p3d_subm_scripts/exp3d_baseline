@@ -198,7 +198,7 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
     mkdir -p $RUNDIR
   endif
   cd $RUNDIR
-  cp -f $ROOT/bin/$0 .
+  cp -f $ROOT/scripts/$0 .
   mkdir -p staging
 
 # If we indicated no initialization and no RESTART, go and get the files we
