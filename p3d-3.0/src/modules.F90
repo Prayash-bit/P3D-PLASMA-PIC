@@ -130,6 +130,14 @@ Contains
     totalsum=sumtotal
   End Function totalsum
 
+  Function totalsumint(sum)
+    Implicit None
+    Integer :: sum, sumtotal, totalsumint
+    Integer :: mpi_err
+    call MPI_Allreduce(sum,sumtotal,1,mpi_integer,MPI_SUM,MPI_COMM_WORLD,mpi_err)
+    totalsumint = sumtotal
+  End Function totalsumint
+
   Function reducesum_logical(sum)
     ! MS: Reduction on processor 0.
     Implicit None

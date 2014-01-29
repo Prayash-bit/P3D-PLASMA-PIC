@@ -162,7 +162,6 @@ Program p3d
      write(6,*) '  default precision       = ',drk
      write(6,*) '  precision for particles = ',prk
      write(6,*) '********** parameters **********'
-     write(6,"(A)") ' ENERGY: Total, EM, Kinetic'
      write(6,*)
   endif
   call flush(6)
@@ -177,7 +176,12 @@ Program p3d
   call partsort(rvi,np_i)
   call partsort(rve,np_e)
 
-! print load balance statistics
+! print energy and load balance statistics
+  if (myproc==0) then 
+    write(6,*)
+    write(6,"(A)") 'ENERGY: Total, EM, Kinetic'
+  endif
+  call energy()
   call load_balance()
   t_diag=t+diagout
 ! initialize e2,b2
@@ -199,7 +203,6 @@ Program p3d
   call calc_j(rve,np_e,real(-1.,drk),.false.)
 ! NEW: If J is smoothed here, B must be smoothed below.
 #ifdef smooth_e_j_rho
-!  call smooth_j(jx,jy,jz,jx,jy,jz)
   call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:),&
        curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
 #endif
@@ -214,8 +217,10 @@ Program p3d
 ! NEW: B must be smoothed initially to keep j = curl(B).  If not done
 ! a light wave is launched in the system.
 #ifdef smooth_e_j_rho
-  call smooth_b(b1x,b1y,b1z,b1x,b1y,b1z)
-  call smooth_b(b2x,b2y,b2z,b2x,b2y,b2z)
+  if (t .eq. 0) then
+    call smooth_b(b1x,b1y,b1z,b1x,b1y,b1z)
+    call smooth_b(b2x,b2y,b2z,b2x,b2y,b2z)
+  endif
 #endif
 
 ! intialize movie files, write first frames

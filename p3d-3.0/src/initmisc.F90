@@ -460,18 +460,21 @@ Subroutine location(x,y,z)
 ! off the left edges another, bigger, issue needs to be addressed.
 
 ! MS: spacing is an intrinsic F90 routine returning the absolute
-! spacing of numbers near x.  This jiggering will lead to an
-! asymmetry in particle numbers, but at an unnoticeable (I hope) level.
+! spacing of numbers near x.  This jiggering will lead to an asymmetry
+! in particle numbers, but at an unnoticeable (I hope) level.
+! Commented lines will spam init.stdout when a particle is moved.  It
+! is likely possible to be clever and present only a total of
+! moved particles.  
   if (my_pex == pex-1 .and. x .ge. lx) then
-    write(6,*) myproc,'location: Particle moved from x=',x
+!    write(6,*) myproc,'location: Particle moved from x=',x
     x = lx - spacing(real(lx,prk))
   endif
   if (my_pey == pey-1 .and. y .ge. ly) then
-    write(6,*) myproc,'location: Particle moved from y=',y
+!    write(6,*) myproc,'location: Particle moved from y=',y
     y = ly - spacing(real(ly,prk))
   endif
   if (my_pez == pez-1 .and. z .ge. lz) then
-    write(6,*) myproc,'location: Particle moved from z=',z
+!    write(6,*) myproc,'location: Particle moved from z=',z
     z = lz - spacing(real(lz,prk))
   endif
 
