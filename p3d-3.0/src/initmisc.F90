@@ -30,7 +30,7 @@ Subroutine maxwellian(t,m,vx,vy,vz)
 #ifdef relativistic
 ! Define some useful functions
   gamma(beta)=1./sqrt(1-beta**2)
-! Rewrite "gamma-1" to avoid numerical problems.
+! Rewrite (gamma-1) to avoid numerical problems.
   ekin(beta)=m*c_2*( gamma(beta)*beta )**2 / (gamma(beta) + 1)
 
 ! Corrected version of the velocity dependence of the relativistic
@@ -112,8 +112,8 @@ Contains
     Implicit None
 
 ! Returns Maxwellian distribution of velocities.  Algorithm based on
-! that found in Swisdak, "The generation of random variates from a
-! relativistic Maxwellian distribution", Phys. Plasmas, 20, 062110
+! that found in Swisdak, The generation of random variates from a
+! relativistic Maxwellian distribution, Phys. Plasmas, 20, 062110
 ! (2013): doi:10.1063/1.4812459.  Takes temperature, mass, and drift
 ! velocity and returns velocities drawn from a Maxwellian. As detailed
 ! in the paper, the method works for essentially any combination of
@@ -262,7 +262,7 @@ Contains
           reject = .false.
         endif
       else if ( ranu .le. (qm+qplus) ) then
-        e = -alog( (ranu-qm)/qplus)
+        e = -log((ranu - qm)/qplus)
         devroye = pplus - lambdaplus*(1-e)
         gammapar = sqrt(1+devroye**2)
         if (ranv .le. exp(e)*(1+Agam*gammapar) * &
@@ -270,7 +270,7 @@ Contains
           reject = .false.
         endif
       else
-        e = -alog( (ranu-(qm+qplus))/qminus)
+        e = -log( ( real(ranu,drk) -(qm+qplus))/qminus)
         devroye = pminus + lambdaminus*(1-e)
         gammapar = sqrt(1+devroye**2)
         if (ranv .le. exp(e)*(1+Agam*gammapar) * &
@@ -293,7 +293,7 @@ Contains
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
   
-    func = 2.*alog(p_in/pm) - A*(p_in-pm)**2/(sqrt(1+p_in**2)+sqrt(1+pm**2))
+    func = 2.*log(p_in/pm) - A*(p_in-pm)**2/(sqrt(1+p_in**2)+sqrt(1+pm**2))
     deriv = 2/p_in - A*p_in/sqrt(1+p_in**2)
   End Subroutine piso
 
@@ -307,7 +307,7 @@ Contains
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
   
-    func = alog( (1 + Agam*sqrt(1+p_in**2)) / (1+Agam*sqrt(1+pm**2))) - &
+    func = log( (1 + Agam*sqrt(1+p_in**2)) / (1+Agam*sqrt(1+pm**2))) - &
                 Agam*(p_in-pm)*( (p_in+pm)/(sqrt(1+p_in**2) + sqrt(1+p_in**2)) - magu)
     deriv = -Agam**2*p_in / (1 + Agam*sqrt(1+p_in**2)) + Agam*magu
   End Subroutine ppar
@@ -323,7 +323,7 @@ Contains
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
   
-    func = alog(p_in/pm) - Agam*gammapar* (p_in-pm)**2 / (sqrt(1+p_in**2) + sqrt(1+pm**2))
+    func = log(p_in/pm) - Agam*gammapar* (p_in-pm)**2 / (sqrt(1+p_in**2) + sqrt(1+pm**2))
     deriv = 1/p_in - Agam *gammapar * p_in/sqrt(1+p_in**2)
   End Subroutine pperp
 
@@ -396,7 +396,7 @@ End Function gaussian
 
 Function rand_num()
 ! returns a random number
-! a single call to the intrinsic "random_number" is incredibly slow on the IBM,
+! a single call to the intrinsic random_number is incredibly slow on the IBM,
 ! so we do it more efficiently here
 
 ! MS: To keep portability (and guard against bad intrinsic

@@ -4,10 +4,8 @@
 
 OPTIMIZE    = -fast -Mipa -O3
 #-Mbounds (bounds check option)
-#-O3 -Mvect=sse -Mscalarsse -Mcache_align -Mflushz -Munroll=c:1 -Mnoframe -Mlre -Mipa
-# -fast -Mipa
+#-Mvect=sse -Mscalarsse -Mcache_align -Mflushz -Munroll=c:1 -Mnoframe -Mlre
 CF90FLAGS   = -Mfree $(OPTIMIZE)
-# use -Mbyteswapio above when using data from seaborg
 CF          = ftn $(CF90FLAGS)
 SER_F       = ftn
 
@@ -21,6 +19,8 @@ OBJS_FLUID = $(OBJS_BASE) twofluid.o p3d-twofluid.o
 OBJS_HYB = $(OBJS_BASE) particles.o hybrid.o p3d-hybrid.o
 OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
+# vpath looks in runtime directory for files beginning with param.
+# All other files are looked for in VPATH directory.
 VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
 vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
 

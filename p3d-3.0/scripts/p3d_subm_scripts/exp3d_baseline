@@ -1,18 +1,13 @@
 #!/bin/csh
 
 #*************************************************************************
-#                    3D particle code: hopper script
-#                           Marc Swisdak, 2001
-#
-#                        LATEST CHANGE: February 21, 2010
-#
+#                                  p3d
+#                           Created: 2001
 #*************************************************************************
 
-# Updated script for hopper.  This script is divided into three
-# parts --- getting files, running p3d, and putting files --- and called
-# recursively.  To call the first time, use "csh calltest &".
-
-
+# This script is divided into three parts --- getting files, running
+# p3d, and putting files --- and called recursively.  Call with use
+# "csh exp3d_baseline".
 
 # When called as a batch script, these options are used. 
 # -q: The queue.  Normal options are debug, regular, premium, and low
@@ -26,11 +21,6 @@
 #PBS -m abe
 #PBS -j eo
 
-# Print a few parameters.  Uncomment set echo for
-# debugging purposes.
-# set echo
-# env
-#module load perftools
 # Options
   set INIT=1
   set RECOMPILE=1
@@ -104,6 +94,15 @@
 
 ###################################################################
 
+# The default is to have make not report the details.  If wanted, this
+# can be over-ridden by uncommenting the MAKE_SILENT line in the debug
+# commands below.
+set MAKE_SILENT = '-s'
+
+# Debugging options.
+#set echo
+#set MAKE_SILENT = ''
+
 # Assume INIT is the dominant flag and set others accordingly.
 if ( $INIT == 1) then
   set FILENO='000'
@@ -112,7 +111,7 @@ if ( $INIT == 1) then
 endif
 
 # The directory containing the source code.
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0/
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 
 # Change a few machine-dependent things.
 switch (`echo $NERSC_HOST`)
@@ -136,11 +135,6 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-hopper
-    
-# Set for franklin at the recommendation of consult staff
-# Is this necessary on hopper?
-#    setenv MPICH_UNEX_BUFFER_SIZE 240000000
-#    setenv MPICH_MAX_SHORT_MSG_SIZE 64000
     breaksw
 
   case edison:
@@ -150,11 +144,6 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-edison
-    
-# Set for franklin at the recommendation of consult staff
-# Is this necessary on hopper?
-#    setenv MPICH_UNEX_BUFFER_SIZE 240000000
-#    setenv MPICH_MAX_SHORT_MSG_SIZE 64000
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
@@ -198,7 +187,7 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
     mkdir -p $RUNDIR
   endif
   cd $RUNDIR
-  cp -f $ROOT/scripts/$0 .
+  cp -f $ROOT/runtime/$0 .
   mkdir -p staging
 
 # If we indicated no initialization and no RESTART, go and get the files we
@@ -229,7 +218,7 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
 
 # Link param to the correct parameter file.  That file may either have
 # been downloaded from HPSS (if RECOMPILE = 0 and RESTART_LOCAL=0), or
-# be in src/prog, or be in RESTART_LOCALDIR.  The bit with cmp is to
+# be in $ROOT/runtime, or be in RESTART_LOCALDIR.  The bit with cmp is to
 # deal with a rare eventuality: (a) touch param_run1; (b) touch
 # param_run2; (c) compile and run run1; (d) try to compile and run
 # run2.  Without the cmp bit the makefile will not recompile at step
@@ -237,12 +226,12 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
   if ( $RECOMPILE == 0 ) then 
     ln -fs $RUNDIR/param_$RUN param
   else 
-    cmp -s ../param_$RUN param 
+    cmp -s $ROOT/runtime/param_$RUN param 
     if ($status) then 
-      ln -fs ../param_$RUN param 
-      touch ../param_$RUN 
+      ln -fs $ROOT/runtime/param_$RUN param 
+      touch $ROOT/runtime/param_$RUN 
     else
-      ln -fs ../param_$RUN param 
+      ln -fs $ROOT/runtime/param_$RUN param 
     endif 
     cp -f param $RUNDIR/param_$RUN
     ln -fs ../$MAKEFILE makefile
@@ -291,16 +280,16 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
   set INITFILE = `awk '/^#define/ && / init_scheme / {print $3}' param`
   if ($INIT == 1) then 
     if (-e ../$INITFILE.F90) then 
-      make par=$RUN initfile=$INITFILE mach=$MACH $INITNAME
+      make $MAKE_SILENT par=$RUN initfile=$INITFILE mach=$MACH $INITNAME
       cp -f ../$INITFILE.F90 $RUNDIR/
     else if ($INITFILE == initperturb || $INITFILE == initperturb2) then
-      make par=$RUN initfile=initperturball mach=$MACH $INITNAME
+      make $MAKE_SILENT par=$RUN initfile=initperturball mach=$MACH $INITNAME
       cp -f ../initperturball.F90 $RUNDIR/
     else if ($INITFILE == initharris || $INITFILE == initharris2) then
-      make par=$RUN initfile=initharrisall mach=$MACH $INITNAME
+      make $MAKE_SILENT par=$RUN initfile=initharrisall mach=$MACH $INITNAME
       cp -f ../initharrisall.F90 $RUNDIR/
     else if ($INITFILE == initgem || $INITFILE == initgem2) then
-      make par=$RUN initfile=initgemall mach=$MACH $INITNAME
+      make $MAKE_SILENT par=$RUN initfile=initgemall mach=$MACH $INITNAME
       cp -f ../initgemall.F90 $RUNDIR/
     else
       echo 'Initialization file not correctly treated by makefile'        
@@ -312,12 +301,13 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
 # Recompile code if reqired.
   if ( $RECOMPILE == 1 ) then
 # compile with parameter file param_$RUN
-    make par=$RUN mach=$MACH movieheader=$MOVIEHEADER $CODENAME
+    make $MAKE_SILENT par=$RUN mach=$MACH movieheader=$MOVIEHEADER $CODENAME
     mv -f $CODENAME $RUNDIR/$CODENAME
 # tar together everything in the src/ directory so we have a snapshot
-# of what the code looked like when the run began.
-    cd ../../
-    tar -cf $RUNDIR/staging/code.tar src/ 
+# of what the code looked like when the run began.  no-recursion
+# prevents the code from prog/ begin included.
+    cd $ROOT/src
+    tar cfz $RUNDIR/staging/code.tar.gz --no-recursion *
   else
     echo 'No p3d compilation. Old executable used.'
   endif
@@ -367,12 +357,7 @@ if ($?PBS_JOBID) then
 
   if ($INIT == 1) then
 # Initialize
-# The -t option specifies an upper limit on the run time (in seconds).
-# If longer than that given by walltime, it has no effect.  If shorter,
-# it will kill the run when exceeded.  Size chosen here to avoid
-# using lots of computer time if a run hangs.
     echo "Run $INITNAME on $NPES PEs, stdout redirected to init.stdout."
-#    aprun -t 3600 -n $NPES ./$INITNAME > init.stdout
     aprun -n $NPES ./$INITNAME > init.stdout
 # Move these here rather than later since they may not exist in other
 # branches of the script.
@@ -394,16 +379,10 @@ if ($?PBS_JOBID) then
     set STDOUT="p3d.stdout.$FILENO"
     echo "Run $CODENAME on $NPES PEs, start-file $FILENO, stdout to $STDOUT."
     aprun -n $NPES ./$CODENAME $FILENO $NSTEPS >& $STDOUT
-#cp p3d $ROOT/prog/
-#cd $ROOT/prog/
-#pat_build -g mpi,heap p3d
-#mv p3d+pat $RUNDIR
-#cd -
-#    aprun -n $NPES ./p3d+pat $FILENO $NSTEPS >& $STDOUT
 
 # The original version created only one movie file per variable.
 # Later additions made one per z-processor-level (pez) per variable.
-# Deal with both here.
+# Still later went back to the original version.  Deal with both here.
     foreach movvar (bx by bz ex ey ez jx jy jz rho ni ne log jex jey jez jix jiy jiz pe pi n pexx peyy pezz pexy pexz peyz pixx piyy pizz pixy piyz pixz)
       if (-e $movvar) then
         mv -f $movvar staging/movie.$movvar.$FILENO
