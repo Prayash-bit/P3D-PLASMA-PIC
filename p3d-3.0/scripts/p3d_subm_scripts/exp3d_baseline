@@ -279,6 +279,7 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
 # Take care of some special cases.
   set INITFILE = `awk '/^#define/ && / init_scheme / {print $3}' param`
   if ($INIT == 1) then 
+    echo 'Attempting to compile init.'
     if (-e ../$INITFILE.F90) then 
       make $MAKE_SILENT par=$RUN initfile=$INITFILE mach=$MACH $INITNAME
       cp -f ../$INITFILE.F90 $RUNDIR/
@@ -300,14 +301,15 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
 
 # Recompile code if reqired.
   if ( $RECOMPILE == 1 ) then
+    echo 'Attempting to compile p3d.'
 # compile with parameter file param_$RUN
     make $MAKE_SILENT par=$RUN mach=$MACH movieheader=$MOVIEHEADER $CODENAME
     mv -f $CODENAME $RUNDIR/$CODENAME
 # tar together everything in the src/ directory so we have a snapshot
-# of what the code looked like when the run began.  no-recursion
-# prevents the code from prog/ begin included.
+# of what the code looked like when the run began.  Exclude both the 
+# project directory and all files in it.
     cd $ROOT/src
-    tar cfz $RUNDIR/staging/code.tar.gz --no-recursion *
+    tar cfz $RUNDIR/staging/code.tar.gz --exclude=prog --exclude='prog/*' *
   else
     echo 'No p3d compilation. Old executable used.'
   endif
