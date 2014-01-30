@@ -72,7 +72,7 @@
 # not equal to 0 only if dump files at more than one time are needed.  
 # The total number of timesteps is (NRUNS+1)*NSTEPS.
 
-  set RESTART_LOCALDIR = gem
+  set RESTART_LOCALDIR = gem2
   set DMPDIR = 
   set SAVDIR = 
   set HPSSSERVER = archive
@@ -164,8 +164,9 @@ if ($?PBS_JOBID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
 # fact that -e does not work with wildcards.
    ( ls $RUNROOT/$RUN/staging/p3d-???.??? > /dev/null ) >& /dev/null
    if ( "$status" ) then
-    mailx -s 'Directory already exists.  Run aborted.' $USER <<+
-+
+#    mailx -s 'Directory already exists.  Run aborted.' $USER <<+
+#+
+    echo 'Directory' $RUNROOT/$RUN 'already exists.  Run aborted.'
     exit
   endif
 endif

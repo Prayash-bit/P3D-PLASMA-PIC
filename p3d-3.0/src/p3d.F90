@@ -162,7 +162,6 @@ Program p3d
      write(6,*) '  default precision       = ',drk
      write(6,*) '  precision for particles = ',prk
      write(6,*) '********** parameters **********'
-     write(6,*)
   endif
   call flush(6)
 
@@ -178,7 +177,6 @@ Program p3d
 
 ! print energy and load balance statistics
   if (myproc==0) then 
-    write(6,*)
     write(6,"(A)") 'ENERGY: Total, EM, Kinetic'
   endif
   call energy()
