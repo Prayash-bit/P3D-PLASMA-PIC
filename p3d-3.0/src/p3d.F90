@@ -223,14 +223,14 @@ Program p3d
 
 ! NEW: B must be smoothed initially to keep j = curl(B).  If not done
 ! a light wave is launched in the system.
-!write(6,*) 'a',t
+
 #ifdef smooth_e_j_rho
   if (filecount .eq. 0) then
     call smooth_b(b1x,b1y,b1z,b1x,b1y,b1z)
     call smooth_b(b2x,b2y,b2z,b2x,b2y,b2z)
   endif
 #endif
-!write(6,*) 'b',t
+
 ! intialize movie files, write first frames
 #define movie_open
 #include movie_header
@@ -239,9 +239,8 @@ Program p3d
 #define movie_write
 #include movie_header
 #undef movie_write
-!write(6,*) 'inloop',t
   endif
-!write(6,*) 'c',t
+
 ! main loop
   call init_timer()
   do n=1,nsteps
