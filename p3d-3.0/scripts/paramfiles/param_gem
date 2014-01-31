@@ -6,14 +6,14 @@
 
 ! box dimensions
 ! processors in each space directions
-#define pex 8
-#define pey 4
+#define pex 16
+#define pey 8
 #define pez 1
 ! grid points per processor (power of two in each direction highly recommended)
 ! nz must be power of two, nx and should be powers of two for multigrid
 ! if nz=1 set pez=1 (2D case)
-#define nx 64
-#define ny 64
+#define nx 32
+#define ny 32
 #define nz 1
 ! box dimensions
 #define lx 25.6
@@ -29,10 +29,10 @@
 #define subtract_average_rho
 #define relativistic
 !#define electrostatic
-#define smooth_e_j_rho
+!#define smooth_e_j_rho
 
 ! initialization parameters
-#define init_scheme initgemnew
+#define init_scheme initgem
 #define ppg 500
 #define T_e 1./12
 #define T_i 5./12
@@ -46,14 +46,14 @@
 #define movie_header "movie_pic3.0.h" 
 #define double_byte
 !#define four_byte
-#define movieout 0.004
-#define n_movieout 2
+!#define movieout 0.5
+#define n_movieout 250
 
 ! other definitions: diagnostic and miscellaneous
 #define head 'p3d'
 #define bufsize 5000
 #define maxparticles 10000000
-#define nchannels 16
+#define nchannels 32
 #define diagout 1.
 #define steps_per_energy_out 10
 #define steps_per_partsort 10

@@ -142,6 +142,7 @@
 
 ! initialize movie timer
   #ifdef n_movieout
+    n = 0
     n_movie_offset = mod( nint(abs(t)/abs(dt)),n_movieout )
   #else
     t_movieout=0.

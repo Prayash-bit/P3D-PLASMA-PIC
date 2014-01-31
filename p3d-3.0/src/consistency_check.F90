@@ -12,16 +12,7 @@
 #define gem_reconnection 1
 #define gem_3d 2
 
-#define initrandom 0
-#define initharris 1
-#define initgem 2
-#define inittest 3
-#define initharris2 4
-#define initelectron 5
-#define initelectron2 6
-#define initelectron3 7
-#define inittwostream 8
-#define initelectron4 9
+#define initgem 0
 
 Program consistency_check
 ! check consistency of parameter file
@@ -82,61 +73,6 @@ Program consistency_check
   write(6,*) '*** boundary conditions "gem_reconnection" are'
   write(6,*) '    inconsistent in three-dimensional case'
   write(6,*) '    for 2-D run set "nz 1" and "pez 1"'
-  write(6,*) '*************************************************'
-  write(6,*)
-#endif
-#endif
-
-#if (init_scheme == initelectron)
-#ifndef subtract_average_rho
-  write(6,*)
-  write(6,*) '*************************************************'
-  write(6,*) '*** init routine "initelectron" must be combined'
-  write(6,*) '    with the switch "subtract_average_rho"'
-  write(6,*) '*************************************************'
-  write(6,*)
-#endif
-#endif
-
-#if (init_scheme == initelectron2)
-#ifndef subtract_average_rho
-  write(6,*)
-  write(6,*) '*************************************************'  
-  write(6,*) '*** init routine "initelectron2" must be combined'
-  write(6,*) '    with the switch "subtract_average_rho"'
-  write(6,*) '*************************************************'
-  write(6,*)
-#endif
-#endif
-
-#if (init_scheme == initelectron3)
-#ifndef subtract_average_rho
-  write(6,*)
-  write(6,*) '*************************************************'
-  write(6,*) '*** init routine "initelectron3" must be combined'
-  write(6,*) '    with the switch "subtract_average_rho"'
-  write(6,*) '*************************************************'
-  write(6,*)
-#endif
-#endif
-
-#if (init_scheme == initelectron4)
-#ifndef subtract_average_rho
-  write(6,*)
-  write(6,*) '*************************************************'
-  write(6,*) '*** init routine "initelectron4" must be combined'
-  write(6,*) '    with the switch "subtract_average_rho"'
-  write(6,*) '*************************************************'
-  write(6,*)
-#endif
-#endif
-
-#if (init_scheme == inittwostream)
-#ifndef electrostatic
-  write(6,*)
-  write(6,*) '*************************************************'
-  write(6,*) '*** init routine "inittwostream" must be combined'
-  write(6,*) '    with the switch "electrostatic"'
   write(6,*) '*************************************************'
   write(6,*)
 #endif

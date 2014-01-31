@@ -5,9 +5,9 @@
 #                           Created: 2001
 #*************************************************************************
 
-# This script is divided into three parts --- getting files, running
-# p3d, and putting files --- and called recursively.  Call with use
-# "csh exp3d_baseline".
+# "All script is divided into three parts" --- getting files, running
+# p3d, and putting files --- and called recursively.  Call with "csh
+# exp3d_baseline".
 
 # When called as a batch script, these options are used. 
 # -q: The queue.  Normal options are debug, regular, premium, and low
@@ -17,7 +17,7 @@
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
 #PBS -q debug
-#PBS -l walltime=00:08:00
+#PBS -l walltime=00:15:00
 #PBS -m abe
 #PBS -j eo
 
@@ -25,7 +25,16 @@
   set INIT=1
   set RECOMPILE=1
   set RESTART_LOCAL=0
+
+  set RUN=gem
+  set NSTEPS=250
+  set NRUNS=0
   set FILENO=
+
+  set RESTART_LOCALDIR = 
+  set DMPDIR = 
+  set SAVDIR = 
+  set HPSSSERVER = archive
 
 # INIT determines whether the code initializes.  If = 1, it does. The
 # initialization produces the initial dump files (*.000) and the
@@ -52,14 +61,6 @@
 # necessary dump files.  If $RECOMPILE=0, p3d and the param file 
 # must be there as well.
 
-# FILENO is the startup dump file number.  If left blank, the default
-# is the latest found in SAVDIR.  If you want to restart from a dump
-# file other than the latest, set it to, e.g., 004; otherwise leave it 
-# blank.  If INIT = 1 any entry is ignored.
-
-  set RUN=gem
-  set NSTEPS=9
-  set NRUNS=0
 
 # RUN is the name of the run.  Specifically it's the * in param_*.
 # If RECOMPILE=1, the code looks for param_$RUN in src/.
@@ -72,10 +73,11 @@
 # not equal to 0 only if dump files at more than one time are needed.  
 # The total number of timesteps is (NRUNS+1)*NSTEPS.
 
-  set RESTART_LOCALDIR = gem2
-  set DMPDIR = 
-  set SAVDIR = 
-  set HPSSSERVER = archive
+# FILENO is the startup dump file number.  If left blank, the default
+# is the latest found in SAVDIR.  If you want to restart from a dump
+# file other than the latest, set it to, e.g., 004; otherwise leave it 
+# blank.  If INIT = 1 any entry is ignored.
+
 
 # RESTART_LOCALDIR is the directory in which the files from which you want
 # to restart are located.  It has no effect unless RESTART_LOCAL = 1.  It is
@@ -290,9 +292,6 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
     else if ($INITFILE == initharris || $INITFILE == initharris2) then
       make $MAKE_SILENT par=$RUN initfile=initharrisall mach=$MACH $INITNAME
       cp -f ../initharrisall.F90 $RUNDIR/
-    else if ($INITFILE == initgem || $INITFILE == initgem2) then
-      make $MAKE_SILENT par=$RUN initfile=initgemall mach=$MACH $INITNAME
-      cp -f ../initgemall.F90 $RUNDIR/
     else
       echo 'Initialization file not correctly treated by makefile'        
       exit

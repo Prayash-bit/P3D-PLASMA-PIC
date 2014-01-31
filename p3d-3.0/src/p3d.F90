@@ -182,11 +182,17 @@ Program p3d
   call energy()
   call load_balance()
   t_diag=t+diagout
+
 ! initialize e2,b2
   do z=1,nz; do y=1,ny; do x=1,nx
     b2x(x,y,z)=b1x(x,y,z); b2y(x,y,z)=b1y(x,y,z); b2z(x,y,z)=b1z(x,y,z)
     e2x(x,y,z)=e1x(x,y,z); e2y(x,y,z)=e1y(x,y,z); e2z(x,y,z)=e1z(x,y,z)
   enddo; enddo; enddo
+
+#ifdef smooth_e_j_rho
+  call smooth_rho(rho,rho)
+#endif
+
 ! initialize rho,j
   call calc_rho(rvi,np_i,real(+1.,drk),.true.)
   call calc_rho(rve,np_e,real(-1.,drk),.false.)
@@ -196,6 +202,7 @@ Program p3d
 #ifdef smooth_e_j_rho
   call smooth_rho(rho,rho)
 #endif
+
 #ifndef electrostatic
   call calc_j(rvi,np_i,real(+1.,drk),.true.)
   call calc_j(rve,np_e,real(-1.,drk),.false.)
@@ -205,6 +212,7 @@ Program p3d
        curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
 #endif
 #endif
+
 ! fix divergence of b and e
 ! MS: Changed .true. to .false.  The idea is that if div(B) is not
 ! zero at t=0, this hack will not help.  Keeping it true also means
@@ -212,25 +220,28 @@ Program p3d
 ! otherwise identical runs, one with a restart and one without, will
 ! diverge.
   call divergence(e1x,e1y,e1z,b1x,b1y,b1z,.false.)
+
 ! NEW: B must be smoothed initially to keep j = curl(B).  If not done
 ! a light wave is launched in the system.
+!write(6,*) 'a',t
 #ifdef smooth_e_j_rho
-  if (t .eq. 0) then
+  if (filecount .eq. 0) then
     call smooth_b(b1x,b1y,b1z,b1x,b1y,b1z)
     call smooth_b(b2x,b2y,b2z,b2x,b2y,b2z)
   endif
 #endif
-
+!write(6,*) 'b',t
 ! intialize movie files, write first frames
 #define movie_open
 #include movie_header
 #undef movie_open
-  if (t .eq. 0.) then
+  if (filecount .eq. 0) then
 #define movie_write
 #include movie_header
 #undef movie_write
+!write(6,*) 'inloop',t
   endif
-
+!write(6,*) 'c',t
 ! main loop
   call init_timer()
   do n=1,nsteps

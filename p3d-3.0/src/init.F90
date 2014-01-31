@@ -8,8 +8,6 @@
 
 #include "param"
 #define initharris 1
-#define initgem 2
-#define initgem2 3
 #define initharris2 4
 #define initperturb 5
 #define initperturb2 6
@@ -22,10 +20,6 @@
   call init_harris_all()
 #elif (init_scheme == initharris2)
   call init_harris_all()
-#elif (init_scheme == initgem)
-  call init_gem_all()
-#elif (init_scheme == initgem2)
-  call init_gem_all()
 #elif (init_scheme == initperturb)
   call init_perturb_all()
 #elif (init_scheme == initperturb2)
