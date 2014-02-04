@@ -121,40 +121,10 @@ Subroutine initialize()
     endif
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
 
-! Interpolate density and current.  First find gridpoint _below_ point.
-    xval = int(rvi%inf(1,np_i)/dx-my_pex*nx+0.5)
-    yval = int(rvi%inf(2,np_i)/dy-my_pey*ny+0.5)
-    zval = int(rvi%inf(3,np_i)/dz-my_pez*nz+0.5)
-    xm=rvi%inf(1,np_i)/dx-my_pex*nx+0.5-xval; xp=1.-xm
-    ym=rvi%inf(2,np_i)/dy-my_pey*ny+0.5-yval; yp=1.-ym
-    zm=rvi%inf(3,np_i)/dz-my_pez*nz+0.5-zval; zp=1.-zm
-
-    inter_jx = (curl_x(xval,yval,zval)*xp*yp*zp + &
-      curl_x(xval,yval,zval+1)        *xp*yp*zm + &
-      curl_x(xval+1,yval,zval)        *xm*yp*zp + &
-      curl_x(xval+1,yval,zval+1)      *xm*yp*zm + &
-      curl_x(xval,yval+1,zval)        *xp*ym*zp + &
-      curl_x(xval,yval+1,zval+1)      *xp*ym*zm + &
-      curl_x(xval+1,yval+1,zval)      *xm*ym*zp + &
-      curl_x(xval+1,yval+1,zval+1)    *xm*ym*zm)
-
-    inter_jy = (curl_y(xval,yval,zval)*xp*yp*zp + &
-      curl_y(xval,yval,zval+1)        *xp*yp*zm + &
-      curl_y(xval+1,yval,zval)        *xm*yp*zp + &
-      curl_y(xval+1,yval,zval+1)      *xm*yp*zm + &
-      curl_y(xval,yval+1,zval)        *xp*ym*zp + &
-      curl_y(xval,yval+1,zval+1)      *xp*ym*zm + &
-      curl_y(xval+1,yval+1,zval)      *xm*ym*zp + &
-      curl_y(xval+1,yval+1,zval+1)    *xm*ym*zm)
-
-    inter_jz = (curl_z(xval,yval,zval)*xp*yp*zp + &
-      curl_z(xval,yval,zval+1)*xp*yp*zm + &
-      curl_z(xval+1,yval,zval)*xm*yp*zp + & 
-      curl_z(xval+1,yval,zval+1)*xm*yp*zm + &
-      curl_z(xval,yval+1,zval)*xp*ym*zp + & 
-      curl_z(xval,yval+1,zval+1)*xp*ym*zm + &
-      curl_z(xval+1,yval+1,zval)*xm*ym*zp + & 
-      curl_z(xval+1,yval+1,zval+1)*xm*ym*zm)
+! Find value of J (curl_x, etc.) at position of particle
+    call interpolate(rvi%inf(1:3,np_i),curl_x,inter_jx)
+    call interpolate(rvi%inf(1:3,np_i),curl_y,inter_jy)
+    call interpolate(rvi%inf(1:3,np_i),curl_z,inter_jz)
 
     call maxwellian(real(T_i,drk), real(1.,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
@@ -171,40 +141,11 @@ Subroutine initialize()
       call exitallpes()
     endif
     call location(rve%inf(1,np_e),rve%inf(2,np_e),rve%inf(3,np_e))
-! Interpolate density.  First find gridpoint _below_ point.
-    xval = int(rve%inf(1,np_e)/dx-my_pex*nx+0.5)
-    yval = int(rve%inf(2,np_e)/dy-my_pey*ny+0.5)
-    zval = int(rve%inf(3,np_e)/dz-my_pez*nz+0.5)
-    xm=rve%inf(1,np_e)/dx-my_pex*nx+0.5-xval; xp=1.-xm
-    ym=rve%inf(2,np_e)/dy-my_pey*ny+0.5-yval; yp=1.-ym
-    zm=rve%inf(3,np_e)/dz-my_pez*nz+0.5-zval; zp=1.-zm
 
-    inter_jx = (curl_x(xval,yval,zval)*xp*yp*zp + &
-      curl_x(xval,yval,zval+1)*xp*yp*zm + &
-      curl_x(xval+1,yval,zval)*xm*yp*zp + &
-      curl_x(xval+1,yval,zval+1)*xm*yp*zm + &
-      curl_x(xval,yval+1,zval)*xp*ym*zp + &
-      curl_x(xval,yval+1,zval+1)*xp*ym*zm + &
-      curl_x(xval+1,yval+1,zval)*xm*ym*zp + &
-      curl_x(xval+1,yval+1,zval+1)*xm*ym*zm) 
-
-    inter_jy = (curl_y(xval,yval,zval)*xp*yp*zp + &
-      curl_y(xval,yval,zval+1)*xp*yp*zm + &
-      curl_y(xval+1,yval,zval)*xm*yp*zp + &
-      curl_y(xval+1,yval,zval+1)*xm*yp*zm + &
-      curl_y(xval,yval+1,zval)*xp*ym*zp + &
-      curl_y(xval,yval+1,zval+1)*xp*ym*zm + &
-      curl_y(xval+1,yval+1,zval)*xm*ym*zp + &
-      curl_y(xval+1,yval+1,zval+1)*xm*ym*zm)
-
-    inter_jz = (curl_z(xval,yval,zval)*xp*yp*zp + &
-      curl_z(xval,yval,zval+1)*xp*yp*zm + &
-      curl_z(xval+1,yval,zval)*xm*yp*zp + &
-      curl_z(xval+1,yval,zval+1)*xm*yp*zm + &
-      curl_z(xval,yval+1,zval)*xp*ym*zp + &
-      curl_z(xval,yval+1,zval+1)*xp*ym*zm + &
-      curl_z(xval+1,yval+1,zval)*xm*ym*zp + &
-      curl_z(xval+1,yval+1,zval+1)*xm*ym*zm)
+! Find value of J (curl_x, etc.) at position of particle
+    call interpolate(rve%inf(1:3,np_e),curl_x,inter_jx)
+    call interpolate(rve%inf(1:3,np_e),curl_y,inter_jy)
+    call interpolate(rve%inf(1:3,np_e),curl_z,inter_jz)
 
     call maxwellian(real(T_e,drk), real(m_e,drk), &
                     rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))

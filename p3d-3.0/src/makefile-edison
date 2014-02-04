@@ -17,7 +17,10 @@ OBJS_FLUID = $(OBJS_BASE) twofluid.o p3d-twofluid.o
 OBJS_HYB = $(OBJS_BASE) particles.o hybrid.o p3d-hybrid.o
 OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
-VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0
+# vpath looks in runtime directory for files beginning with param.
+# All other files are looked for in VPATH directory.
+VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
+vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
 
 # Blank suffixes line insures the .f files are not treated as source
 .SUFFIXES:
@@ -25,9 +28,11 @@ VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0
 
 .F90.o:	;cpp -D$(mach) < $< | grep -v '^#' > ${*F}.f
 		$(CF) -c ${*F}.f
+		echo 'Compiling' ${*F}
 
 .M.o: 	;m4 $< | cpp -D$(mach) | grep -v '^#' > ${*F}.f
 		$(CF) -c ${*F}.f
+		echo 'Compiling' ${*F}
 
 init: $(OBJS_INIT_PART)
 	$(CF) -o $@ $(OBJS_INIT_PART)
@@ -49,22 +54,16 @@ vdist: vdist.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist.o
 vdist2d: vdist2d.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist2d.o
-vdist2d_file: vdist2d_file.o
-	$(SER_F) $(CF90FLAGS) -o $@ vdist2d_file.o
 vdist3d: vdist3d.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist3d.o
-
-ener: ener.o
-	$(SER_F) $(CF90FLAGS) -o $@ ener.o
-
-volume: volume.o
-	$(SER_F) $(CF90FLAGS) -o $@ volume.o
-
-
 vdist_par: modules.o vdist_par.o nraux.o ran_num.o
 	$(CF) -o $@ modules.o vdist_par.o nraux.o ran_num.o
 vdist2d_par: modules.o vdist2d_par.o nraux.o ran_num.o
 	$(CF) -o $@ modules.o vdist2d_par.o nraux.o ran_num.o
+
+ener: ener.o
+	$(SER_F) $(CF90FLAGS) -o $@ ener.o
+
 temperature : modules.o temperature.o nraux.o ran_num.o
 	$(CF) -o $@ modules.o temperature.o nraux.o ran_num.o
 particle_locate_par: modules.o particle_locate_par.o nraux.o ran_num.o
@@ -87,12 +86,14 @@ p3d-twofluid: $(OBJS_FLUID)
 
 # This usually needs to be run from the prog directory because there
 # is usually a symlink there pointing "makefile" to the appropriate
-# file.
+# file. The -f suppresses error messages by forcing rm to attempt
+# deletion.
 clean:
-	rm $(VPATH)/*.{f,o,oo,mod}
+	rm -f $(VPATH)/prog/*.{f,o,oo,mod,h,txt}
+	rm -f $(VPATH)/prog/consistency_check
 
 # Everything depends on param_*, so recompile all files if it changes
-$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o volume.o ener.o: param_$(par)
+$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o ener.o: param_$(par)
 
 # The main routines also depend on the movie header file.
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)

@@ -591,8 +591,40 @@ Subroutine assigntag(rv,np,speciesmult)
 End Subroutine assigntag
 
 
+!------------------------------------------------------------------------------
+!             Interpolate quantities to particle positions
+!------------------------------------------------------------------------------
 
+! Given a position (x,y,z) and a quantity defined on grid points
+! (e.g., jx), find the value of the quantity at that position via
+! interpolation.
 
+Subroutine interpolate(position,quantity,output)
+  Use pe_env
+  Implicit None
 
+  Real(kind=prk), Dimension(3) :: position
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: quantity
+  Integer :: xval,yval,zval
+  Real(kind=drk) :: xm,ym,zm,xp,yp,zp,output
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey),dz=lz/(nz*pez)
 
+! Interpolate density and current.  First find gridpoint _below_ point.
+  xval = int(position(1)/dx-my_pex*nx+0.5)
+  yval = int(position(2)/dy-my_pey*ny+0.5)
+  zval = int(position(3)/dz-my_pez*nz+0.5)
+  xm=position(1)/dx-my_pex*nx+0.5-xval; xp=1.-xm
+  ym=position(2)/dy-my_pey*ny+0.5-yval; yp=1.-ym
+  zm=position(3)/dz-my_pez*nz+0.5-zval; zp=1.-zm
 
+  output = (quantity(xval,yval,zval)          *xp*yp*zp + &
+            quantity(xval,yval,zval+1)        *xp*yp*zm + &
+            quantity(xval+1,yval,zval)        *xm*yp*zp + &
+            quantity(xval+1,yval,zval+1)      *xm*yp*zm + &
+            quantity(xval,yval+1,zval)        *xp*ym*zp + &
+            quantity(xval,yval+1,zval+1)      *xp*ym*zm + &
+            quantity(xval+1,yval+1,zval)      *xm*ym*zp + &
+            quantity(xval+1,yval+1,zval+1)    *xm*ym*zm)
+
+  return
+End Subroutine interpolate
