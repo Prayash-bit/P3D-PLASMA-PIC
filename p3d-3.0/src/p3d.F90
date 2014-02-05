@@ -194,8 +194,8 @@ Program p3d
 #endif
 
 ! initialize rho,j
-  call calc_rho(rvi,np_i,real(+1.,drk),.true.)
-  call calc_rho(rve,np_e,real(-1.,drk),.false.)
+  call calc_rho(rvi,np_i,int(1,kind=8),.true.)
+  call calc_rho(rve,np_e,int(-1,kind=8),.false.)
 #ifdef subtract_average_rho
   call subtract_average(rho)
 #endif
@@ -204,8 +204,8 @@ Program p3d
 #endif
 
 #ifndef electrostatic
-  call calc_j(rvi,np_i,real(+1.,drk),.true.)
-  call calc_j(rve,np_e,real(-1.,drk),.false.)
+  call calc_j(rvi,np_i,int(1,kind=8),.true.)
+  call calc_j(rve,np_e,int(-1,kind=8),.false.)
 ! NEW: If J is smoothed here, B must be smoothed below.
 #ifdef smooth_e_j_rho
   call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:),&
@@ -261,8 +261,8 @@ Program p3d
     if(mod(n,steps_per_partsort)==0) call partsort(rve,np_e)
 
     if (mod(n,skip_poisson)==0) then
-      call calc_rho(rvi,np_i,real(+1.,drk),.true.)
-      call calc_rho(rve,np_e,real(-1.,drk),.false.)
+      call calc_rho(rvi,np_i,int(1,kind=8),.true.)
+      call calc_rho(rve,np_e,int(-1,kind=8),.false.)
 #ifdef subtract_average_rho
       call subtract_average(rho)
 #endif
@@ -281,8 +281,8 @@ Program p3d
     call stepx(rve,np_e,printtag)
 
 #ifndef electrostatic
-    call calc_j(rvi,np_i,real(+1.,drk),.true.)
-    call calc_j(rve,np_e,real(-1.,drk),.false.)
+    call calc_j(rvi,np_i,int(1,kind=8),.true.)
+    call calc_j(rve,np_e,int(-1,kind=8),.false.)
   #ifdef smooth_e_j_rho
 !    call smooth_j(jx,jy,jz,jx,jy,jz)
      call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &

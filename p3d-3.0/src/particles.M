@@ -163,9 +163,6 @@ Subroutine stepv(rv,np,mass)
 
 ! Extract the particle charge and mass.  The "mass" parameter is passed into
 ! this procedure and has the same sign as the sign on the particle charge.
-! Average for both ibits: 591.9, versus 592.8 for ishft, 592.5 for mix.
-! average for all gone but magcharge=1 is 551.7.  average for no code is 541.8
-! 546.2 in current form
 #ifdef mult_species
     if (mass .ge. 0.) then
       magcharge=ibits(rv%tag(i),48,8)
@@ -263,6 +260,7 @@ End Subroutine stepv
 !-----------------------------------------------------------------------------
 
 Subroutine calc_rho(rv,np,charge,reset)
+
 ! calculates charge density due to particle species with charge "charge"
 ! rv vector with positions and velocities, np number of particles on PE
 ! charge is added to rho(x,y,z), rho is initialized to zero if reset=.true.
@@ -275,9 +273,10 @@ Subroutine calc_rho(rv,np,charge,reset)
   Implicit none
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
-  Real(kind=drk) :: charge, xm, ym, zm, xp, yp, zp, tmp
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp
   Integer :: np,i,x,y,z,mc
   Logical :: reset
+  Integer(kind=8) :: charge
 
   call start_timer()
 
@@ -302,28 +301,21 @@ Subroutine calc_rho(rv,np,charge,reset)
   call virtual_charge(mc)
 ! calculate charge density
 
-#if (nz == 1 && pez == 1) 
-  z = 0; zm=1.; zp=0.
   do i=1, np
-
-! Extract the particle charge
-#ifdef mult_species
-    if (charge .ge. 0.) then
-      charge=charge*ibits(rv%tag(i),48,8)
-!      charge=charge*ishft(ishft(rv%tag(i),8),-56)
-    else
-      charge=charge*ibits(-1*rv%tag(i),48,8)
-!      charge=charge*ishft(ishft(-1*rv%tag(i),8),-56)
-    endif
+    x=GRIDX
+    y=GRIDY
+#if (nz == 1 && pez == 1) 
+    z = 0; zm=1.; zp=0.
+#else
+    z=GRIDZ
 #endif
 
-    x=GRIDX
-    y=GRIDY
-#else
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
-    z=GRIDZ
+! When mult_species is called, only calculate rho for those species
+! whose charge matches the input.  If mult_species is not defined,
+! include every particle.  Note that the endif associated with this
+! statement is 10 lines down.
+#ifdef mult_species 
+    if (charge .eq. ibits(rv%tag(i),48,8)) then
 #endif
 
     TOGRIDTEMPLATE(`rho(',charge)
@@ -335,6 +327,12 @@ Subroutine calc_rho(rv,np,charge,reset)
 	TOGRIDTEMPLATE(`rho(',charge*mc)
       endif
     endif
+
+! Closing the if statement begun above.
+#ifdef mult_species
+    endif
+#endif
+
   enddo
 
 ! transfer charge in boundary layer to adjacent PEs
@@ -359,10 +357,11 @@ Subroutine calc_j(rv,np,charge,reset)
   Implicit none
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
-  Real(kind=drk) :: charge, xm, ym, zm, xp, yp, zp, tmp
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp
   Integer :: np,i,x,y,z,mcx,mcy,mcz
   Logical :: reset
   Real(kind=drk), Dimension(3) :: aux
+  Integer(kind=8) :: charge
   
   call start_timer()
 ! reset arrays for current density
@@ -387,29 +386,22 @@ Subroutine calc_j(rv,np,charge,reset)
 
 ! calculate current density
 
+  do i=1, np
+    x=GRIDX
+    y=GRIDY
 #if (nz == 1 && pez == 1) 
-  z = 0; zm=1.; zp=0.
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
+    z = 0; zm=1.; zp=0.
 #else
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
     z=GRIDZ
 #endif
 
-! Extract the particle charge
-#ifdef mult_species
-    if (charge .ge. 0.) then
-      charge=charge*ibits(rv%tag(i),48,8)
-!      charge=charge*ishft(ishft(rv%tag(i),8),-56)
-    else
-      charge=charge*ibits(-1*rv%tag(i),48,8)
-!      charge=charge*ishft(ishft(-1*rv%tag(i),8),-56)
-    endif
+! When mult_species is called, only calculate rho for those species
+! whose charge matches the input.  If mult_species is not defined,
+! include every particle.  Note that the endif associated with this
+! statement is 10 lines down.
+#ifdef mult_species 
+    if (charge .eq. ibits(rv%tag(i),48,8)) then
 #endif
-
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
 
@@ -421,6 +413,9 @@ Subroutine calc_j(rv,np,charge,reset)
 	TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
       endif
     endif
+#ifdef mult_species
+    endif
+#endif
   enddo
 ! transfer current in boundary layer to adjacent PEs
   call bound_rho_j(curden(1,:,:,:))
