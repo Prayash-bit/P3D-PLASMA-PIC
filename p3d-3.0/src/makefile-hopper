@@ -74,8 +74,8 @@ particle_hpause: modules.o particle_hpause.o nraux.o ran_num.o
 	$(CF) -o $@ modules.o particle_hpause.o nraux.o ran_num.o
 particle_hpause_den: ran_num.o modules.o nraux.o particle_hpause_den.o
 	$(CF) -o $@ ran_num.o modules.o nraux.o particle_hpause_den.o
-energy_par: modules.o energy_par.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o energy_par.o nraux.o ran_num.o
+findtags_par: modules.o findtags_par.o nraux.o ran_num.o
+	$(CF) -o $@ modules.o findtags_par.o nraux.o ran_num.o
 
 p3d: $(OBJS_PART) 
 	$(CF) -o $@ $(OBJS_PART)

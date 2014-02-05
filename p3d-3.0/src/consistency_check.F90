@@ -12,7 +12,7 @@
 #define gem_reconnection 1
 #define gem_3d 2
 
-#define initgem 0
+#define initgem 1
 
 Program consistency_check
 ! check consistency of parameter file
@@ -208,6 +208,17 @@ Program consistency_check
   write(6,*) '*************************************************'
   write(6,*)
 #endif
+#endif
+
+#ifdef w0
+  if (w0 .le. 1e-5) then
+      write(6,*)
+      write(6,*) '*************************************************'
+      write(6,*) '    Small values of w0 may led to unphysical     '
+      write(6,*) '                current densities.               '
+      write(6,*) '*************************************************'
+      write(6,*)
+  endif
 #endif
 
 End Program consistency_check
