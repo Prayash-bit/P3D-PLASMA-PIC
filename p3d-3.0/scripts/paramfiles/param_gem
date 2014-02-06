@@ -78,8 +78,10 @@
 !#define WCYCLE
 
 ! multiple species parameters
-! The following parameters will only matter if mult_species is defined.
 ! The code is faster with mult_species commented out, so do not turn on 
-! unless necessary.
+! unless necessary.  qi2, massi2, pop2, are the charge, mass, and number
+! fraction of the second species relative to protons.
 !#define mult_species
-
+!#define qi2 2
+!#define massi2 4 
+!#define pop2 0.01

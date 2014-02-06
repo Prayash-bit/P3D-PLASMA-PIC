@@ -119,10 +119,11 @@ End Subroutine stepx
 !                      step particles: velocities
 !-----------------------------------------------------------------------------
 
-Subroutine stepv(rv,np,mass)
+Subroutine stepv(rv,np,charge_in,mass_in)
 ! steps particle velocities by dt 
 ! rv vector with positions and velocities, np number of particles on PE
-! mass particle mass (may be negative to account for sign of charge)
+! with charge_in and mass_in.  Note that negatively charged particles
+! have masses normalized to m_e, positively charged to 1.
 
   Use pe_env
   Use partfield
@@ -131,9 +132,11 @@ Subroutine stepv(rv,np,mass)
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
   Integer :: np,i,x,y,z,m,n
-  Real(kind=drk) :: mass,ex,ey,ez,bx,by,bz,xp,yp,zp,xm,ym,zm,a,gamma
+  Real(kind=drk) :: ex,ey,ez,bx,by,bz,xp,yp,zp,xm,ym,zm,a,gamma
   Real(kind=drk), Dimension(3) :: tmp
-  Integer(kind=8) :: magcharge,magmass
+  Integer :: charge_in,mass_in
+  Real(kind=drk) :: charge,mass
+  Integer :: tag_fact
 
   call start_timer()
 ! smooth electric field, update boundary layers
@@ -146,70 +149,64 @@ Subroutine stepv(rv,np,mass)
   call bound_e(esx,esy,esz)
   call bound_b(b1x,b1y,b1z) 
 
-! step particle velocity
-#if (nz == 1 && pez == 1) 
-  z = 0; zm=1.; zp=0.
+! Negative charged particles have mass normalized to m_e
+  charge = real(charge_in,kind=drk)
+  tag_fact = 1
+  mass = real(mass_in,kind=drk)
+  if (charge_in .lt. 0) then
+    mass = m_e*mass
+    tag_fact = -1
+  endif
+
   do i=1, np
-! interpolate electric and magnetic field
     x = GRIDX
     y = GRIDY
+#if (nz == 1 && pez == 1) 
+    z = 0; zm=1.; zp=0.
 #else
-  do i=1, np
-! interpolate electric and magnetic field
-    x=GRIDX
-    y=GRIDY
     z=GRIDZ
 #endif
 
-! Extract the particle charge and mass.  The "mass" parameter is passed into
-! this procedure and has the same sign as the sign on the particle charge.
+! Extract the particle charge and mass.
 #ifdef mult_species
-    if (mass .ge. 0.) then
-      magcharge=ibits(rv%tag(i),48,8)
-      magmass=ibits(rv%tag(i),56,8)
-    else
-      magcharge=ibits(-1*rv%tag(i),48,8)
-      magmass=ibits(-1*rv%tag(i),56,8)
-    endif
-#else
-    magcharge = 1
-    magmass = 1
+    charge=charge*ibits(tag_fact*rv%tag(i),48,8)
+    mass=mass*ibits(tag_fact*rv%tag(i),56,8)
 #endif
 
     ex = ( esx(x  ,y  ,z  )*xp*yp*zp + esx(x  ,y  ,z+1)*xp*yp*zm + &
            esx(x+1,y  ,z  )*xm*yp*zp + esx(x+1,y  ,z+1)*xm*yp*zm + &
            esx(x  ,y+1,z  )*xp*ym*zp + esx(x  ,y+1,z+1)*xp*ym*zm + &
            esx(x+1,y+1,z  )*xm*ym*zp + esx(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*(magcharge/magmass)
+	   /(2*mass)*charge
 
     ey = ( esy(x  ,y  ,z  )*xp*yp*zp + esy(x  ,y  ,z+1)*xp*yp*zm + &
            esy(x+1,y  ,z  )*xm*yp*zp + esy(x+1,y  ,z+1)*xm*yp*zm + &
            esy(x  ,y+1,z  )*xp*ym*zp + esy(x  ,y+1,z+1)*xp*ym*zm + &
            esy(x+1,y+1,z  )*xm*ym*zp + esy(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*(magcharge/magmass)
+	   /(2*mass)*charge
 
     ez = ( esz(x  ,y  ,z  )*xp*yp*zp + esz(x  ,y  ,z+1)*xp*yp*zm + &
            esz(x+1,y  ,z  )*xm*yp*zp + esz(x+1,y  ,z+1)*xm*yp*zm + &
            esz(x  ,y+1,z  )*xp*ym*zp + esz(x  ,y+1,z+1)*xp*ym*zm + &
            esz(x+1,y+1,z  )*xm*ym*zp + esz(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*(magcharge/magmass)
+	   /(2*mass)*charge
 
     bx = ( b1x(x  ,y  ,z  )*xp*yp*zp + b1x(x  ,y  ,z+1)*xp*yp*zm + &
            b1x(x+1,y  ,z  )*xm*yp*zp + b1x(x+1,y  ,z+1)*xm*yp*zm + &
            b1x(x  ,y+1,z  )*xp*ym*zp + b1x(x  ,y+1,z+1)*xp*ym*zm + &
            b1x(x+1,y+1,z  )*xm*ym*zp + b1x(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*(magcharge/magmass)
+	   /(2*mass)*charge
 
     by = ( b1y(x  ,y  ,z  )*xp*yp*zp + b1y(x  ,y  ,z+1)*xp*yp*zm + &
            b1y(x+1,y  ,z  )*xm*yp*zp + b1y(x+1,y  ,z+1)*xm*yp*zm + &
            b1y(x  ,y+1,z  )*xp*ym*zp + b1y(x  ,y+1,z+1)*xp*ym*zm + &
            b1y(x+1,y+1,z  )*xm*ym*zp + b1y(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*(magcharge/magmass)
+	   /(2*mass)*charge
     bz = ( b1z(x  ,y  ,z  )*xp*yp*zp + b1z(x  ,y  ,z+1)*xp*yp*zm + &
            b1z(x+1,y  ,z  )*xm*yp*zp + b1z(x+1,y  ,z+1)*xm*yp*zm + &
            b1z(x  ,y+1,z  )*xp*ym*zp + b1z(x  ,y+1,z+1)*xp*ym*zm + &
            b1z(x+1,y+1,z  )*xm*ym*zp + b1z(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*(magcharge/magmass)
+	   /(2*mass)*charge
 
 ! first half of electric impulse
 ! relativistic case: convert velocity into relativistic momentum
@@ -259,13 +256,12 @@ End Subroutine stepv
 !                      calculate charge density
 !-----------------------------------------------------------------------------
 
-Subroutine calc_rho(rv,np,charge,reset)
+Subroutine calc_rho(rv,np,charge,mass,reset)
 
 ! calculates charge density due to particle species with charge "charge"
 ! rv vector with positions and velocities, np number of particles on PE
 ! charge is added to rho(x,y,z), rho is initialized to zero if reset=.true.
-! MS: "charge" now just indicates the sign of the charge.  If
-! mult_species is defined, the tag is decoded to find the magnitude.
+! MS: "mass" only matters if mult_species is set.
 
   Use pe_env
   Use partfield
@@ -276,7 +272,8 @@ Subroutine calc_rho(rv,np,charge,reset)
   Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp
   Integer :: np,i,x,y,z,mc
   Logical :: reset
-  Integer(kind=8) :: charge
+  Integer :: charge,mass
+  Integer :: tag_fact
 
   call start_timer()
 
@@ -301,6 +298,9 @@ Subroutine calc_rho(rv,np,charge,reset)
   call virtual_charge(mc)
 ! calculate charge density
 
+  tag_fact = 1
+  if (charge .lt. 0) tag_fact = -1
+
   do i=1, np
     x=GRIDX
     y=GRIDY
@@ -315,7 +315,8 @@ Subroutine calc_rho(rv,np,charge,reset)
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (charge .eq. ibits(rv%tag(i),48,8)) then
+    if (charge .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
+        mass   .eq. ibits(tag_fact*rv%tag(i),56,8)) then
 #endif
 
     TOGRIDTEMPLATE(`rho(',charge)
@@ -344,12 +345,14 @@ End Subroutine calc_rho
 !                      calculate current density
 !-----------------------------------------------------------------------------
 
-Subroutine calc_j(rv,np,charge,reset)
+Subroutine calc_j(rv,np,charge,mass,reset)
 ! calculates current density due to particle species with charge "charge"
 ! rv vector with positions and velocities, np number of particles on PE
 ! current is added to jx,y,z(x,y,z), initialized to zero if reset=.true.
-! MS: "charge" now just indicates the sign of the charge.  If
-! mult_species is defined, the tag is decoded to find the magnitude.
+
+! MS: If mult_species is defined, both charge and mass are used to
+! discriminate between species.  If mult_species is not defined, mass
+! plays no role and only charge matters.
 
   Use pe_env
   Use partfield
@@ -361,7 +364,8 @@ Subroutine calc_j(rv,np,charge,reset)
   Integer :: np,i,x,y,z,mcx,mcy,mcz
   Logical :: reset
   Real(kind=drk), Dimension(3) :: aux
-  Integer(kind=8) :: charge
+  Integer :: charge,mass
+  Integer :: tag_fact
   
   call start_timer()
 ! reset arrays for current density
@@ -386,6 +390,9 @@ Subroutine calc_j(rv,np,charge,reset)
 
 ! calculate current density
 
+  tag_fact = 1
+  if (charge .lt. 0) tag_fact = -1
+
   do i=1, np
     x=GRIDX
     y=GRIDY
@@ -395,12 +402,13 @@ Subroutine calc_j(rv,np,charge,reset)
     z=GRIDZ
 #endif
 
-! When mult_species is called, only calculate rho for those species
+! When mult_species is called, only calculate for those species
 ! whose charge matches the input.  If mult_species is not defined,
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (charge .eq. ibits(rv%tag(i),48,8)) then
+    if (charge .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
+        mass   .eq. ibits(tag_fact*rv%tag(i),56,8)) then
 #endif
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
@@ -428,7 +436,7 @@ End Subroutine calc_j
 !-----------------------------------------------------------------------------
 !                      Calculate Pressure Tensor
 !-----------------------------------------------------------------------------
-Subroutine calc_p(rv,np,mass_in,reset,stress_tensor)
+Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
 ! calculates pressure tensor due to particle species with
 ! rv vector with positions and velocities; initialized to
@@ -471,11 +479,13 @@ Subroutine calc_p(rv,np,mass_in,reset,stress_tensor)
   Real(kind=drk), Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: velocity
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: density
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
-  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, mass, magmass, mass_in, gamma
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, gamma, mass
   Integer :: np,i,x,y,z,mpx,mpy,mpz
   Logical :: reset,stress_tensor
   Real(kind=drk), Dimension(6) :: aux
   Real(kind=drk), Dimension(3) :: aux2
+  Integer :: mass_in,charge
+  Integer :: tag_fact
   
   call start_timer()
 
@@ -512,22 +522,22 @@ Subroutine calc_p(rv,np,mass_in,reset,stress_tensor)
     enddo; enddo
   endif
 
-! MS: The mass passed in can be negative (to differentiate between
-! positive and negative tag numbers), but we only care about the
-! magnitude.
-  magmass = abs(mass_in)
+! Negative charged particles have mass normalized to m_e
+  tag_fact = 1
+  mass = real(mass_in,kind=drk)
+  if (charge .lt. 0) then
+    mass = m_e*mass
+    tag_fact = -1
+  endif
 
   call virtual_pressure(mpx,mpy,mpz)
 ! calculate pressure tensors
+  do i=1, np
+    x=GRIDX
+    y=GRIDY
 #if (nz == 1 && pez == 1) 
-  z = 0; zm=1.; zp=0.
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
+    z = 0; zm=1.; zp=0.
 #else
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
     z=GRIDZ
 #endif
 
@@ -538,19 +548,13 @@ Subroutine calc_p(rv,np,mass_in,reset,stress_tensor)
     gamma = 1.
 #endif
 
-! MS: Have to deal with mass term a little differently than in calc_v.
-! There mass was used to pass the sign of the charge through as well.
-! Here we want mass to be always positive, but we also need to know if
-! the species in question is positively or negatively charged (because
-! the tag incorporates that information).
-#ifdef mult_species  
-    if (mass_in .ge. 0.) then
-      mass=magmass*ibits(rv%tag(i),56,8)
-    else
-      mass=magmass*ibits(-1*rv%tag(i),56,8)
-    endif
-#else
-    mass = magmass
+! When mult_species is called, only calculate for those species
+! whose charge and mass match the input.  If mult_species is not defined,
+! include every particle.  Note that the endif associated with this
+! statement is 10 lines down.
+#ifdef mult_species 
+    if (charge    .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
+        mass_in   .eq. ibits(tag_fact*rv%tag(i),56,8)) then
 #endif
 
     aux = (/ rv%inf(4,i)*rv%inf(4,i),rv%inf(5,i)*rv%inf(5,i),&
@@ -576,6 +580,9 @@ Subroutine calc_p(rv,np,mass_in,reset,stress_tensor)
 	print *,'We should not be here (calc_p).'
       endif
     endif
+#ifdef mult_species
+    endif
+#endif
   enddo
 
 ! transfer pressure in boundary layer to adjacent PEs

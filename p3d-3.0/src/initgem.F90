@@ -197,8 +197,8 @@ Subroutine initialize()
   np_i=min(np_i,np_e); np_e=min(np_i,np_e)
 #endif
 
-  call assigntag(rvi,np_i,1)
-  call assigntag(rve,np_e,-1)
+  call assigntag(rvi,np_i,1,1)
+  call assigntag(rve,np_e,-1,1)
 
   call redistribute(rvi,np_i)
   call redistribute(rve,np_e)

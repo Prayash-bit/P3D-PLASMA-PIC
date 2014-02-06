@@ -19,6 +19,16 @@ Program consistency_check
   Real :: tmp1,tmp2,tmp3  
   Integer :: tmp4
 
+#ifdef mult_species
+  write(6,*)
+  write(6,*) '*************************************************'
+  write(6,*) '   mult_species should use movie2pop.h           '
+  write(6,*) '   (you may be doing so, this is just            '
+  write(6,*) '    a reminder to check)                         '
+  write(6,*) '*************************************************'
+  write(6,*)
+#endif
+
 #if (init_scheme == initgem)
 #if (boundary_condition != gem_reconnection && boundary_condition != gem_3d)
   write(6,*)

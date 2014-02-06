@@ -183,6 +183,10 @@
     moviecount=moviecount+1
 
     if (myproc==0) write(6,*) 'movie output, t=',t
+    call calc_rho(rvi,np_i,1,1,.true.)
+    call calc_rho(rvi,np_i,qi2,massi2,.false.)
+    call calc_rho(rve,np_e,-1,1,.false.)
+
     call volume_z(rho,fh(1),10,offset)
     call volume_z(curden(1,:,:,:),fh(2),10,offset)
     call volume_z(curden(2,:,:,:),fh(3),10,offset)
@@ -195,9 +199,9 @@
     call volume_z(e1z,fh(10),10,offset)
 
 ! Electron data
-    call calc_rho(rve,np_e,real(-1.,drk),.true.,1,1)
-    call calc_j(rve,np_e,real(-1.,drk),.true.,1,1)
-    call calc_p(rve,np_e,real(-m_e,drk),.true.,.false.)
+    call calc_rho(rve,np_e,-1,1,.true.)
+    call calc_j(rve,np_e,-1,1,.true.)
+    call calc_p(rve,np_e,-1,1,.true.,.false.)
 ! The absolute value of the charge density
     call volume_z(-rho,fh(11),10,offset)
     call volume_z(curden(1,:,:,:),fh(12),10,offset)
@@ -211,9 +215,9 @@
     call volume_z(pressure(6,:,:,:),fh(20),10,offset)
 
 ! Ion data
-    call calc_rho(rvi,np_i,real(+1.,drk),.true.,1,1)
-    call calc_j(rvi,np_i,real(+1.,drk),.true.,1,1)
-    call calc_p(rvi,np_i,real(1.,drk),.true.,.false.)
+    call calc_rho(rvi,np_i,1,1,.true.)
+    call calc_j(rvi,np_i,1,1,.true.)
+    call calc_p(rvi,np_i,1,1,.true.,.false.)
     call volume_z(rho,fh(21),10,offset)
     call volume_z(curden(1,:,:,:),fh(22),10,offset)
     call volume_z(curden(2,:,:,:),fh(23),10,offset)
@@ -226,9 +230,9 @@
     call volume_z(pressure(6,:,:,:),fh(30),10,offset)
 
 ! Population 2 Ion data
-    call calc_rho(rvi,np_i,real(+1.,drk),.true.,massi2,qi2)
-    call calc_j(rvi,np_i,real(+1.,drk),.true.,massi2,qi2)
-    call calc_p(rvi,np_i,real(1.,drk),real(1.,drk),rho,jx,jy,jz,.true.,massi2,qi2)
+    call calc_rho(rvi,np_i,qi2,massi2,.true.)
+    call calc_j(rvi,np_i,qi2,massi2,.true.)
+    call calc_p(rvi,np_i,qi2,massi2,.true.,.true.)
     call volume_z(rho,fh(31),10,offset)
     call volume_z(curden(1,:,:,:),fh(32),10,offset)
     call volume_z(curden(2,:,:,:),fh(33),10,offset)
@@ -241,9 +245,9 @@
     call volume_z(pressure(6,:,:,:),fh(40),10,offset) !pixz2
 
 !   Reload current for stepping forward fields
-    call calc_j(rvi,np_i,real(+1.,drk),.true.,1,1)
-    call calc_j(rvi,np_i,real(+1.,drk),.false.,massi2,qi2)
-    call calc_j(rve,np_e,real(-1.,drk),.false.,1,1)
+    call calc_j(rvi,np_i,1,1,.true.)
+    call calc_j(rvi,np_i,qi2,massi2,.false.)
+    call calc_j(rve,np_e,-1,1,.false.)
 #ifdef smooth_e_j_rho
     call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:),curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
 #endif

@@ -252,8 +252,8 @@ Subroutine init_perturb_all()
   np_e = np_i
 #endif
 
-  call assigntag(rvi,np_i,1)
-  call assigntag(rve,np_e,-1)
+  call assigntag(rvi,np_i,1,1)
+  call assigntag(rve,np_e,-1,1)
 
   call redistribute(rvi,np_i)
   call redistribute(rve,np_e)
