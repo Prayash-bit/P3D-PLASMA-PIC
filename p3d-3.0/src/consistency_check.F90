@@ -22,7 +22,7 @@ Program consistency_check
 #ifdef mult_species
   write(6,*)
   write(6,*) '*************************************************'
-  write(6,*) '   mult_species should use movie2pop.h           '
+  write(6,*) '   multspecies should use movie2pop.h           '
   write(6,*) '   (you may be doing so, this is just            '
   write(6,*) '    a reminder to check)                         '
   write(6,*) '*************************************************'

@@ -160,10 +160,11 @@ Subroutine init_perturb_all()
 
     call maxwellian(real(T_i,drk), real(1.,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-
     call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
 	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
+
+    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
 
   do i=1,nx*ny*nz*ppg
@@ -184,6 +185,8 @@ Subroutine init_perturb_all()
     call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), -T_e/(T_i+T_e)*&
       inter_jx/n_0,  -T_e/(T_i+T_e)*inter_jy/n_0,  -T_e/(T_i+T_e)*&
       (inter_jz-j(real(rve%inf(2,np_e),drk)))/n_0 )
+
+    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
 #endif
 
@@ -202,7 +205,6 @@ Subroutine init_perturb_all()
     else
       call maxwellian(real(T_i,drk), real(1.,drk), &
                       rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-
 #if (init_scheme == initperturb)
       call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), &
         real(0.,drk),real(0.,drk), T_i/(T_i+T_e)* &
@@ -213,6 +215,7 @@ Subroutine init_perturb_all()
         real(0.,drk), real(0.,drk) )
 #endif
 
+      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
     endif
   enddo
 
@@ -231,7 +234,6 @@ Subroutine init_perturb_all()
     else
       call maxwellian(real(T_e,drk), real(m_e,drk), &
                       rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
-
 #if (init_scheme == initperturb)
       call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), &
         real(0.,drk), real(0.,drk), -T_e/(T_i+T_e)*&
@@ -241,7 +243,7 @@ Subroutine init_perturb_all()
         -T_e/(T_i+T_e)*j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)), &
         real(0.,drk), real(0.,drk) )
 #endif
-
+      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
     endif
   enddo
 
@@ -252,8 +254,8 @@ Subroutine init_perturb_all()
   np_e = np_i
 #endif
 
-  call assigntag(rvi,np_i,1,1)
-  call assigntag(rve,np_e,-1,1)
+  call assigntag(rvi,np_i,1)
+  call assigntag(rve,np_e,-1)
 
   call redistribute(rvi,np_i)
   call redistribute(rve,np_e)

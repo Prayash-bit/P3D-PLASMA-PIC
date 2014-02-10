@@ -1,0 +1,87 @@
+! Precision of Real Numbers
+! default:
+#define drk 8
+! Particles:
+#define prk 4
+
+! box dimensions
+! processors in each space directions
+#define pex 16
+#define pey 8
+#define pez 1
+! grid points per processor (power of two in each direction highly recommended)
+! nz must be power of two, nx and should be powers of two for multigrid
+! if nz=1 set pez=1 (2D case)
+#define nx 32
+#define ny 32
+#define nz 1
+! box dimensions
+#define lx 25.6
+#define ly 12.8
+#define lz 1.
+
+! physical and numerical parameters
+#define c_2 400.
+#define m_e 0.04
+#define dt 0.002
+#define substeps 1
+#define boundary_condition periodic
+#define subtract_average_rho
+#define relativistic
+!#define electrostatic
+!#define smooth_e_j_rho
+
+! initialization parameters
+#define init_scheme initmultspecies
+#define ppg 500
+#define T_e 1./12
+#define T_i 5./12
+#define w0 0.5
+#define psi0 0.1
+#define n_0 0.2
+#define b0 0.
+!#define extra_ran_seed 9245
+
+! movie parameters
+#define movie_header "movie2pop.h" 
+#define double_byte
+!#define four_byte
+!#define movieout 0.5
+#define n_movieout 250
+
+! other definitions: diagnostic and miscellaneous
+#define head 'p3d'
+#define bufsize 5000
+#define maxparticles 10000000
+#define nchannels 32
+#define diagout 1.
+#define steps_per_energy_out 10
+#define steps_per_partsort 10
+#define steps_per_tagout 2
+#define maxruntime 5000
+
+! multigrid parameters
+#define nu1 4
+#define nu2 4
+#define nu3 20
+#define maxiter 1000
+#define eps 1e-3
+#define norm_res
+#define mgverbose
+!#define mgverbose2
+#define alt_restrict_prolong
+#define skip_poisson 10
+#define coarsegrid_sor
+#define miniter 4
+#define JACOBI
+!#define GS_RB
+!#define WCYCLE
+
+! multiple species parameters
+! The code is faster with mult_species commented out, so do not turn on 
+! unless necessary.  qi2, massi2, pop2, are the charge, mass, and number
+! fraction of the second species relative to protons.
+#define mult_species
+#define qi2 2
+#define massi2 4 
+#define pop2 0.01

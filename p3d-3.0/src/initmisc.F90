@@ -531,18 +531,18 @@ End Subroutine veloadd
 
 !------------------------------------------------------------------------------
 !                     assign particle tag numbers
+!       particle mass and charge are encoded within init routine
 !------------------------------------------------------------------------------
 
-Subroutine assigntag(rv,np,charge,mass)
+Subroutine assigntag(rv,np,speciesmult)
   Use pe_env
   Use partfield
   Implicit None
 
   Type(rvtype) :: rv
-  Integer :: np,charge,mass,mpi_err,i
+  Integer :: np,speciesmult,mpi_err,i
   Integer :: number(nprocs), num(nprocs)
   Integer(kind=8) :: totalpart(-1:nprocs)
-  Integer :: tag_fact
 
 ! Define array to store number of particles in each processor
   number(:) = 0
@@ -579,15 +579,11 @@ Subroutine assigntag(rv,np,charge,mass)
 ! numbers them. The second loop makes sure that elements 3001-4000
 ! are 0. 
 
-  tag_fact = 1
-  if (charge .lt. 0) tag_fact = -1
-
   do i=1,np
-    rv%tag(i)=tag_fact*(totalpart(myproc-1)+i+&
-		ishft(ishft(int(mass,8),8)+int(charge,8),48))
+    rv%tag(i)=speciesmult*(rv%tag(i) + i + totalpart(myproc-1))
   enddo
   do i=np+1,maxparticles
-    rv%tag(i)=0    ! Assign unused values to zero (see comment above)
+    rv%tag(i)=0    ! May be overwritten by later calls of assigntag
   enddo
   return
 

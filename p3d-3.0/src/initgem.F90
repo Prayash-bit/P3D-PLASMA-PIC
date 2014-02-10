@@ -111,6 +111,7 @@ Subroutine initialize()
 
 
   np_i=0; np_e=0
+
 ! load particles, background density
 #ifndef no_background_density
   do i=1,nx*ny*nz*ppg
@@ -128,12 +129,13 @@ Subroutine initialize()
 
     call maxwellian(real(T_i,drk), real(1.,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-
     call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
         inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
         T_i/(T_i+T_e)*(inter_jz + 2.*(T_i+T_e)*n(real(rvi%inf(2,np_i),drk))/w0)/n_0 )
 
+    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
+
   do i=1,nx*ny*nz*ppg
     np_e=np_e+1
     if (np_e .gt. maxparticles) then
@@ -152,6 +154,8 @@ Subroutine initialize()
     call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), -T_e/(T_i+T_e)*&
       inter_jx/n_0,  -T_e/(T_i+T_e)*inter_jy/n_0,  -T_e/(T_i+T_e)*&
       (inter_jz + 2*(T_e+T_i)*n(real(rve%inf(2,np_e),drk))/w0)/n_0 )
+
+    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
 #endif
 
@@ -164,13 +168,15 @@ Subroutine initialize()
     endif
 !        accept or reject particle according to local density
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
-    if (rand_num()*nsup .ge. n(real(rvi%inf(2,np_i),drk))) then!!
+    if (rand_num()*nsup .ge. n(real(rvi%inf(2,np_i),drk))) then
       np_i=np_i-1
     else
       call maxwellian(real(T_i,drk), real(1.,drk), &
                       rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
       call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), &
                    real(0.,drk), real(0.,drk), real(-2*T_i/w0,drk))
+
+      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
     endif
   enddo
 ! load electrons in current sheet
@@ -189,6 +195,8 @@ Subroutine initialize()
                       rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
       call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), &
                    real(0.,drk), real(0.,drk), real(2*T_e/w0,drk))
+
+      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
     endif
   enddo
   n_avg=ppg/n_0
@@ -197,8 +205,8 @@ Subroutine initialize()
   np_i=min(np_i,np_e); np_e=min(np_i,np_e)
 #endif
 
-  call assigntag(rvi,np_i,1,1)
-  call assigntag(rve,np_e,-1,1)
+  call assigntag(rvi,np_i,1)
+  call assigntag(rve,np_e,-1)
 
   call redistribute(rvi,np_i)
   call redistribute(rve,np_e)

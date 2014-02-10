@@ -29,16 +29,14 @@ Subroutine initialize()
   Use partfield
   Implicit None
 
-  Real(kind=drk) gx,gy,gz,yy,b,n,sech,nsup,j
+  Real(kind=drk) gx,gy,gz,yy,b,n,sech,j
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez),&
                           pi2=6.2831853, pi4=2.*pi2
-  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: curl_x,curl_y,curl_z,gridn
-  Integer i,x,y,z,pe,mpi_err
-  Real(kind=drk) :: realx,realy,realz
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: curl_x,curl_y,curl_z
+  Integer i,x,y,z,pe,mpi_err,nsup
   Integer :: xval,yval,zval
   Real(kind=drk) :: xp,yp,zp,xm,ym,zm,inter_n,inter_jx,inter_jy,inter_jz
   Real(kind=prk) :: rand_num
-  Integer :: npi_inter1,npi_inter2,npi_inter3
 
   gx(x)=((x-0.5)+my_pex*nx)*dx
   gy(y)=((y-0.5)+my_pey*ny)*dy
@@ -52,7 +50,7 @@ Subroutine initialize()
         sech((yy-ly*1.25)/w0)**2-sech((yy+ly*.25)/w0)**2)/w0
   n(yy) = (1-(b(yy))**2)/(2*(T_i+T_e))
 ! nsup is the global density maximum
-  nsup = 1.
+  nsup = 1
 
 ! Anything processor dependent must be done after this next line.
   call init_pe_env()
@@ -126,7 +124,6 @@ Subroutine initialize()
 
 
   np_i=0; np_e=0
-  running_npi = 0
 ! load particles, background density.  Note that the perturbation is
 ! made in the background density.  If there is no such thing, J will not
 ! be curl B.
@@ -148,14 +145,12 @@ Subroutine initialize()
 
     call maxwellian(real(T_i,drk), real(1.,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-
     call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
 	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
-  enddo
 
-  running_npi = np_i
-  call assigntag(rvi,np_i,1)
+    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+  enddo
 
 ! Second species
   do i=nx*ny*nz*ppg+1,nx*ny*nz*ppg*(1+pop2)
@@ -174,10 +169,11 @@ Subroutine initialize()
 
     call maxwellian(real(T_i,drk), real(massi2,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-
     call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
 	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
+
+    rvi%tag(np_i) = ishft(ishft(int(massi2,8),8)+int(abs(qi2),8),48)
   enddo
 
 
@@ -200,6 +196,8 @@ Subroutine initialize()
     call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), -T_e/(T_i+T_e)*&
       inter_jx/n_0,  -T_e/(T_i+T_e)*inter_jy/n_0,  -T_e/(T_i+T_e)*&
       (inter_jz-j(real(rve%inf(2,np_e),drk)))/n_0 )
+
+    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
 #endif
 
@@ -213,16 +211,16 @@ Subroutine initialize()
 ! accept or reject particle according to local density
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
 
-    if (rand_num()*real(nsup,prk) .ge. n(real(rvi%inf(2,np_i),prk))) then
+    if (rand_num()*nsup .ge. n(real(rvi%inf(2,np_i),drk))) then
       np_i=np_i-1 
     else
       call maxwellian(real(T_i,drk), real(1.,drk), &
                       rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-
       call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), &
         real(0.,drk),real(0.,drk), T_i/(T_i+T_e)* &
         j(real(rvi%inf(2,np_i),drk))/n(real(rvi%inf(2,np_i),drk)))
 
+      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
     endif
   enddo
 
@@ -236,16 +234,16 @@ Subroutine initialize()
 ! accept or reject particle according to local density
     call location(rve%inf(1,np_e),rve%inf(2,np_e),rve%inf(3,np_e))
 
-    if (rand_num()*real(nsup,prk) .ge. n(real(rve%inf(2,np_e),prk))) then
+    if (rand_num()*nsup .ge. n(real(rve%inf(2,np_e),drk))) then
       np_e=np_e-1 
     else
       call maxwellian(real(T_e,drk), real(m_e,drk), &
                       rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
-
       call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), &
         real(0.,drk), real(0.,drk), -T_e/(T_i+T_e)*&
         j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)))
 
+      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
     endif
   enddo
 

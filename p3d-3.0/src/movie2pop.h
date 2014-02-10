@@ -20,7 +20,7 @@
   #endif
     Integer :: fileinfo,filetype,i_movie,moviecount
     Integer, Dimension(3) :: sizes,subsizes,starts
-    Integer, Dimension(30) :: fh
+    Integer, Dimension(40) :: fh
     Integer(kind=MPI_OFFSET_KIND) :: disp,offset
 #endif
 
@@ -33,7 +33,7 @@
 
 ! Initialize movie counter
   moviecount=0
-
+		    write(6,*) 'Hello'
   #ifdef double_byte
     call MPI_TYPE_CREATE_SUBARRAY(3,sizes,subsizes,starts,MPI_ORDER_FORTRAN, &
                                 MPI_INTEGER2,filetype,mpi_err)
@@ -48,7 +48,7 @@
   call MPI_TYPE_COMMIT(filetype,mpi_err)
   call MPI_INFO_CREATE(fileinfo,mpi_err)
 
-
+		    write(6,*) 'sda'
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'rho',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
 		     fileinfo,fh(1),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'jx',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
@@ -69,7 +69,7 @@
 		     fileinfo,fh(9),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'ez',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
 		     fileinfo,fh(10),mpi_err)
-
+		    write(6,*) 'asd'
 ! Electron movies
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'ne',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
 		     fileinfo,fh(11),mpi_err)
@@ -113,7 +113,7 @@
                      fileinfo,fh(29),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixz',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
                      fileinfo,fh(30),mpi_err)
-
+		    write(6,*) 'ggg'
 ! Population 2 movies
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'ni2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
 		     fileinfo,fh(31),mpi_err)
@@ -135,10 +135,10 @@
 		     fileinfo,fh(39),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixz2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
 		     fileinfo,fh(40),mpi_err)
-
+		    write(6,*) 'hhh'
 ! Added at the recommendation of NERSCs Jonathan Carter
   disp = sizes(1)*sizes(2)*sizes(3)
-  do i_movie = 1,nmovies
+  do i_movie = 1,40
     call MPI_FILE_PREALLOCATE(fh(i_movie), disp, mpi_err)
   end do
 
