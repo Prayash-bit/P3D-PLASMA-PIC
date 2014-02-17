@@ -29,6 +29,18 @@ Program consistency_check
   write(6,*)
 #endif
 
+#ifdef double_byte
+#ifdef four_byte
+  write(6,*)
+  write(6,*) '*************************************************'
+  write(6,*) '   Both double_byte and four_byte defined in     '
+  write(6,*) '     param file.  double_byte assumed to         '
+  write(6,*) '       take precedence in p3d.                   '
+  write(6,*) '*************************************************'
+  write(6,*)
+#endif
+#endif
+
 #if (init_scheme == initgem)
 #if (boundary_condition != gem_reconnection && boundary_condition != gem_3d)
   write(6,*)

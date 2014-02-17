@@ -136,7 +136,6 @@ Subroutine stepv(rv,np,charge_in,mass_in)
   Real(kind=drk), Dimension(3) :: tmp
   Integer :: charge_in,mass_in
   Real(kind=drk) :: charge,mass
-  Integer :: tag_fact
 
   call start_timer()
 ! smooth electric field, update boundary layers
@@ -151,11 +150,9 @@ Subroutine stepv(rv,np,charge_in,mass_in)
 
 ! Negative charged particles have mass normalized to m_e
   charge = real(charge_in,kind=drk)
-  tag_fact = 1
   mass = real(mass_in,kind=drk)
   if (charge_in .lt. 0) then
     mass = m_e*mass
-    tag_fact = -1
   endif
 
   do i=1, np
@@ -165,12 +162,6 @@ Subroutine stepv(rv,np,charge_in,mass_in)
     z = 0; zm=1.; zp=0.
 #else
     z=GRIDZ
-#endif
-
-! Extract the particle charge and mass.
-#ifdef mult_species
-    charge=charge*ibits(tag_fact*rv%tag(i),48,8)
-    mass=mass*ibits(tag_fact*rv%tag(i),56,8)
 #endif
 
     ex = ( esx(x  ,y  ,z  )*xp*yp*zp + esx(x  ,y  ,z+1)*xp*yp*zm + &
@@ -315,8 +306,8 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (charge .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass   .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (abs(charge) .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
+        mass        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
 #endif
 
     TOGRIDTEMPLATE(`rho(',charge)
@@ -407,8 +398,8 @@ Subroutine calc_j(rv,np,charge,mass,reset)
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (charge .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass   .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (abs(charge) .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
+        mass        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
 #endif
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
@@ -551,10 +542,10 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! When mult_species is called, only calculate for those species
 ! whose charge and mass match the input.  If mult_species is not defined,
 ! include every particle.  Note that the endif associated with this
-! statement is 10 lines down.
+! statement is 30 lines down.
 #ifdef mult_species 
-    if (charge    .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass_in   .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (abs(charge)    .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
+        mass_in        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
 #endif
 
     aux = (/ rv%inf(4,i)*rv%inf(4,i),rv%inf(5,i)*rv%inf(5,i),&
@@ -571,7 +562,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     TOGRIDTEMPLATE(`density(',1.)
 
 ! MS: I cannot think of any reason why we would fall into this case
-! for the current posible BCs.  Periodic obviously will not and
+! for the current possible BCs.  Periodic obviously will not and
 ! conducting walls do not contribute a pressure in and of themselves.
 ! Hence mpx=mpy=mpz = 0 is expected.
     if ((mpx.ne.0) .or. (mpy.ne.0) .or. (mpz.ne.0)) then

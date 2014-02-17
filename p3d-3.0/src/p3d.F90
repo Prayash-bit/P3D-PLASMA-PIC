@@ -266,6 +266,7 @@ Program p3d
     printtag = .false.
 #ifndef stat_ions
     call stepx(rvi,np_i,printtag)
+
     if(mod(n,steps_per_partsort)==0) call partsort(rvi,np_i)
 #endif
     call stepx(rve,np_e,printtag)

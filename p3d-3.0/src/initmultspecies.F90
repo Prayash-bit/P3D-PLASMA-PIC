@@ -152,7 +152,8 @@ Subroutine initialize()
     rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
 
-! Second species
+! Second species.  Note that it helps balance the current density
+! 
   do i=nx*ny*nz*ppg+1,nx*ny*nz*ppg*(1+pop2)
     np_i=np_i+1
     if (np_i .gt. maxparticles) then
@@ -163,15 +164,15 @@ Subroutine initialize()
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
 
 ! Find value of J (curl_x, etc.) at position of particle
-    call interpolate(rvi%inf(1:3,np_i),curl_x,inter_jx)
-    call interpolate(rvi%inf(1:3,np_i),curl_y,inter_jy)
-    call interpolate(rvi%inf(1:3,np_i),curl_z,inter_jz)
-
+!    call interpolate(rvi%inf(1:3,np_i),curl_x,inter_jx)
+!    call interpolate(rvi%inf(1:3,np_i),curl_y,inter_jy)
+!    call interpolate(rvi%inf(1:3,np_i),curl_z,inter_jz)
+!
     call maxwellian(real(T_i,drk), real(massi2,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-    call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
-	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
-	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
+!    call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
+!	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
+!	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
 
     rvi%tag(np_i) = ishft(ishft(int(massi2,8),8)+int(abs(qi2),8),48)
   enddo
@@ -195,10 +196,11 @@ Subroutine initialize()
                     rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
     call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), -T_e/(T_i+T_e)*&
       inter_jx/n_0,  -T_e/(T_i+T_e)*inter_jy/n_0,  -T_e/(T_i+T_e)*&
-      (inter_jz-j(real(rve%inf(2,np_e),drk)))/n_0 )
+      (inter_jz-j(real(rve%inf(2,np_e),drk)))/(n_0*(1+pop2*qi2)) )
 
     rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
+
 #endif
 
 ! load ions in current sheets
@@ -248,11 +250,11 @@ Subroutine initialize()
   enddo
 
   n_avg=ppg/n_0
-#ifndef subtract_average_rho
-! force global charge neutrality
-  np_i=min(np_i,np_e)
-  np_e = np_i
-#endif
+!#ifndef subtract_average_rho
+!! force global charge neutrality
+!  np_i=min(np_i,np_e)
+!  np_e = np_i
+!#endif
 
   call assigntag(rvi,np_i,1)
   call assigntag(rve,np_e,-1)
