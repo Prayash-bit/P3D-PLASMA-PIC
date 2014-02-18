@@ -1,0 +1,30 @@
+; Set the window size.  I scale it so that the largest dimension is
+; 512 units (pixels?) across.  Why 512?  It's a power of two of
+; approximately the correct size.  The smallest dimension is the
+; maximum of either the correct scaling or 100 pixels.  
+
+; WARNING: Making the window bigger can severely impact execution
+; time. For instance, changing from 512 to 768 will ~double the
+; display time for each frame.
+
+; MS: 10/2013.  Qile discovered that mis-leading aliasing can occur
+; when images are reduced by an integer factor and grid-scale noise is
+; present.  Since most of our runs are powers of two, this can be
+; minimized by choosing an irrational multiple.  Ideally one would use
+; phi, but that makes the plotting window too big and slows the whole
+; process down.  Try this hack instead.
+
+wsize = 512 * sqrt((sqrt(5)+1)/2.)
+
+IF (n1tot ge n2tot) THEN BEGIN
+  win1 = fix(wsize)
+  win2 = max([fix(wsize*n2tot/n1tot),fix(wsize/2)])
+;  win2 = 512  
+ENDIF ELSE BEGIN
+  win2 = wsize
+  win1 = max([fix(wsize*n1tot/n2tot),fix(wsize/2)])
+ENDELSE
+
+print,'Window size is internally set with approximately to-scale axes.'
+print,'Consult code to change.'
+print,'******************************************'

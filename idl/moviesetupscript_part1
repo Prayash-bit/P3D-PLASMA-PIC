@@ -1,0 +1,90 @@
+paramfile = ''
+print,'Enter the * in param_*.  For instance, gem3 or harris1.'
+read,paramfile
+paramfile = 'param_'+paramfile
+
+; file-test is new in IDL 5.4
+paramtest = file_test(paramfile)
+IF (paramtest ne 1) THEN BEGIN
+  print,paramfile,' not found.  ',$
+    'If you need help, please hang up and then dial the operator.'
+  stop
+ENDIF
+  
+; Strip the necessary values from the param file using awk.  Although
+; there may be a way to do this all with one awk command, I don't know
+; it; instead I spawn a new command for each parameter.  The outputs
+; (pex,pey, ...) are one-element string arrays.  Note that spaces
+; around " pex " and " double_byte " are important, so do not go
+; adding them in unless you know what will happen.
+spawn,/noshell,["awk",'/^#define/ && / pex / {print $3}',paramfile],pex
+spawn,/noshell,["awk",'/^#define/ && / pey / {print $3}',paramfile],pey
+spawn,/noshell,["awk",'/^#define/ && / pez / {print $3}',paramfile],pez
+spawn,/noshell,["awk",'/^#define/ && / nx / {print $3}',paramfile],nx
+spawn,/noshell,["awk",'/^#define/ && / ny / {print $3}',paramfile],ny
+spawn,/noshell,["awk",'/^#define/ && / nz / {print $3}',paramfile],nz
+spawn,/noshell,["awk",'/^#define/ && / lx / {print $3}',paramfile],lx
+spawn,/noshell,["awk",'/^#define/ && / ly / {print $3}',paramfile],ly
+spawn,/noshell,["awk",'/^#define/ && / lz / {print $3}',paramfile],lz
+spawn,/noshell,["awk",'/^#define/ && / dt / {print $3}',paramfile],dt
+spawn,/noshell,["awk",'/^#define/ && / movieout / {print $3}',paramfile],moviedt
+spawn,/noshell,["awk",'/^#define/ && / n_movieout / {print $3}',paramfile],n_movieout
+spawn,/noshell,["awk",'/^#define/ && / movie_header/ {print $3}',paramfile],movie_header
+spawn,/noshell,["awk",'/^#define/ && / double_byte/ {print $2}',paramfile],double_byte
+spawn,/noshell,["awk",'/^#define/ && / four_byte/ {print $2}',paramfile],four_byte
+
+if (moviedt ne '' and n_movieout ne '') then begin
+  print
+  print,'***'
+  print,'Both movieout and n_movieout found in param file.'
+  print,'n_movieout assumed to take precedence.'
+  print,'***'
+  print
+endif
+
+; Convert things to the appropriate data type.  The contorted
+; arguments aren't pretty, but do the job.
+pex = fix(total(fix(pex)))
+pey = fix(total(fix(pey)))
+pez = fix(total(fix(pez)))
+nx = fix(total(fix(nx)))
+ny = fix(total(fix(ny)))
+nz = fix(total(fix(nz)))
+lx = total(float(lx))
+ly = total(float(ly))
+lz = total(float(lz))
+dt = total(float(dt))
+moviedt = total(float(moviedt))
+n_movieout = fix(total(fix(n_movieout)))
+if (n_movieout ne 0) then moviedt = dt*n_movieout
+
+; Remove extraneous quotes
+moviefile = strmid(movie_header(0),1,strlen(movie_header(0))-2)  
+; If four/double_byte is defined the variable four/double_byte will
+; have non-zero length.  Otherwise, length 0
+double_byte = max([0,strlen(double_byte)])
+four_byte = max([0,strlen(four_byte)])
+
+; In the param file, nx is the number of points per processor and pex
+; is the number of processors.
+nx = nx*pex & dx = lx/nx
+ny = ny*pey & dy = ly/ny
+nz = nz*pez & dz = lz/nz
+
+; Find x and y vectors for the domain.
+xv = findgen(nx)*(lx/nx)
+yv = findgen(ny)*(ly/ny)
+zv = findgen(nz)*(lz/nz)
+
+; Output for user.
+print,'Number of grid points in x direction:',nx
+print,'Number of grid points in y direction:',ny
+print,'Number of grid points in z direction:',nz
+print,'Minimum x coordinate: ',strcompress(min(xv),/remove_all),$
+  '   Maximum x coordinate: ',strcompress(lx,/remove_all)
+print,'Minimum y coordinate: ',strcompress(min(yv),/remove_all),$
+  '   Maximum y coordinate: ',strcompress(ly,/remove_all)
+print,'Minimum z coordinate: ',strcompress(min(zv),/remove_all),$
+  '   Maximum z coordinate: ',strcompress(lz,/remove_all)
+print,'******************************************'
+

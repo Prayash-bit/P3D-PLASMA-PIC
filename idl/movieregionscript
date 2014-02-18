@@ -1,0 +1,79 @@
+; Change these parameters to change the amount of data which is
+; displayed/stored.  
+
+; WARNING: This flag controls whether to look for pixel or code values
+; for the bounds.  pixel = 0 means pixels, pixel = 1 means code
+; values.  Make it sure it agrees with the option you want.
+pixel = 0
+
+IF (pixel eq 0) THEN BEGIN
+; The entire domain.
+  nx1=0 & nx2=nx-1
+  ny1=0 & ny2=ny-1  
+  nz1=0 & nz2=nz-1
+  
+; The lower x-point region in the double-tearing mode.
+;  nx1=nx/2-1 & nx2=nx-1
+;  ny1=0 & ny2=ny/2-1
+;  nz1=0 & nz2=nz-1
+
+; The upper x-point region in the double-tearing mode.
+;  nx1=0 & nx2=nx/2-1
+;  ny1=ny/2 & ny2=ny-1
+;  nz1=0 & nz2=nz-1
+  
+; The upper half of the double tearing mode.
+;  nx1=0 & nx2=nx-1
+;  ny1=ny/2 & ny2=ny-1
+;  nz1=0 & nz2=nz-1
+  
+; The lower half of the double tearing mode.
+;  nx1=0 & nx2=nx-1
+;  ny1=0 & ny2=ny/2-1
+;  nz1=0 & nz2=nz-1
+  
+; Given the data points, it's nice to have the function values
+  x1=xv(nx1) & x2=xv(nx2)
+  y1=yv(ny1) & y2=yv(ny2)
+  z1=zv(nz1) & z2=zv(nz2)
+
+ENDIF ELSE BEGIN
+
+; The entire domain.
+  x1=xv(0) & x2=xv(nx-1)
+  y1=yv(0) & y2=yv(ny-1)
+  z1=zv(0) & z2=zv(nz-1)
+
+; The lower x-point region in the double-tearing mode.
+;  x1=xv(nx/2) & x2=xv(nx-1)
+;  y1=yv(0) & y2=yv(ny/2-1)
+;  z1=zv(0) & z2=zv(nz-1)
+
+; The upper x-point region in the double-tearing mode.
+;  x1=xv(0) & x2=xv(nx/2-1)
+;  y1=yv(ny/2) & y2=yv(ny-1)
+;  z1=zv(0) & z2=zv(nz-1)
+  
+; An example of why this could be useful.
+;  x1 = 6.4 & x2 = 19.2
+;  y1 = 16. & y2 = 22.
+;  z1=1. & z2= 4.
+  
+; Finally, if we do specify data values, we need the corresponding
+; pixels.
+  nx1 = moviefval(xv,x1) & nx2 = moviefval(xv,x2)
+  ny1 = moviefval(yv,y1) & ny2 = moviefval(yv,y2)
+  nz1 = moviefval(zv,z1) & nz2 = moviefval(zv,z2)
+ENDELSE
+
+print,'******************************************'
+print,'The grid points to be loaded and displayed are set internally.'
+print,'They are currently:'
+print,'x1 = ',strcompress(nx1,/remove_all),'  x2 = ',$
+  strcompress(nx2,/remove_all)
+print,'y1 = ',strcompress(ny1,/remove_all),'  y2 = ',$
+  strcompress(ny2,/remove_all)
+if (n_elements(zv) gt 1) then begin
+  print,'z1 = ',strcompress(nz1,/remove_all),'  z2 = ',$
+    strcompress(nz2,/remove_all)
+endif

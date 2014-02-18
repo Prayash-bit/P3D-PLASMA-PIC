@@ -1,0 +1,307 @@
+print,'******************************************'
+renormquery=''
+print,'Do you wish to normalize the data (y/n)?'
+print,'Note: Grey-scale movies do not need to be normalized.'
+read,renormquery
+varname = 'tempvarname'
+
+IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
+  normpos = strpos(file,'.',7)
+  normfile = strtrim('movie.log.'+strmid(file,normpos+1,30)) 
+  command = 'cat '+normfile+' | wc -l'
+  spawn,command,nlines
+  nlines = long(total(long(nlines)))
+; renorm is a logical variable which checks to see if the
+; renormalization should be performed. 1 means it will.
+  renorm = 1
+
+; marker is a string that identifies the .h file.  For now it only
+; matters for movie2dC.h
+  marker = ''
+
+  CASE moviefile OF
+    'movie2d.h': BEGIN
+      IF (nlines ne 12*ntimes) THEN renorm=0
+      junk = fltarr(2,12)
+    ENDCASE
+    'movie2db.h': BEGIN
+      IF (nlines ne 15*ntimes) THEN renorm=0
+      junk = fltarr(2,15)
+    ENDCASE
+    'movie2dC.h': BEGIN
+      IF (nlines ne 27*ntimes) THEN renorm=0
+      junk = fltarr(2,27)
+      marker='2dC'
+    ENDCASE
+    'movie2de.h': BEGIN
+      IF (nlines ne 30*ntimes) THEN renorm=0
+      junk = fltarr(2,30)
+      marker='2de'
+      print,'PLEASE CHECK ORDER OF FILES IN MOVIE*.H'
+    ENDCASE
+    'movie3d.h': BEGIN
+      IF (nlines ne 12*ntimes) THEN renorm=0
+      junk = fltarr(2,12)
+    ENDCASE
+    'movie3db.h': BEGIN
+      IF (nlines ne 15*ntimes) THEN renorm=0
+      junk = fltarr(2,15)
+    ENDCASE
+    'movie3dC.h': BEGIN
+      IF (nlines ne 27*ntimes) THEN renorm=0
+      junk = fltarr(2,27)
+      marker = '2dC'
+    ENDCASE
+    'movie_pic.h': BEGIN
+      IF (nlines ne 27*ntimes) THEN renorm=0
+      junk = fltarr(2,27)
+      marker = '2dC'
+    ENDCASE
+    'movie_pic3.0.h': BEGIN
+      IF (nlines ne 30*ntimes) THEN renorm=0
+      junk = fltarr(2,30)
+      marker = 'pic'
+    ENDCASE
+    'movie2pop.h': BEGIN
+      IF (nlines ne 40*ntimes) THEN renorm=0
+      junk = fltarr(2,40)
+      marker = 'pic'
+    ENDCASE
+    ELSE: BEGIN
+      print,'Uh-oh! Unknown type of normalization file.'
+      stop
+    ENDELSE
+  ENDCASE
+  
+  IF (renorm eq 0) THEN BEGIN
+    print,'Warning: Normalization file has incorrect dimensions.'
+    print,'Skip normalization? (y/n)'
+    answer=''
+    read,answer
+    IF ((answer eq 'n') or (answer eq 'N')) THEN renorm = 1
+  ENDIF      
+    
+  IF renorm eq 1 THEN BEGIN
+; We really want to renormalize, so convert f to float from byte.
+    f = 1.0*f
+    
+; Find the number corresponding to the quantity (bx, ex, ...) in the
+; movie name.  I need to be a little creative because one variable
+; name (rho) is three characters long.
+    pos = strpos(file,'.',6)
+    varname = strmid(file,6,pos-6)
+
+    CASE varname OF
+      'rho': num = 0
+      'jx': num = 1
+      'jy': num = 2
+      'jz': num = 3
+      'bx': num = 4
+      'by': num = 5
+      'bz': num = 6
+      'ex': num = 7
+      'ey': num = 8
+      'ez': num = 9
+      'ni': BEGIN
+              IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+                num = 20 ELSE num=10
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this variable is |charge density|. **'
+	      print,'***************************************************************'
+	      print
+	      print
+              print
+            END
+      'ne': BEGIN
+      	      IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	        num = 10 ELSE num=11
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this variable is |charge density|. **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
+      'jex': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	     num = 11 ELSE num=12
+      'jey': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	     num = 12 ELSE num=13
+      'jez': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	     num = 13 ELSE num=14
+      'pexx': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	      num = 14 ELSE num=-1
+      'peyy': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	      num = 15 ELSE num=-1
+      'pezz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	      num = 16 ELSE num=-1
+      'pexy': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	      num = 17 ELSE num=-1
+      'peyz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	      num = 18 ELSE num=-1
+      'pexz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	      num = 19 ELSE num=-1
+      'pixx': BEGIN
+                IF (marker eq '2dC') THEN BEGIN 
+                   num = 21
+                ENDIF ELSE IF (marker eq '2de') THEN BEGIN
+		   num = 24
+                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                   num = 24 
+                ENDIF ELSE BEGIN
+                   num = -1 
+                ENDELSE
+             END
+      'piyy': BEGIN
+                IF (marker eq '2dC') THEN BEGIN 
+                   num = 22
+                ENDIF ELSE IF (marker eq '2de') THEN BEGIN
+		   num = 25
+                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                   num = 25 
+                ENDIF ELSE BEGIN
+                   num = -1 
+                ENDELSE
+             END
+      'pizz': BEGIN
+                IF (marker eq '2dC') THEN BEGIN 
+                   num = 23
+                ENDIF ELSE IF (marker eq '2de') THEN BEGIN
+		   num = 26
+                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                   num = 26 
+                ENDIF ELSE BEGIN
+                   num = -1 
+                ENDELSE
+             END
+; Check order in movie*.h file for 2de.
+      'pixy': BEGIN
+                IF (marker eq '2dC') THEN BEGIN 
+                   num = 24
+                ENDIF ELSE IF (marker eq '2de') THEN BEGIN
+		   num = 27
+                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                   num = 27 
+                ENDIF ELSE BEGIN
+                   num = -1 
+                ENDELSE
+             END
+      'piyz': BEGIN
+                IF (marker eq '2dC') THEN BEGIN 
+                   num = 25
+                ENDIF ELSE IF (marker eq '2de') THEN BEGIN
+		   num = 28
+                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                   num = 28 
+                ENDIF ELSE BEGIN
+                   num = -1 
+                ENDELSE
+             END
+      'pixz': BEGIN
+                IF (marker eq '2dC') THEN BEGIN 
+                   num = 26
+                ENDIF ELSE IF (marker eq '2de') THEN BEGIN
+		   num = 29
+                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                   num = 29 
+                ENDIF ELSE BEGIN
+                   num = -1 
+                ENDELSE
+             END
+      'jix': IF (marker eq '2de' or marker eq 'pic') THEN num = 21 ELSE num=-1
+      'jiy': IF (marker eq '2de' or marker eq 'pic') THEN num = 22 ELSE num=-1
+      'jiz': IF (marker eq '2de' or marker eq 'pic') THEN num = 23 ELSE num=-1
+      'ni2': BEGIN
+              num = 30
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this variable is |charge density|. **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
+      'jix2': num = 31
+      'jiy2': num = 32
+      'jiz2': num = 33
+      'pixx2': num = 34
+      'piyy2': num = 35
+      'pizz2': num = 36
+      'pixy2': num = 37
+      'piyz2': num = 38
+      'pixz2': num = 39
+      ELSE: print,'Variable name is not acceptable. Consult the code.'
+    ENDCASE
+
+    IF (num eq -1) THEN BEGIN
+       print,'That variable is not defined for this .h file'
+    ENDIF
+
+    minmax=fltarr(2,nplots)
+
+    openr,1,normfile
+    FOR k=0,nskip0-1 DO BEGIN
+      readf,1,junk
+    ENDFOR
+
+; There is a dirty way to make this work for both 2D movies, f(*,*,k),
+; and 3D movies, f(*,*,*,k).  It turns out that IDL does not care
+; about extra starred indices at the end of array calls, so
+; "print,data(0,*,*)" and "print,data(0,*,*,*,*,*,*)" have the same
+; effect on a 3-D array.  I could juggle the indices on f, use the
+; above and continue.  But I would have to wash for days to feel OK
+; again.
+    size_f = size(f)
+
+; A hack to account for the case with one frame where IDL ends up
+; suppressing the ,1] at the end of the f array.
+    IF nplots eq 1 THEN size_f[0] = size_f[0]+1
+
+    FOR k=0,nplots-1 DO BEGIN
+      readf,1,junk
+      minmax(*,k) = junk(*,num)
+
+      IF (four_byte ne 0) THEN BEGIN
+; No scaling required in this case
+      ENDIF ELSE IF (double_byte ne 0) THEN BEGIN
+        IF (size_f(0) eq 3) THEN BEGIN
+          f(*,*,k)=minmax(0,k)+(f(*,*,k)+32768.)*(minmax(1,k)-minmax(0,k))/65535.
+        ENDIF ELSE BEGIN
+          f(*,*,*,k)=minmax(0,k)+(f(*,*,*,k)+32768.)*(minmax(1,k)-minmax(0,k))/65535.
+        ENDELSE
+      ENDIF ELSE BEGIN
+        IF (size_f(0) eq 3) THEN BEGIN
+          f(*,*,k)=minmax(0,k)+f(*,*,k)*(minmax(1,k)-minmax(0,k))/255.
+        ENDIF ELSE BEGIN
+          f(*,*,*,k)=minmax(0,k)+f(*,*,*,k)*(minmax(1,k)-minmax(0,k))/255.
+        ENDELSE
+      ENDELSE
+
+      IF (k ne (nplots -1)) THEN BEGIN
+        FOR kk=0,nskip-1 DO BEGIN
+          readf,1,junk
+        ENDFOR
+      ENDIF
+    ENDFOR
+    close,1
+  ENDIF
+
+  print,'******************************************'
+  print,'Renormalized data in variable f.'
+  print,'Either work with data now or type .c to see movies.'
+  print,'If you continue, the program will rebin the data.'
+
+; I have no idea why this is necessary, but on version 6.4 or later a
+; simple "stop" statement does not always work.  Instead it will work
+; the first time, but if the program is restarted from the command
+; prompt the stop statement will be skipped the second time around.
+; See the program odd_stop.pro for a short example.
+  result = execute('stop')
+ENDIF

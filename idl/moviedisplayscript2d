@@ -1,0 +1,190 @@
+print,'Enter desired plot type.'
+print,'(1 for grey scale, 2 for PNG output, 3 for contour, 4 for cuts)'
+read, type
+type = fix(type)
+
+; grey scale plot
+IF type eq 1 THEN BEGIN
+  typef = size(f,/type)
+; If we scaled the data (despite being told not to), scale it back
+; If it is byte data, ignore.  If it is an integer and double_byte was
+; set (these should always be true together) do one option, if it is
+; real, do the final option.
+  IF (typef eq 1) THEN BEGIN
+  ENDIF ELSE IF (typef eq 2 and double_byte ne 0) THEN BEGIN
+      FOR k = 0,nplots-1 DO BEGIN
+        f(*,*,k) =  (f(*,*,k) +32768.)*255./65535.
+      ENDFOR
+      f = byte(f)
+  ENDIF ELSE IF (typef eq 4) THEN BEGIN
+      FOR k = 0,nplots-1 DO BEGIN
+; Although one could use the array minmax, by evaluating it again here
+; one can use sneakery such as redefining f to quantities not
+; available as movies (e.g. vex) to show as movies.
+        minf = min(f(*,*,k)) & maxf = max(f(*,*,k))
+        f(*,*,k) =  (f(*,*,k) - minf)*255./(maxf-minf)
+      ENDFOR
+      f = byte(f)
+  ENDIF ELSE BEGIN
+      print,'Uh-oh, Spaghetti-Os.'
+  ENDELSE
+  f=congrid(temporary(f),win1,win2,nplots,/minus_one,/center,cubic=-0.5,interp=2) 
+; Do not use minus_one and center keywords here for now, but consider
+; for the future.
+  xv = congrid(xv(nx1:nx2),win1)
+  yv = congrid(yv(ny1:ny2),win2)
+  window,0,xsize=win1,ysize=win2 
+  xinteranimate,set=[win1,win2,nplots],track=1
+
+  FOR k = 0,nplots-1 DO BEGIN
+    if (!version.release ge '5.4') then image2,f(*,*,k),xv,yv,title='' $
+      else image2_53,f(*,*,k),xv,yv,title=''
+    xinteranimate,frame=k,window=0
+    kstr = strcompress(k,/remove_all)
+; To output a PNG files, uncomment the next two lines. 
+;    pngname = strcompress(kstr+'.png')
+;    write_png,pngname,tvrd(),red,green,blue
+    print,k
+  ENDFOR
+   xinteranimate,10  
+; The next line allows one to recall the last shown movie with the
+; command 'xinteranimate', presumably at the cost of using some of
+; IDL's memory.   
+;  xinteranimate,10,/keep_pixmaps
+ENDIF
+
+; *********************************
+; PNG plots
+IF type eq 2 THEN BEGIN
+
+; Color, if wanted
+; 3 is red, 7 is red-purple, 39 is rainbow; 1 is blue
+loadct,15
+  tvlct,red,green,blue,/get
+  rr = reverse(red)
+  gg = reverse(green)
+  bb = reverse(blue)
+  tvlct,rr,gg,bb
+
+
+; Z buffer is much faster as it's internal memory and so doesn't have
+; to go over SSH connection.
+  set_plot,'Z'
+; Need to play with interplay of set_resolution and aspect
+  device,Set_Resolution=[1536,768]
+sxm = !x.margin
+sym = !y.margin
+
+foo1 = -1.e6 & foo2 = 1.e6
+  FOR k = 0,nplots-1 DO BEGIN
+; Put whatever fancy commands are wanted here --- color bars, symbol
+; size, and so on
+; !p.font=1
+;loadct,0
+    !x.margin=[12,3]
+    !y.margin=[10,3]
+
+    !p.multi=[0,2,1]
+    newf = rebin(f[*,*,k],[512,256])
+    newf = smooth(newf,[5,5])
+
+;   if (max(newf[0:255,*]) gt foo1) then foo1 = max(newf[0:255,*])
+;   if (min(newf[0:255,*]) lt foo2) then foo2 = min(newf[0:255,*])
+;   print,foo1,foo2
+
+; For density the min and max are 0.431933 and 1.33758
+; For bz, -.331527 and 0.835986
+;    newf[0,0] = 0.431933
+;    newf[255,-1] = 1.33758
+;    newf[0,0] = -0.331527
+;    newf[255,-1] = 0.835986
+
+    rxv = rebin(xv,512)
+    ryv = rebin(yv,256)
+    image2,newf[0:255,*],rxv[0:255],ryv,charsize=1.8, $
+    		charthick=2.,title='',xtitle='x/d!Di!N',ytitle='y/d!Di!N'
+
+    cutloc = 120
+    oplot,[0,102.4],[ryv[cutloc],ryv[cutloc]],color=0,thick=4
+
+!y.margin=[8,5]
+; Bz
+;    plot,rxv(0:255),newf[0:255,cutloc],yr=[-0.2,0.8],ysty=1,xsty=1,$
+    plot,rxv(0:255),newf[0:255,cutloc],yr=[0,1.2],ysty=1,xsty=1,$
+	xtitle='x/d!Di!N',charsize=1.8,charthick=2,thick=3,ytitle='Elec. Density'
+!p.multi=[0,1,1]
+
+    kstr = strcompress(k,/remove_all)
+    pngname = strcompress(kstr+'.png')
+    write_png,pngname,tvrd(),rr,gg,bb
+
+; Black and white version
+;    write_png,pngname,tvrd()
+  ENDFOR
+!x.margin = sxm
+!y.margin = sym
+  set_plot,'X'
+ENDIF
+
+;**********************************
+; contour plot:
+; The 1.3 in xsize and ysize is an empirical number which attempts to
+; correct for the axes taking up room on this plot but not on the
+; greyscale plots.
+IF type eq 3 THEN BEGIN
+  typef = size(f)
+  ; If we scaled the data (despite being told not to), scale it back
+  IF (typef(4) ne 1) THEN BEGIN
+    FOR k = 0,nplots-1 DO BEGIN
+      f(*,*,k) =  (f(*,*,k) - minmax(0,k))*255./(minmax(1,k)-minmax(0,k))
+    ENDFOR
+    f = byte(f)
+  ENDIF
+  window,0,xsize=fix(1.3*win1),ysize=fix(1.3*win2)
+  xinteranimate,set=[fix(1.3*win1),fix(1.3*win2),nplots],track=1
+  FOR k=0,nplots-1 DO BEGIN
+    contour,f(*,*,k),xv(nx1:nx2),yv(ny1:ny2),nlevels=8,$
+      xstyle=1,ystyle=1
+    xinteranimate,frame=k,window=0
+  ENDFOR
+  xinteranimate,20,/keep_pixmaps
+ENDIF
+
+;**********************************
+; cut:
+IF type eq 4 THEN BEGIN  
+  print,'Enter 0 for a horizontal cut, 1 for a vertical cut.'
+  read,cutdir
+  IF (cutdir eq 0) THEN BEGIN
+    print,'Enter the data value (not gridpoint) at which to make the cut.'
+    print,'Value muxt be >min_y and < max_y.'
+    read,yval
+    cutpoint = fix(moviefval(yv,yval)-ny1)
+    window,0,xsize=win1,ysize=win2
+    xinteranimate,set=[win1,win2,nplots],track=1
+    FOR k=0,nplots-1 DO BEGIN
+      plot,xv(nx1:nx2),f(*,cutpoint,k),xstyle=1,ystyle=1,$
+      yr=[min(f(*,cutpoint,*)),max(f(*,cutpoint,*))]
+      xinteranimate,frame=k,window=0
+    ENDFOR
+    xinteranimate,20,/keep_pixmaps
+  ENDIF ELSE BEGIN
+    print,'Enter the data value (not gridpoint) at which to make the cut.'
+    print,'Value muxt be >min_x and < max_x.'
+    read,xval
+    cutpoint = fix(moviefval(xv,xval)-nx1)  
+    window,0,xsize=win1,ysize=win2
+    xinteranimate,set=[win1,win2,nplots],track=1
+    FOR k=0,nplots-1 DO BEGIN
+      plot,yv(ny1:ny2),f(cutpoint,*,k),ystyle=1,xstyle=1,$
+      yr=[min(f(cutpoint,*,*)),max(f(cutpoint,*,*))]
+      xinteranimate,frame=k,window=0
+    ENDFOR
+    xinteranimate,20,/keep_pixmaps
+  ENDELSE
+ENDIF
+
+
+
+
+
