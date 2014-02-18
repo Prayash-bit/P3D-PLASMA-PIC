@@ -1,0 +1,151 @@
+Version 3.0 of p3d
+
+**************************
+
+Structure
+
+After git creates the copy of the repository, one of the more obvious
+changes will be that of the directory structure.  The top level is now
+P3D-PLASMA-PIC.  It contains the following sub-directories:
+
+doc/: Holds this file and is the home of future documentation.
+
+idl/: Contains standard versions of the basic routines used to
+      analyze the output from p3d, including image2.pro and
+      various flavors of movie.pro
+
+p3d-3.0/: The home of the code.  Further subdivided into:
+
+    runtime/: Where the code is to be run.  See below for more details
+              on how to do this.
+
+    scripts/: Holds standard versions of the important files needed to
+              run the code.  Has three further sub-directories,
+              diagnostic_scripts/ for post-processing files (e.g.,
+              exvdist_par), p3d_subm_scripts/ for the usual submission
+              script (e.g., exp3d_submit_nersc), and paramfiles for,
+              surprisingly, param files (e.g., param_gem).
+
+    src/: The source code.  All of the .F90, .M, .h, and makefiles
+          comprising p3d.  Contains the sub-directory prog/ to hold
+          all of the intermediate files used to produce an executable
+          (e.g., *.f, *.o, *.oo, *.mod files).  In normal use,
+          modifying anything in the prog/ directory should be
+          unnecessary.
+
+
+**************************
+
+Running a job
+
+All jobs should now be started in the runtime/ directory.  None of the
+files in this directory are saved by the version control software,
+which leaves users free to organize this space as they see fit.  In
+particular, users can create multiple sub-directories under runtime/
+to save the param files (and submission scripts, if desired) from old
+runs.
+
+Starting a job requires two files be present in runtime/, a script
+(e.g., exp3d_submit_nersc) and a parameter file.  Examples can be
+found in scripts/p3d_subm_scripts/ and scripts/paramfiles,
+respectively.
+
+Example: Copy the files scripts/p3d_subm_scripts/exp3d_submit_nersc
+and /scripts/paramfiles/param_gem to the runtime/ directory.  The
+command "csh exp3d_submit" will then start a run with the GEM
+Challenge configuration and run for 0.5 inverse ion cyclotron times.
+
+On NERSC the output of this run will appear in $SCRATCH2.
+
+After the run is complete, running the script again (with "csh
+exp3d_submit_nersc" issed in the runtime/ directory) will save the
+data to HPSS, provided a valid directory has been assigned to the
+variable SAVDIR in exp3d_submit_nersc.  In this case, a valid
+directory is one that does not already exist; this avoids the
+possibility of accidentally over-writing data.
+
+
+**************************
+
+A major reason for releasing version 3.0 of p3d is unify the various
+flavors that have evolved over time into a standardized official
+version.  This provides a fixed reference from which users can diverge
+and, one hopes, an omphalos on which future changes can be based.
+
+Given the previous lack of version control, it's not possible to
+compile a complete list of differences between version 2.2 and version
+3.0.  The most significant in the actual code (i.e., aside from, e.g.,
+those to the directory structure) include:
+
+1. In order to incorporate multiple species, the calls to many of the
+functions in particles.M have been modified, which in turn required
+changes to p3d.F90 and the various .h files.  The end-result: Previous
+.h files will almost certainly not work with this version.  Almost all
+previous .h files have been replaced by movie_pic3.0.h which includes
+support for multiple ion species, 2-byte and 4-byte movie output, and
+ion current movies.  The one exception is movieempty.h which, like,
+the goggles, does nothing, and is used when testing code scaling.
+
+2. The pressure calculation is now relativistically correct.  An
+option is included to output the stress tensor instead (although the
+movie names are unchanged).  The latter option is probably most useful
+when multiple ion species are used.
+
+3. Inclusion of particles tags and particle tracking.
+
+4. Changed structure of the initialization routines (see below), to
+both make them more modular and to eliminate the unnecessary growth of
+init.F90.
+
+5. Multiple species with different masses and charges are now
+possible. (Technically, only a second ion species is allowed at the
+moment, but the framework for adding more is there so that an
+extension, if necessary, would be trivial.)
+
+6. Moments of the distribution function (rho, j, p) are now calculated
+with a template to minimize duplicated code and possible errors and,
+in the future, easily allow for different particles shapes.
+
+7. Add several new options to the param file, including the ability to
+change the random number seed and the ability to make movie outputs
+after an integer number of time steps.
+
+8. Several obsolescent files have been removed or incoporated into
+other code.  Only three init routines are provided with the new
+version: initgem (GEM challenge), initperturball (double Harris
+sheet), and initmultspecies (double Harris sheet with added ion
+species).
+
+
+Git
+
+What follows here is a very brief description of git -- enough to get
+started, but not to use of git's more powerful capabilities.  A much
+more complete description can be found in either github's (see below)
+on-line documentation, ot the book Pro Git, by Scott Chacon, which is
+available for free on-line.
+
+Git is version control software.  From Pro Git, "Version control is a
+system that records changes to a file or set of files over time so
+that you can recall specific versions later ... I tallows you to
+revert files back to a previous state, revert the entire project back
+to a previous state, compare changes over time, see who last modified
+something that might be causing a problem, who introduced an issue and
+when, and more Using a VCS also generally means that if you screw
+things up or lose files, you can easily recover.  In addition, you get
+all this for very little overhead."
+
+git projects are stored in repositories that can, in theory, re-create
+any past version of the code that has been saved to them.  For p3d the
+master repository is stored on github, a popular web-based hosting
+service.  To use p3d a user must ...
+
+
+<Expand this >
+
+
+
+
+
+
+
