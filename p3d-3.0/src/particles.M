@@ -578,18 +578,12 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
 ! transfer pressure in boundary layer to adjacent PEs
 ! Keep old, misleading routine name for historical continuity.
-  call bound_rho_j(pressure(1,:,:,:))
-  call bound_rho_j(pressure(2,:,:,:))
-  call bound_rho_j(pressure(3,:,:,:))
-  call bound_rho_j(pressure(4,:,:,:))
-  call bound_rho_j(pressure(5,:,:,:))
-  call bound_rho_j(pressure(6,:,:,:))
-  call bound_rho_j(momentum(1,:,:,:))
-  call bound_rho_j(momentum(2,:,:,:))
-  call bound_rho_j(momentum(3,:,:,:))
-  call bound_rho_j(velocity(1,:,:,:))
-  call bound_rho_j(velocity(2,:,:,:))
-  call bound_rho_j(velocity(3,:,:,:))
+  do i = 1,3
+    call bound_rho_j(pressure(i,:,:,:))
+    call bound_rho_j(pressure(i+3,:,:,:))
+    call bound_rho_j(momentum(i,:,:,:))
+    call bound_rho_j(velocity(i,:,:,:))
+  enddo
   call bound_rho_j(density)
 
 ! At this point the calculated p is actually total momentum = pressure

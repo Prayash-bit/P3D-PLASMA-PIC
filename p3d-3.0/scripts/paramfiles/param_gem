@@ -82,6 +82,6 @@
 ! unless necessary.  qi2, massi2, pop2, are the charge, mass, and number
 ! fraction of the second species relative to protons.
 !#define mult_species
-!#define qi2 2
-!#define massi2 4 
-!#define pop2 0.01
+!#define qi2 1
+!#define massi2 1 
+!#define pop2 0.0
