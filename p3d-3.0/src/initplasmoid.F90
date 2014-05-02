@@ -30,13 +30,16 @@ Subroutine initialize()
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: curl_x,curl_y,curl_z
   Integer i,x,y,z,pe
-  Real(kind=prk) rand_num,inter_jx,inter_jy,inter_jz,xp,yp,zp,xm,ym,zm
+  Real(kind=prk) rand_num
+  Real(kind=drk) :: inter_jx,inter_jy,inter_jz
   Integer :: xval,yval,zval
 
   gx(x)=((x-0.5)+my_pex*nx)*dx
   gy(y)=((y-0.5)+my_pey*ny)*dy
-  gauss1(xx,yy) = 0.01*exp(-( (xx-0.275*lx)**2 + (yy-ly/2)**2)/w0**2)
-  gauss2(xx,yy) = 0.01*exp(-( (xx-0.725*lx)**2 + (yy-ly/2)**2)/w0**2)
+  gauss1(xx,yy) = psi0*exp(-( (xx-0.3*lx)**2 + (yy-ly/2)**2)/w0**2)
+  gauss2(xx,yy) = psi0*exp(-( (xx-0.7*lx)**2 + (yy-ly/2)**2)/w0**2)
+!  gauss1(xx,yy) = psi0*exp(-( (xx-0.275*lx)**2 + (yy-ly/2)**2)/w0**2)
+!  gauss2(xx,yy) = psi0*exp(-( (xx-0.725*lx)**2 + (yy-ly/2)**2)/w0**2)
 !  gauss1(xx,yy) = 0.00161*exp(-( (xx-0.275*lx)**2+(yy-ly/2)**2)*(2*3.14159)**2)
 !  gauss2(xx,yy) = 0.00161*exp(-( (xx-0.725*lx)**2+(yy-ly/2)**2)*(2*3.14159)**2)
   a_par(xx,yy) = gauss1(xx,yy) + gauss2(xx,yy)
@@ -124,17 +127,17 @@ Subroutine initialize()
     rve%inf(2,np_i) = rvi%inf(2,np_i)
     rve%inf(3,np_i) = rvi%inf(3,np_i)
 
-    call interpolate(rve%inf(1:3,np_e),curl_x,inter_jx)
-    call interpolate(rve%inf(1:3,np_e),curl_y,inter_jy)
-    call interpolate(rve%inf(1:3,np_e),curl_z,inter_jz)
+    call interpolate(rve%inf(1:3,np_i),curl_x,inter_jx)
+    call interpolate(rve%inf(1:3,np_i),curl_y,inter_jy)
+    call interpolate(rve%inf(1:3,np_i),curl_z,inter_jz)
 
     call maxwellian(real(T_e,drk), real(m_e,drk), &
                     rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i))
-!    call veloadd(rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i), &
-!    	 	real(0.,drk),real(0.,drk),-1*real(inter_jz,drk))
+    call veloadd(rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i), &
+    	 	real(0.,drk),real(0.,drk),-1*real(inter_jz,drk))
 
     rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
-    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
+    rve%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
   enddo
   np_e = np_i
 

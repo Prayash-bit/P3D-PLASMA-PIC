@@ -15,7 +15,7 @@
 #PBS -m abe
 #PBS -j eo
 
-set ROOT=$HOME/play-2.2/p3d-2.2
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 switch (`echo $NERSC_HOST`)
   case franklin:
     echo "Running on franklin."
@@ -36,10 +36,15 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-hopper
-    
-# Set for franklin at the recommendation of consult staff
-# May not be necessary on hopper.
-    setenv MPICH_UNEX_BUFFER_SIZE 120000000
+    breaksw
+
+  case edison:
+    echo "Running on edison."
+    set RUNROOT=$SCRATCH
+    set MACH=edison
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-edison
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
@@ -63,14 +68,14 @@ set YMAX=1.
 set ZMIN=0.
 set ZMAX=1.
 
-set RUN=hp1_4
+set RUN=lb1
 set FILE=004
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
-  cd $ROOT/prog
-  ln -fs src/$MAKEFILE makefile
-  ln -fs src/param_$RUN param
+  cd $ROOT/src/prog
+  ln -fs $ROOT/src/$MAKEFILE makefile
+  ln -fs $ROOT/runtime/param_$RUN param
   touch param
   make par=$RUN mach=$MACH vdist_par
 # Move the executable so that, if compile fails we do not inadvertently

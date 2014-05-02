@@ -16,14 +16,23 @@
 #PBS -j eo
 
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
-switch (`uname`)
-  case Linux:
-    echo running on Linux
+switch (`echo $NERSC_HOST`)
+  case hopper:
+    echo running on hopper
     set RUNROOT=$SCRATCH2
     set MACH=hopper
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-hopper
+
+    breaksw
+  case edison:
+    echo running on edison
+    set RUNROOT=$SCRATCH
+    set MACH=edison
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-edison
 
     breaksw
   default:  	    

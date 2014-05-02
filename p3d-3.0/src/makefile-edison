@@ -56,24 +56,24 @@ vdist2d: vdist2d.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist2d.o
 vdist3d: vdist3d.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist3d.o
-vdist_par: modules.o vdist_par.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o vdist_par.o nraux.o ran_num.o
-vdist2d_par: modules.o vdist2d_par.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o vdist2d_par.o nraux.o ran_num.o
+vdist_par: nraux.o ran_num.o modules.o vdist_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o vdist_par.o
+vdist2d_par: nraux.o ran_num.o modules.o vdist2d_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o vdist2d_par.o
 
 ener: ener.o
 	$(SER_F) $(CF90FLAGS) -o $@ ener.o
 
-temperature : modules.o temperature.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o temperature.o nraux.o ran_num.o
-particle_locate_par: modules.o particle_locate_par.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o particle_locate_par.o nraux.o ran_num.o
-particle_hpause: modules.o particle_hpause.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o particle_hpause.o nraux.o ran_num.o
-particle_hpause_den: ran_num.o modules.o nraux.o particle_hpause_den.o
-	$(CF) -o $@ ran_num.o modules.o nraux.o particle_hpause_den.o
-findtags_par: modules.o findtags_par.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o findtags_par.o nraux.o ran_num.o
+temperature : nraux.o ran_num.o modules.o temperature.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o temperature.o
+particle_locate_par: nraux.o ran_num.o modules.o particle_locate_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o particle_locate_par.o
+particle_hpause: nraux.o ran_num.o modules.o particle_hpause.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o particle_hpause.o
+particle_hpause_den: nraux.o ran_num.o modules.o particle_hpause_den.o
+	$(CF) -o $@ nraux.o ran_num.o modules.oparticle_hpause_den.o
+findtags_par: nraux.o ran_num.o modules.o findtags_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o findtags_par.o
 
 p3d: $(OBJS_PART) 
 	$(CF) -o $@ $(OBJS_PART)

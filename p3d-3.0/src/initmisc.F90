@@ -202,10 +202,12 @@ Contains
 ! need to rewrite v in Cartesian coordinates.
 
       uhat = (/ ux, uy, uz /) / magu
+! The first and second uhat(1) in perp1 are not correct, but fix a
+! compiler problem with leaving them as 0.
       if ( uz .ne. 0.) then
-        perp1 = (/ -uhat(3), 0., uhat(1) /)
+        perp1 = (/ -uhat(3), uhat(1), uhat(1) /)
       else
-        perp1 = (/ -uhat(2), uhat(1), 0. /)
+        perp1 = (/ -uhat(2), uhat(1), uhat(1) /)
       endif
       perp2 = (/ uhat(2)*perp1(3) - uhat(3)*perp1(2), &
                  uhat(3)*perp1(1) - uhat(1)*perp1(3), &

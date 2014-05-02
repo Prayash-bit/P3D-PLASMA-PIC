@@ -15,7 +15,7 @@
 #PBS -m abe
 #PBS -j eo
 
-set ROOT=$HOME/play-2.2/p3d-2.2
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 switch (`echo $NERSC_HOST`)
   case franklin:
     echo "Running on franklin."
@@ -31,15 +31,20 @@ switch (`echo $NERSC_HOST`)
 
   case hopper:
     echo "Running on hopper."
-    set RUNROOT=$SCRATCH
+    set RUNROOT=$SCRATCH2
     set MACH=hopper
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-hopper
-    
-# Set for franklin at the recommendation of consult staff
-# May not be necessary on hopper.
-    setenv MPICH_UNEX_BUFFER_SIZE 120000000
+    breaksw
+
+  case edison:
+    echo "Running on edison."
+    set RUNROOT=$SCRATCH
+    set MACH=edison
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-edison
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
