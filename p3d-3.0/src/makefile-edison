@@ -60,6 +60,8 @@ vdist_par: nraux.o ran_num.o modules.o vdist_par.o
 	$(CF) -o $@ nraux.o ran_num.o modules.o vdist_par.o
 vdist2d_par: nraux.o ran_num.o modules.o vdist2d_par.o
 	$(CF) -o $@ nraux.o ran_num.o modules.o vdist2d_par.o
+vdistgyro_par: nraux.o ran_num.o modules.o vdistgyro_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o vdistgyro_par.o
 
 ener: ener.o
 	$(SER_F) $(CF90FLAGS) -o $@ ener.o
