@@ -176,7 +176,7 @@ Program vdistgyro_par
     enddo
     write(6,*)
     do i=0,vbin
-      write(6,"(G13.5,E13.5)") (i*vmaxe)/vbin,vepar(i)
+      write(6,"(G13.5,E13.5)") (i*vmaxe)/vbin,veperp(i)
     enddo
 #endif
   endif
@@ -300,7 +300,7 @@ Subroutine diagparticles(vpar,vperp,vmax,bx,by,bz,inchannel)
         if (bmag .le. 1.e-3) bmag = 1.e-3
 
         vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
-		    rv%inf(6,i)*bzint) / bmag**2
+		    rv%inf(6,i)*bzint) / bmag
         vperptemp = sqrt(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
                          rv%inf(6,i)**2 - vpartemp**2)
 

@@ -1,6 +1,5 @@
-# Script for finding distribution functions in parallel.
-# And now, thanks to TCL, phase space plots as well.
-# Run with qsub exvdist_par
+# Script for finding distribution functions in parallel/perp velocity
+# space.  Run with qsub exvdistgyro_par
 
 # When called as a batch script, these options are used. 
 # -q: normal options are debug, regular, premium, and low
@@ -11,7 +10,7 @@
 #PBS -q debug
 # The number of processors must also be set in the aprun line at the bottom.
 #PBS -l mppwidth=16
-#PBS -l walltime=00:06:00
+#PBS -l walltime=00:15:00
 #PBS -m abe
 #PBS -j eo
 
@@ -57,10 +56,8 @@ endsw
 # Lengths normalized to the box size, velocities to the speed of
 # light.
 set REUSE=0
-set VMAXI=1.
+set VMAXI=0.2
 set VMAXE=1.
-set EMAXI=0.2
-set EMAXE=0.1
 set XMIN=0.
 set XMAX=1.
 set YMIN=0.
@@ -77,18 +74,18 @@ if ( $REUSE == 0 ) then
   ln -fs $ROOT/src/$MAKEFILE makefile
   ln -fs $ROOT/runtime/param_$RUN param
   touch param
-  make par=$RUN mach=$MACH vdist_par
+  make par=$RUN mach=$MACH vdistgyro_par
 # Move the executable so that, if compile fails we do not inadvertently
 # use an old version.
-  mv -f vdist_par $RUNROOT/$RUN/staging
+  mv -f vdistgyro_par $RUNROOT/$RUN/staging
 else
-  echo 'No compilation. Old vdist_par executable used.'
+  echo 'No compilation. Old vdistgyro_par executable used.'
 endif
 
-# run vdist_par
+# run vdistgyro_par
 cd $RUNROOT/$RUN/staging
-aprun -n 16 ./vdist_par $FILE $VMAXI $VMAXE $EMAXI $EMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vd.$FILE
-rm vdist_par
+aprun -n 16 ./vdistgyro_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vdgyro.$FILE
+rm vdistgyro_par
 
 
 
