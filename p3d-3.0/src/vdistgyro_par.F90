@@ -55,12 +55,12 @@ Program vdistgyro_par
 ! vmaxe has no meaning in hybrid code, read anyway to keep interface compatible
   call our_getarg(2,argbuf); if (argbuf.ne.' ') read(argbuf,*) vmaxi
   call our_getarg(3,argbuf); if (argbuf.ne.' ') read(argbuf,*) vmaxe
-  call our_getarg(6,argbuf); if (argbuf.ne.' ') read(argbuf,*) xmin
-  call our_getarg(7,argbuf); if (argbuf.ne.' ') read(argbuf,*) xmax
-  call our_getarg(8,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymin
-  call our_getarg(9,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymax
-  call our_getarg(10,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmin
-  call our_getarg(11,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmax
+  call our_getarg(4,argbuf); if (argbuf.ne.' ') read(argbuf,*) xmin
+  call our_getarg(5,argbuf); if (argbuf.ne.' ') read(argbuf,*) xmax
+  call our_getarg(6,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymin
+  call our_getarg(7,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymax
+  call our_getarg(8,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmin
+  call our_getarg(9,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmax
 
   if (myproc == 0) then
     write(filename,"(a,'-xxx.',i3.3)") head, count

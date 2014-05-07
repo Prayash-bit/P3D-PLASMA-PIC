@@ -95,7 +95,7 @@ clean:
 	rm -f $(VPATH)/prog/consistency_check
 
 # Everything depends on param_*, so recompile all files if it changes
-$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o ener.o: param_$(par)
+$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o ener.o: param_$(par)
 
 # The main routines also depend on the movie header file.
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
