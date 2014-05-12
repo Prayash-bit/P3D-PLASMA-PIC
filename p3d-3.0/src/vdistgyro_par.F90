@@ -1,5 +1,5 @@
 !******************************************************************************
-!                   3D particle code: velocity distribution
+!                   3D particle code: vpar/vperp distribution
 !                           Andreas Zeiler, 1999
 !
 !                        LATEST CHANGE: May 3, 2001
@@ -15,11 +15,17 @@ Module channels
   Real(kind=drk) :: xmin,xmax,ymin,ymax,zmin,zmax
 End Module channels
 
+Module Bfields
+  Implicit None
+  Real(kind=drk), Dimension(1:nx*pex,1:ny*pey,1) :: bx,by,bz
+End Module Bfields
+
 !------------------------------------------------------------------------------
 
 Program vdistgyro_par
   Use pe_env
   Use channels
+  Use Bfields
   Implicit None
   Character*16 :: filename, argbuf
   Integer :: count,n1,n2,n3,n4,n5,ch,i
@@ -31,7 +37,6 @@ Program vdistgyro_par
   Real(kind=drk), Dimension(-vbin:vbin) :: sumvipar,sumvepar
   Real(kind=drk), Dimension(0:vbin) :: sumviperp,sumveperp
   Real(kind=drk) :: tot
-  Real(kind=drk), Dimension(1:nx*pex,1:ny*pey,1) :: bx,by,bz
 
   call init_pe_env()
 
@@ -110,7 +115,7 @@ Program vdistgyro_par
 ! been moved from skipfield to here
     if (loopcount == 1) then
       if (ch == 1) then
-        call skipfield(1,bx,by,bz)
+        call skipfield(1)
       endif
       call MPI_Bcast(bx,nx*pex*ny*pey,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
       call MPI_Bcast(by,nx*pex*ny*pey,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
@@ -118,12 +123,12 @@ Program vdistgyro_par
    endif
 
 ! read and diagnose ions
-    call diagparticles(vipar,viperp,vmaxi,bx,by,bz,ch)
+    call diagparticles(vipar,viperp,vmaxi,ch)
     sumvipar = sumvipar+vipar; sumviperp = sumviperp+viperp
 
 #ifndef hybrid
 ! read and diagnose electrons
-    call diagparticles(vepar,veperp,vmaxe,bx,by,bz,ch)
+    call diagparticles(vepar,veperp,vmaxe,ch)
     sumvepar = sumvepar+vepar; sumveperp = sumveperp+veperp
 #endif
     close(unit(ch))
@@ -186,37 +191,45 @@ End Program vdistgyro_par
 
 !------------------------------------------------------------------------------
 
-Subroutine skipfield(ch,bx,by,bz)
+Subroutine skipfield(ch)
   Use channels
+  Use Bfields
   Implicit None
   Integer x,y,z,px,py,pz,ch,fields
   Real(kind=drk), Dimension(1:nx*pex) :: tmp  
-  Real(kind=drk), Dimension(1:nx*pex,1:ny*pey,1) :: tmp2
-  Real(kind=drk), Dimension(1:nx*pex,1:ny*pey,1) :: bx,by,bz
 
-! read E and B fields from original files and discard them (no use here)
-! This parallel version is different than original serial version.  Several
-! do loops have been moved to the main code.
+! read E and B fields from original files
 #ifndef hybrid
-  do fields=1,6
-#else
-  do fields=1,4
-#endif
+  do fields=1,3
     do py=0,pey-1; do y=1,ny
       read(unit(ch)) tmp
-      tmp2(:,py*ny + y,1) = tmp
     enddo; enddo
-    if (fields .eq. 4) bx = tmp2
-    if (fields .eq. 5) by = tmp2
-    if (fields .eq. 6) bz = tmp2
   enddo
+#endif
+
+  do py=0,pey-1; do y=1,ny
+    read(unit(ch)) tmp
+    bx(:,py*ny + y,1) = tmp
+  enddo; enddo
+
+  do py=0,pey-1; do y=1,ny
+    read(unit(ch)) tmp
+    by(:,py*ny + y,1) = tmp
+  enddo; enddo
+
+  do py=0,pey-1; do y=1,ny
+    read(unit(ch)) tmp
+    bz(:,py*ny + y,1) = tmp
+  enddo; enddo
+ 
   return
 End Subroutine skipfield
 
 !------------------------------------------------------------------------------
 
-Subroutine diagparticles(vpar,vperp,vmax,bx,by,bz,inchannel)
+Subroutine diagparticles(vpar,vperp,vmax,inchannel)
   Use channels
+  Use Bfields
   Implicit None
   Real(kind=drk), Dimension(-vbin:vbin) :: vpar  
   Real(kind=drk), Dimension(0:vbin) :: vperp
@@ -231,12 +244,11 @@ Subroutine diagparticles(vpar,vperp,vmax,bx,by,bz,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
  
-  Real(kind=drk) :: vmax,tot
+  Real(kind=drk) :: vmax
   Integer :: np,pos,n_pes_in,ch,i,j,bin
 
   Integer :: inchannel,fudge
 
-  Real(kind=drk), Dimension(1:nx*pex,1:ny*pey,1) :: bx,by,bz
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
   Integer :: x,y,z
   Real(kind=drk) :: xp,yp,zp,xm,ym,zm,bxint,byint,bzint,bmag,vpartemp,vperptemp
@@ -297,14 +309,14 @@ Subroutine diagparticles(vpar,vperp,vmax,bx,by,bz,inchannel)
                   bz(x+1,y+1,z  )*xm*ym*zp + bz(x+1,y+1,z+1)*xm*ym*zm 
 
         bmag = sqrt(bxint**2 + byint**2 + bzint**2)
-        if (bmag .le. 1.e-3) bmag = 1.e-3
+        if (bmag .le. 1.e-4) bmag = 1.e-4
 
         vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
 		    rv%inf(6,i)*bzint) / bmag
         vperptemp = sqrt(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
                          rv%inf(6,i)**2 - vpartemp**2)
 
-        bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,prk),vpartemp)
+        bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),vpartemp)
         if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+1.
         bin=int(vperptemp/vmax*vbin+0.5)
         if (bin .ge. -vbin .and. bin .le. vbin) vperp(bin)=vperp(bin)+1.
