@@ -1,13 +1,23 @@
+! Because this code loads all of the magnetic fields to every
+! processor it can cause memory overflows for very large runs.  The
+! scalefactor parameter below controls how much the grid is coarsened.
+
+! Note: This only works for 2D dumpfiles
+
 !******************************************************************************
 !                   3D particle code: vpar/vperp distribution
 !                           Andreas Zeiler, 1999
+!                             M. Swisdak, 2014
 !
-!                        LATEST CHANGE: May 3, 2001
+!                        LATEST CHANGE: June 4, 2014
 !
 !******************************************************************************
 
 #include "param"
-#define vbin 200
+#define vbin 2400
+
+! Amount by which the B field arrays are coarsened (1 is none).
+#define scalefactor 2
 
 Module channels
   Implicit  None
@@ -17,7 +27,8 @@ End Module channels
 
 Module Bfields
   Implicit None
-  Real(kind=drk), Dimension(1:nx*pex,1:ny*pey,1) :: bx,by,bz
+  Real(kind=drk), &
+     Dimension(1:(nx*pex)/scalefactor,1:(ny*pey)/scalefactor,1) :: bx,by,bz
 End Module Bfields
 
 !------------------------------------------------------------------------------
@@ -117,9 +128,12 @@ Program vdistgyro_par
       if (ch == 1) then
         call skipfield(1)
       endif
-      call MPI_Bcast(bx,nx*pex*ny*pey,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-      call MPI_Bcast(by,nx*pex*ny*pey,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-      call MPI_Bcast(bz,nx*pex*ny*pey,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+      call MPI_Bcast(bx,nx*pex*ny*pey/scalefactor**2,mpi_drk,0,&
+      	             MPI_COMM_WORLD,mpi_err)
+      call MPI_Bcast(by,nx*pex*ny*pey/scalefactor**2,mpi_drk,0,&
+		     MPI_COMM_WORLD,mpi_err)
+      call MPI_Bcast(bz,nx*pex*ny*pey/scalefactor**2,mpi_drk,0,&
+                     MPI_COMM_WORLD,mpi_err)
    endif
 
 ! read and diagnose ions
@@ -134,8 +148,8 @@ Program vdistgyro_par
     close(unit(ch))
   enddo
 
-! Combine data. Note that I get tricky here by reusing vix, viy, vex, etc.
-! Here they become the _result_ of summing sumvix over all processors.
+! Combine data. Note that I get tricky here by reusing variables.
+! Here they become the _result_ of summing over all processors.
   call MPI_Allreduce(sumvipar,vipar,2*vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
   call MPI_Allreduce(sumvepar,vepar,2*vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
   call MPI_Allreduce(sumviperp,viperp,vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
@@ -143,8 +157,6 @@ Program vdistgyro_par
 
 ! Normalize distribution functions
   if(myproc == 0) then
-! MS: Old version had normalization of any component equal to 
-! vbin/vmax = vbin/sqrt(c^2).  Changed to make it 1.
     tot=0.; do i=-vbin,vbin; tot=tot+vipar(i); enddo
     if (tot .ne. 0) then
       do i=-vbin,vbin; vipar(i)=vipar(i)/tot; enddo
@@ -198,7 +210,6 @@ Subroutine skipfield(ch)
   Integer x,y,z,px,py,pz,ch,fields
   Real(kind=drk), Dimension(1:nx*pex) :: tmp  
 
-! read E and B fields from original files
 #ifndef hybrid
   do fields=1,3
     do py=0,pey-1; do y=1,ny
@@ -209,19 +220,32 @@ Subroutine skipfield(ch)
 
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
-    bx(:,py*ny + y,1) = tmp
+    if (mod(py*ny +y,scalefactor) .eq. 1) then 
+      do x = 0,nx*pex-1,scalefactor
+!        write(6,*) (x+1)/scalefactor,(py*ny+y+1)/scalefactor
+        bx(x/scalefactor+1,(py*ny + y -1)/scalefactor+1,1) = tmp(x)
+      enddo
+    endif
   enddo; enddo
-
+  write(6,*) 'Hello'
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
-    by(:,py*ny + y,1) = tmp
+    if (mod(py*ny +y,scalefactor) .eq. 1) then 
+      do x = 0,nx*pex-1,scalefactor
+        by(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x)
+      enddo
+    endif
   enddo; enddo
-
+  write(6,*) 'Goodbye'
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
-    bz(:,py*ny + y,1) = tmp
+    if (mod(py*ny +y,scalefactor) .eq. 1) then 
+      do x = 0,nx*pex-1,scalefactor
+        bz(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x)
+      enddo
+    endif
   enddo; enddo
- 
+  write(6,*) 'QQQZ' 
   return
 End Subroutine skipfield
 
@@ -244,15 +268,17 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
  
-  Real(kind=drk) :: vmax
+  Real(kind=drk) :: vmax,tot
+  Real(kind=prk) :: gamma,vbyc_sq
   Integer :: np,pos,n_pes_in,ch,i,j,bin
 
   Integer :: inchannel,fudge
 
-  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex)*scalefactor, &
+                               dy=ly/(ny*pey)*scalefactor, &
+			       dz=lz/(nz*pez)*scalefactor
   Integer :: x,y,z
   Real(kind=drk) :: xp,yp,zp,xm,ym,zm,bxint,byint,bzint,bmag,vpartemp,vperptemp
-
 
 ! delete velocity bins
   do i=-vbin,vbin
@@ -311,10 +337,20 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
         bmag = sqrt(bxint**2 + byint**2 + bzint**2)
         if (bmag .le. 1.e-4) bmag = 1.e-4
 
-        vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
+        vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
+        #ifdef relativistic
+          if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
+          gamma = 1./sqrt(1.-vbyc_sq)
+        #else
+        #endif
+
+! vperptemp is currently (gamma*vperp)^2/2/B, which is almost mu.  
+! Adjust as necessary.
+        vpartemp = gamma*(rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
 		    rv%inf(6,i)*bzint) / bmag
-        vperptemp = sqrt(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
-                         rv%inf(6,i)**2 - vpartemp**2)
+        vperptemp = sqrt( gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+                         rv%inf(6,i)**2) - vpartemp**2)
+        vperptemp = vperptemp**2/2/bmag
 
         bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),vpartemp)
         if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+1.
@@ -326,8 +362,6 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
 
   return 
 End Subroutine diagparticles
-
-
 
 Subroutine our_getarg(num,buf)
 
