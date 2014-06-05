@@ -25,7 +25,7 @@ Subroutine maxwellian(t,m,vx,vy,vz)
   Integer :: i
   Logical :: reject
   Logical, Save :: normalize=.true.
-  Real(kind=drk), Save :: norm,t_old=0.,m_old=0.
+  Real(kind=drk), Save :: norm
 
 #ifdef relativistic
 ! Define some useful functions

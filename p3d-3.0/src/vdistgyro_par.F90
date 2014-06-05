@@ -222,12 +222,10 @@ Subroutine skipfield(ch)
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
       do x = 0,nx*pex-1,scalefactor
-!        write(6,*) (x+1)/scalefactor,(py*ny+y+1)/scalefactor
         bx(x/scalefactor+1,(py*ny + y -1)/scalefactor+1,1) = tmp(x)
       enddo
     endif
   enddo; enddo
-  write(6,*) 'Hello'
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
@@ -236,7 +234,6 @@ Subroutine skipfield(ch)
       enddo
     endif
   enddo; enddo
-  write(6,*) 'Goodbye'
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
@@ -245,7 +242,6 @@ Subroutine skipfield(ch)
       enddo
     endif
   enddo; enddo
-  write(6,*) 'QQQZ' 
   return
 End Subroutine skipfield
 
