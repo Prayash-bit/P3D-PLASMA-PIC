@@ -41,12 +41,18 @@ Program vdistgyro_par
   Character*16 :: filename, argbuf
   Integer :: count,n1,n2,n3,n4,n5,ch,i
   Real(kind=drk), Dimension(-vbin:vbin) :: vipar,vepar
+  Real(kind=drk), Dimension(-vbin:vbin) :: pipar,pepar
   Real(kind=drk), Dimension(0:vbin) :: viperp,veperp
+  Real(kind=drk), Dimension(0:vbin) :: piperp,peperp
+  Real(kind=drk), Dimension(0:vbin) :: mui,mue
   Real(kind=drk) :: t,vmaxe,vmaxi,n_avg
 
   Integer :: mpi_err,loopcount,ch1,y,z,py,pz
   Real(kind=drk), Dimension(-vbin:vbin) :: sumvipar,sumvepar
+  Real(kind=drk), Dimension(-vbin:vbin) :: sumpipar,sumpepar
   Real(kind=drk), Dimension(0:vbin) :: sumviperp,sumveperp
+  Real(kind=drk), Dimension(0:vbin) :: sumpiperp,sumpeperp
+  Real(kind=drk), Dimension(0:vbin) :: summui,summue
   Real(kind=drk) :: tot
 
   call init_pe_env()
@@ -137,13 +143,17 @@ Program vdistgyro_par
    endif
 
 ! read and diagnose ions
-    call diagparticles(vipar,viperp,vmaxi,ch)
+    call diagparticles(vipar,viperp,pipar,piperp,mui,vmaxi,ch)
     sumvipar = sumvipar+vipar; sumviperp = sumviperp+viperp
+    sumpipar = sumpipar+pipar; sumpiperp = sumpiperp+piperp
+    summui = summui+mui
 
 #ifndef hybrid
 ! read and diagnose electrons
-    call diagparticles(vepar,veperp,vmaxe,ch)
+    call diagparticles(vepar,veperp,pepar,peperp,mue,vmaxe,ch)
     sumvepar = sumvepar+vepar; sumveperp = sumveperp+veperp
+    sumpepar = sumpepar+vepar; sumpeperp = sumpeperp+peperp
+    summue = summue+mue
 #endif
     close(unit(ch))
   enddo
@@ -152,8 +162,14 @@ Program vdistgyro_par
 ! Here they become the _result_ of summing over all processors.
   call MPI_Allreduce(sumvipar,vipar,2*vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
   call MPI_Allreduce(sumvepar,vepar,2*vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(sumpipar,pipar,2*vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(sumpepar,pepar,2*vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
   call MPI_Allreduce(sumviperp,viperp,vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
   call MPI_Allreduce(sumveperp,veperp,vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(sumpiperp,piperp,vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(sumpeperp,peperp,vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(summui,mui,vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(summue,mue,vbin+1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
 
 ! Normalize distribution functions
   if(myproc == 0) then
@@ -165,6 +181,18 @@ Program vdistgyro_par
     if (tot .ne. 0) then
       do i=0,vbin; viperp(i)=viperp(i)/tot; enddo
     endif
+    tot=0.; do i=-vbin,vbin; tot=tot+pipar(i); enddo
+    if (tot .ne. 0) then
+      do i=-vbin,vbin; pipar(i)=pipar(i)/tot; enddo
+    endif
+    tot=0.; do i=0,vbin; tot=tot+piperp(i); enddo
+    if (tot .ne. 0) then
+      do i=0,vbin; piperp(i)=piperp(i)/tot; enddo
+    endif
+    tot=0.; do i=0,vbin; tot=tot+mui(i); enddo
+    if (tot .ne. 0) then
+      do i=0,vbin; mui(i)=mui(i)/tot; enddo
+    endif
 
     tot=0.; do i=-vbin,vbin; tot=tot+vepar(i); enddo
     if (tot .ne. 0) then
@@ -173,6 +201,18 @@ Program vdistgyro_par
     tot=0.; do i=0,vbin; tot=tot+veperp(i); enddo
     if (tot .ne. 0) then
       do i=0,vbin; veperp(i)=veperp(i)/tot; enddo
+    endif
+    tot=0.; do i=-vbin,vbin; tot=tot+pepar(i); enddo
+    if (tot .ne. 0) then
+      do i=-vbin,vbin; pepar(i)=pepar(i)/tot; enddo
+    endif
+    tot=0.; do i=0,vbin; tot=tot+peperp(i); enddo
+    if (tot .ne. 0) then
+      do i=0,vbin; peperp(i)=peperp(i)/tot; enddo
+    endif
+    tot=0.; do i=0,vbin; tot=tot+mue(i); enddo
+    if (tot .ne. 0) then
+      do i=0,vbin; mue(i)=mue(i)/tot; enddo
     endif
 
     write(6,*)
@@ -184,6 +224,18 @@ Program vdistgyro_par
     do i=0,vbin
       write(6,"(G13.5,E13.5)") (i*vmaxi)/vbin,viperp(i)
     enddo
+    write(6,*)
+    do i=-vbin,vbin
+      write(6,"(G13.5,E13.5)") (i*vmaxi)/vbin,pipar(i)
+    enddo
+    write(6,*)
+    do i=0,vbin
+      write(6,"(G13.5,E13.5)") (i*vmaxi)/vbin,piperp(i)
+    enddo
+    write(6,*)
+    do i=0,vbin
+      write(6,"(G13.5,E13.5)") (i*vmaxi)/vbin,mui(i)
+    enddo
 
 #ifndef hybrid
     write(6,*)
@@ -194,6 +246,18 @@ Program vdistgyro_par
     write(6,*)
     do i=0,vbin
       write(6,"(G13.5,E13.5)") (i*vmaxe)/vbin,veperp(i)
+    enddo
+    write(6,*)
+    do i=-vbin,vbin
+      write(6,"(G13.5,E13.5)") (i*vmaxe)/vbin,pepar(i)
+    enddo
+    write(6,*)
+    do i=0,vbin
+      write(6,"(G13.5,E13.5)") (i*vmaxe)/vbin,peperp(i)
+    enddo
+    write(6,*)
+    do i=0,vbin
+      write(6,"(G13.5,E13.5)") (i*vmaxe)/vbin,mue(i)
     enddo
 #endif
   endif
@@ -262,12 +326,15 @@ End Subroutine skipfield
 
 !------------------------------------------------------------------------------
 
-Subroutine diagparticles(vpar,vperp,vmax,inchannel)
+Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
   Use channels
   Use Bfields
   Implicit None
   Real(kind=drk), Dimension(-vbin:vbin) :: vpar  
   Real(kind=drk), Dimension(0:vbin) :: vperp
+  Real(kind=drk), Dimension(-vbin:vbin) :: ppar  
+  Real(kind=drk), Dimension(0:vbin) :: pperp
+  Real(kind=drk), Dimension(0:vbin) :: mu
   Type dertyperv
     Real(kind=prk), Dimension(6,maxparticles) :: inf
     Integer, Dimension(maxparticles) :: tag
@@ -288,14 +355,18 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
   Real(kind=drk), Parameter :: dx=lx/(nx*pex)*scalefactor, &
                                dy=ly/(ny*pey)*scalefactor
   Integer :: x,y
-  Real(kind=drk) :: xp,yp,xm,ym,bxint,byint,bzint,bmag,vpartemp,vperptemp
+  Real(kind=drk) :: xp,yp,xm,ym,bxint,byint,bzint,bmag
+  Real(kind=drk) :: vpartemp,vperptemp,ppartemp,pperptemp,mutemp
 
 ! delete velocity bins
   do i=-vbin,vbin
     vpar(i)=0.
+    ppar(i)=0.
   enddo
   do i=0,vbin
     vperp(i)=0.
+    pperp(i)=0.
+    mu(i)=0.
   enddo
 
 ! read number of original PEs
@@ -359,18 +430,25 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
         #else
         #endif
 
-! vperptemp is currently (gamma*vperp)^2/2/B, which is almost mu.  
-! Adjust as necessary.
-        vpartemp = gamma*(rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
+        vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
 		    rv%inf(6,i)*bzint) / bmag
-        vperptemp = sqrt( gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+        ppartemp = gamma*vpartemp
+        vperptemp = sqrt( (rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
                          rv%inf(6,i)**2) - vpartemp**2)
-        vperptemp = vperptemp**2/2/bmag
+        pperptemp = sqrt( gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+                         rv%inf(6,i)**2) - ppartemp**2)
+        mutemp = pperptemp**2/2/bmag
 
         bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),vpartemp)
         if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+1.
         bin=int(vperptemp/vmax*vbin+0.5)
         if (bin .ge. 0 .and. bin .le. vbin) vperp(bin)=vperp(bin)+1.
+        bin=int(abs(ppartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),ppartemp)
+        if (bin .ge. -vbin .and. bin .le. vbin) ppar(bin)=ppar(bin)+1.
+        bin=int(pperptemp/vmax*vbin+0.5)
+        if (bin .ge. 0 .and. bin .le. vbin) pperp(bin)=pperp(bin)+1.
+        bin=int(mutemp/vmax*vbin+0.5)
+        if (bin .ge. 0 .and. bin .le. vbin) mu(bin)=mu(bin)+1.
       endif
     enddo
   enddo
