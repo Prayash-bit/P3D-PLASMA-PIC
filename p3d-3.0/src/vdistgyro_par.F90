@@ -222,7 +222,7 @@ Subroutine skipfield(ch)
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
       do x = 0,nx*pex-1,scalefactor
-        bx(x/scalefactor+1,(py*ny + y -1)/scalefactor+1,1) = tmp(x)
+        bx(x/scalefactor+1,(py*ny + y -1)/scalefactor+1,1) = tmp(x+1)
       enddo
     endif
   enddo; enddo
@@ -230,7 +230,7 @@ Subroutine skipfield(ch)
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
       do x = 0,nx*pex-1,scalefactor
-        by(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x)
+        by(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x+1)
       enddo
     endif
   enddo; enddo
@@ -238,7 +238,7 @@ Subroutine skipfield(ch)
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
       do x = 0,nx*pex-1,scalefactor
-        bz(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x)
+        bz(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x+1)
       enddo
     endif
   enddo; enddo
