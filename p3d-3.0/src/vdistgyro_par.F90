@@ -271,10 +271,9 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
   Integer :: inchannel,fudge
 
   Real(kind=drk), Parameter :: dx=lx/(nx*pex)*scalefactor, &
-                               dy=ly/(ny*pey)*scalefactor, &
-			       dz=lz/(nz*pez)*scalefactor
-  Integer :: x,y,z
-  Real(kind=drk) :: xp,yp,zp,xm,ym,zm,bxint,byint,bzint,bmag,vpartemp,vperptemp
+                               dy=ly/(ny*pey)*scalefactor
+  Integer :: x,y
+  Real(kind=drk) :: xp,yp,xm,ym,bxint,byint,bzint,bmag,vpartemp,vperptemp
 
 ! delete velocity bins
   do i=-vbin,vbin
@@ -318,20 +317,22 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
         y=int(rv%inf(2,i)/dy + 0.5)
         xm=rv%inf(1,i)/dx + 0.5 - x; xp=1.-xm
         ym=rv%inf(2,i)/dy + 0.5 - y; yp=1.-ym
-        z = 0; zm = 1.; zp = 0.
 
-        bxint =   bx(x  ,y  ,z  )*xp*yp*zp + bx(x  ,y  ,z+1)*xp*yp*zm + &
-                  bx(x+1,y  ,z  )*xm*yp*zp + bx(x+1,y  ,z+1)*xm*yp*zm + &
-                  bx(x  ,y+1,z  )*xp*ym*zp + bx(x  ,y+1,z+1)*xp*ym*zm + &
-                  bx(x+1,y+1,z  )*xm*ym*zp + bx(x+1,y+1,z+1)*xm*ym*zm 
-        byint =   by(x  ,y  ,z  )*xp*yp*zp + by(x  ,y  ,z+1)*xp*yp*zm + &
-                  by(x+1,y  ,z  )*xm*yp*zp + by(x+1,y  ,z+1)*xm*yp*zm + &
-                  by(x  ,y+1,z  )*xp*ym*zp + by(x  ,y+1,z+1)*xp*ym*zm + &
-                  by(x+1,y+1,z  )*xm*ym*zp + by(x+1,y+1,z+1)*xm*ym*zm 
-        bzint =   bz(x  ,y  ,z  )*xp*yp*zp + bz(x  ,y  ,z+1)*xp*yp*zm + &
-                  bz(x+1,y  ,z  )*xm*yp*zp + bz(x+1,y  ,z+1)*xm*yp*zm + &
-                  bz(x  ,y+1,z  )*xp*ym*zp + bz(x  ,y+1,z+1)*xp*ym*zm + &
-                  bz(x+1,y+1,z  )*xm*ym*zp + bz(x+1,y+1,z+1)*xm*ym*zm 
+! Since this routine only works for 2D, this part is simplified.  Note
+! that it also helps resolve an ambiguity with there being no ghost
+! cells in z.
+        bxint =   bx(x  ,y  ,1)*xp*yp + &
+                  bx(x+1,y  ,1)*xm*yp + &
+                  bx(x  ,y+1,1)*xp*ym + &
+                  bx(x+1,y+1,1)*xm*ym 
+        byint =   by(x  ,y  ,1)*xp*yp + &
+                  by(x+1,y  ,1)*xm*yp + &
+                  by(x  ,y+1,1)*xp*ym + &
+                  by(x+1,y+1,1)*xm*ym 
+        bzint =   bz(x  ,y  ,1)*xp*yp + &
+                  bz(x+1,y  ,1)*xm*yp + &
+                  bz(x  ,y+1,1)*xp*ym + &
+                  bz(x+1,y+1,1)*xm*ym
 
         bmag = sqrt(bxint**2 + byint**2 + bzint**2)
         if (bmag .le. 1.e-4) bmag = 1.e-4
