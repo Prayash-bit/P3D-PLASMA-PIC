@@ -278,7 +278,10 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
 
 ! delete velocity bins
   do i=-vbin,vbin
-    vpar(i)=0.; vperp(i)=0.
+    vpar(i)=0.
+  enddo
+  do i=0,vbin
+    vperp(i)=0.
   enddo
 
 ! read number of original PEs
@@ -351,7 +354,7 @@ Subroutine diagparticles(vpar,vperp,vmax,inchannel)
         bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),vpartemp)
         if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+1.
         bin=int(vperptemp/vmax*vbin+0.5)
-        if (bin .ge. -vbin .and. bin .le. vbin) vperp(bin)=vperp(bin)+1.
+        if (bin .ge. 0 .and. bin .le. vbin) vperp(bin)=vperp(bin)+1.
       endif
     enddo
   enddo
