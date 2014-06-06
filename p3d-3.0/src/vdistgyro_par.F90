@@ -28,7 +28,7 @@ End Module channels
 Module Bfields
   Implicit None
   Real(kind=drk), &
-     Dimension(1:(nx*pex)/scalefactor,1:(ny*pey)/scalefactor,1) :: bx,by,bz
+     Dimension(0:(nx*pex)/scalefactor+1,0:(ny*pey)/scalefactor+1,1) :: bx,by,bz
 End Module Bfields
 
 !------------------------------------------------------------------------------
@@ -128,11 +128,11 @@ Program vdistgyro_par
       if (ch == 1) then
         call skipfield(1)
       endif
-      call MPI_Bcast(bx,nx*pex*ny*pey/scalefactor**2,mpi_drk,0,&
+      call MPI_Bcast(bx,(nx*pex/scalefactor+2)*(ny*pey/scalefactor+2),mpi_drk,0,&
       	             MPI_COMM_WORLD,mpi_err)
-      call MPI_Bcast(by,nx*pex*ny*pey/scalefactor**2,mpi_drk,0,&
+      call MPI_Bcast(by,(nx*pex/scalefactor+2)*(ny*pey/scalefactor+2),mpi_drk,0,&
 		     MPI_COMM_WORLD,mpi_err)
-      call MPI_Bcast(bz,nx*pex*ny*pey/scalefactor**2,mpi_drk,0,&
+      call MPI_Bcast(bz,(nx*pex/scalefactor+2)*(ny*pey/scalefactor+2),mpi_drk,0,&
                      MPI_COMM_WORLD,mpi_err)
    endif
 
@@ -226,6 +226,11 @@ Subroutine skipfield(ch)
       enddo
     endif
   enddo; enddo
+  bx(0,1:ny*pey,1) = bx(nx*pex,1:ny*pey,1)
+  bx(nx*pex+1,1:ny*pey,1) = bx(1,1:ny*pey,1)
+  bx(:,0,1) = bx(:,ny*pey,1)
+  bx(:,ny*pey+1,1) = bx(:,1,1)
+
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
@@ -234,6 +239,11 @@ Subroutine skipfield(ch)
       enddo
     endif
   enddo; enddo
+  by(0,1:ny*pey,1) = by(nx*pex,1:ny*pey,1)
+  by(nx*pex+1,1:ny*pey,1) = by(1,1:ny*pey,1)
+  by(:,0,1) = by(:,ny*pey,1)
+  by(:,ny*pey+1,1) = by(:,1,1)
+
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
     if (mod(py*ny +y,scalefactor) .eq. 1) then 
@@ -242,6 +252,11 @@ Subroutine skipfield(ch)
       enddo
     endif
   enddo; enddo
+  bz(0,1:ny*pey,1) = bz(nx*pex,1:ny*pey,1)
+  bz(nx*pex+1,1:ny*pey,1) = bz(1,1:ny*pey,1)
+  bz(:,0,1) = bz(:,ny*pey,1)
+  bz(:,ny*pey+1,1) = bz(:,1,1)
+
   return
 End Subroutine skipfield
 
