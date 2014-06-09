@@ -5,11 +5,11 @@
 ! Note: This only works for 2D dumpfiles
 
 !******************************************************************************
-!                   3D particle code: vpar/vperp distribution
+!                   3D particle code: vpar/vperp; ppar/perp; mu
 !                           Andreas Zeiler, 1999
 !                             M. Swisdak, 2014
 !
-!                        LATEST CHANGE: June 4, 2014
+!                        LATEST CHANGE: June 9, 2014
 !
 !******************************************************************************
 
