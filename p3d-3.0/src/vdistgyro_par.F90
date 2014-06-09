@@ -290,10 +290,10 @@ Subroutine skipfield(ch)
       enddo
     endif
   enddo; enddo
-  bx(0,1:ny*pey/scalefactor,1) = by(nx*pex/scalefactor,1:ny*pey/scalefactor,1)
-  bx(nx*pex/scalefactor+1,1:ny*pey/scalefactor,1) = by(1,1:ny*pey/scalefactor,1)
-  bx(:,0,1) = by(:,ny*pey/scalefactor,1)
-  bx(:,ny*pey/scalefactor+1,1) = by(:,1,1)
+  bx(0,1:ny*pey/scalefactor,1) = bx(nx*pex/scalefactor,1:ny*pey/scalefactor,1)
+  bx(nx*pex/scalefactor+1,1:ny*pey/scalefactor,1) = bx(1,1:ny*pey/scalefactor,1)
+  bx(:,0,1) = bx(:,ny*pey/scalefactor,1)
+  bx(:,ny*pey/scalefactor+1,1) = bx(:,1,1)
 
   do py=0,pey-1; do y=1,ny
     read(unit(ch)) tmp
@@ -316,10 +316,10 @@ Subroutine skipfield(ch)
       enddo
     endif
   enddo; enddo
-  bz(0,1:ny*pey/scalefactor,1) = by(nx*pex/scalefactor,1:ny*pey/scalefactor,1)
-  bz(nx*pex/scalefactor+1,1:ny*pey/scalefactor,1) = by(1,1:ny*pey/scalefactor,1)
-  bz(:,0,1) = by(:,ny*pey/scalefactor,1)
-  bz(:,ny*pey/scalefactor+1,1) = by(:,1,1)
+  bz(0,1:ny*pey/scalefactor,1) = bz(nx*pex/scalefactor,1:ny*pey/scalefactor,1)
+  bz(nx*pex/scalefactor+1,1:ny*pey/scalefactor,1) = bz(1,1:ny*pey/scalefactor,1)
+  bz(:,0,1) = bz(:,ny*pey/scalefactor,1)
+  bz(:,ny*pey/scalefactor+1,1) = bz(:,1,1)
 
   return
 End Subroutine skipfield
