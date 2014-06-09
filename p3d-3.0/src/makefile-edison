@@ -89,10 +89,13 @@ p3d-twofluid: $(OBJS_FLUID)
 # This usually needs to be run from the prog directory because there
 # is usually a symlink there pointing "makefile" to the appropriate
 # file. The -f suppresses error messages by forcing rm to attempt
-# deletion.
+# deletion.  The echo commands create a new dummy particle_tags.txt
+# that tracks no particles.
 clean:
 	rm -f $(VPATH)/prog/*.{f,o,oo,mod,h,txt}
 	rm -f $(VPATH)/prog/consistency_check
+	echo "Allocate( poi (1))" > particle_tags.txt
+	echo "poi(1)=0" >> particle_tags.txt
 
 # Everything depends on param_*, so recompile all files if it changes
 $(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o ener.o: param_$(par)
@@ -101,7 +104,7 @@ $(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJ
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
 
 # Recompile routines below if particle_tags.txt has been updated
-p3d.o modules.o print_particles.o particles.o: particle_tags.txt
+p3d.o modules.o inout.o particles.o: particle_tags.txt
 
 
 
