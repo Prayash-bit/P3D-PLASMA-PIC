@@ -6,12 +6,14 @@
 # -q: normal options are debug, regular, premium, and low
 # -l mppwidth: number of processors
 # -l walltime: maximum wallclock time in form HH:MM:SS
+# -S: The shell. Overrides the user's.
 # -m: mail when job (a)borts, (b)egins, and (e)nds
 # -j: merge stdout and stderr into stderr file
 #PBS -q debug
 # The number of processors must also be set in the aprun line at the bottom.
 #PBS -l mppwidth=16
 #PBS -l walltime=00:06:00
+#PBS -S /bin/csh
 #PBS -m abe
 #PBS -j eo
 
