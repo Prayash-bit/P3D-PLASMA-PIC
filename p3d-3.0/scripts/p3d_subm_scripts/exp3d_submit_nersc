@@ -1,5 +1,3 @@
-#!/bin/csh
-
 #*************************************************************************
 #                                  p3d
 #                           Created: 2001
@@ -12,12 +10,14 @@
 # When called as a batch script, these options are used. 
 # -q: The queue.  Normal options are debug, regular, premium, and low
 # -l walltime: maximum wallclock time in form HH:MM:SS
+# -S: The shell. Overrides the user's.
 # -m: mail when job (a)borts, (b)egins, and (e)nds
 # -j: merge std(e)rr and std(o)ut into stderr file
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
 #PBS -q debug
 #PBS -l walltime=00:15:00
+#PBS -S /bin/csh
 #PBS -m abe
 #PBS -j eo
 
