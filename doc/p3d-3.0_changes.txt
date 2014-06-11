@@ -55,7 +55,8 @@ and /scripts/paramfiles/param_gem to the runtime/ directory.  The
 command "csh exp3d_submit" will then start a run with the GEM
 Challenge configuration and run for 0.5 inverse ion cyclotron times.
 
-On NERSC the output of this run will appear in $SCRATCH2.
+On NERSC the output of this run will appear in $SCRATCH or $SCRATCH2,
+depending on the machine.
 
 After the run is complete, running the script again (with "csh
 exp3d_submit_nersc" issed in the runtime/ directory) will save the
@@ -67,7 +68,7 @@ possibility of accidentally over-writing data.
 
 **************************
 
-A major reason for releasing version 3.0 of p3d is unify the various
+A major reason for releasing version 3.0 of p3d to unify the various
 flavors that have evolved over time into a standardized official
 version.  This provides a fixed reference from which users can diverge
 and, one hopes, an omphalos on which future changes can be based.
