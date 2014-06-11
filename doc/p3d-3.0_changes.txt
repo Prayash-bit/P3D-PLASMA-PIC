@@ -111,20 +111,19 @@ in the future, easily allow for different particles shapes.
 change the random number seed and the ability to make movie outputs
 after an integer number of time steps.
 
-8. Several obsolescent files have been removed or incoporated into
-other code.  Only three init routines are provided with the new
-version: initgem (GEM challenge), initperturball (double Harris
-sheet), and initmultspecies (double Harris sheet with added ion
-species).
+8. Several obsolete files have been removed or incoporated into other
+code.  Only three init routines are provided with the new version:
+initgem (GEM challenge), initperturball (double Harris sheet), and
+initmultspecies (double Harris sheet with added ion species).
 
 
 Git
 
 What follows here is a very brief description of git -- enough to get
-started, but not to use of git's more powerful capabilities.  A much
-more complete description can be found in either github's (see below)
-on-line documentation, ot the book Pro Git, by Scott Chacon, which is
-available for free on-line.
+started, but not enough to use any of git's more powerful
+capabilities.  A much more complete description can be found in either
+github's (see below) on-line documentation, ot the book Pro Git, by
+Scott Chacon, which is available for free on-line.
 
 Git is version control software.  From Pro Git, "Version control is a
 system that records changes to a file or set of files over time so
