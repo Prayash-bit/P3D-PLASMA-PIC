@@ -50,16 +50,19 @@ Starting a job requires two files be present in runtime/, a script
 found in scripts/p3d_subm_scripts/ and scripts/paramfiles,
 respectively.
 
-Example: Copy the files scripts/p3d_subm_scripts/exp3d_submit_nersc
-and /scripts/paramfiles/param_gem to the runtime/ directory.  The
-command "csh exp3d_submit" will then start a run with the GEM
-Challenge configuration and run for 0.5 inverse ion cyclotron times.
+Example (only for NERSC; other machines will need to edit the
+submission script to account for different directory structures, batch
+commands, etc.): Copy the files
+scripts/p3d_subm_scripts/exp3d_submit_nersc and
+/scripts/paramfiles/param_gem to the runtime/ directory.  The command
+"csh exp3d_submit" will then start a run with the GEM Challenge
+configuration and run for 0.5 inverse ion cyclotron times.
 
 On NERSC the output of this run will appear in $SCRATCH or $SCRATCH2,
 depending on the machine.
 
 After the run is complete, running the script again (with "csh
-exp3d_submit_nersc" issed in the runtime/ directory) will save the
+exp3d_submit_nersc" issued in the runtime/ directory) will save the
 data to HPSS, provided a valid directory has been assigned to the
 variable SAVDIR in exp3d_submit_nersc.  In this case, a valid
 directory is one that does not already exist; this avoids the
@@ -68,10 +71,11 @@ possibility of accidentally over-writing data.
 
 **************************
 
-A major reason for releasing version 3.0 of p3d to unify the various
-flavors that have evolved over time into a standardized official
-version.  This provides a fixed reference from which users can diverge
-and, one hopes, an omphalos on which future changes can be based.
+A major reason for releasing version 3.0 of p3d is to unify the
+various flavors that have evolved over time into a standardized
+official version.  This provides a fixed reference from which users
+can diverge and, one hopes, an omphalos on which future changes can be
+based.
 
 Given the previous lack of version control, it's not possible to
 compile a complete list of differences between version 2.2 and version
@@ -92,7 +96,10 @@ option is included to output the stress tensor instead (although the
 movie names are unchanged).  The latter option is probably most useful
 when multiple ion species are used.
 
-3. Inclusion of particles tags and particle tracking.
+3. Inclusion of particles tags and particle tracking.  Each particle
+now has a name that encodes its charge and mass as well as a unique
+tag number.  These tags can be used to output the trajectories of
+specified particles during a run.
 
 4. Changed structure of the initialization routines (see below), to
 both make them more modular and to eliminate the unnecessary growth of
@@ -111,23 +118,27 @@ in the future, easily allow for different particles shapes.
 change the random number seed and the ability to make movie outputs
 after an integer number of time steps.
 
-8. Several obsolete files have been removed or incoporated into other
-code.  Only three init routines are provided with the new version:
-initgem (GEM challenge), initperturball (double Harris sheet), and
-initmultspecies (double Harris sheet with added ion species).
+8. Several obsolete files have been removed or incorporated into other
+code.  Six init routines are provided with the new version:
+initforcefree (force-free double Harris) initgem (GEM challenge),
+initperturball (double Harris sheet), initmultspecies (double Harris
+sheet with added ion species), initplasmoid (two magnetic islands),
+and initspeed (constant magnetic field, used for testing code
+scaling).
 
+**************************
 
 Git
 
 What follows here is a very brief description of git -- enough to get
 started, but not enough to use any of git's more powerful
 capabilities.  A much more complete description can be found in either
-github's (see below) on-line documentation, ot the book Pro Git, by
+github's (see below) on-line documentation, or the book Pro Git, by
 Scott Chacon, which is available for free on-line.
 
 Git is version control software.  From Pro Git, "Version control is a
 system that records changes to a file or set of files over time so
-that you can recall specific versions later ... I tallows you to
+that you can recall specific versions later ... It allows you to
 revert files back to a previous state, revert the entire project back
 to a previous state, compare changes over time, see who last modified
 something that might be causing a problem, who introduced an issue and
@@ -138,10 +149,37 @@ all this for very little overhead."
 git projects are stored in repositories that can, in theory, re-create
 any past version of the code that has been saved to them.  For p3d the
 master repository is stored on github, a popular web-based hosting
-service.  To use p3d a user must ...
+service.
 
+Being able to read this document is evidence that some version of the
+code has already been downloaded from github, but for the sake of
+completeness ...
 
-<Expand this >
+After getting an account on github either Mike Shay or Marc Swisdak
+can invite you to the spudam repository.  To make life easier,
+generate an ssh public key: (1) Type ssh-keygen (and hit enter when
+asked for a passphrase), (2) Add the contents of ~/.ssh/id_rsa.pub to
+the ssh keys in your github account. (Click on your user name, then
+Edit Your Profile, and SSH keys, and Add SSH Key.  Name the key under
+title and add the contents of ~/.ssh/id_rsa.pub to the are labeled
+"key"), (3) Add the following to the end of ~/.ssh/config
+	Host github.com
+	  IdentityFile ~/.ssh/id_rsa
+
+Now go to spudam/P3D-PLASMA-PIC on github and fork the repository (see
+https://help.github.com/articles/fork-a-repo).  Next, clone your
+forked repository by running the command "git clone
+git@github.com:(username)/P3D-PLASMA.git".  This should produce a
+local version of the code.  In order to keep linked to the main code
+repository, it should be added as an upstream reference "git remote add
+upstream git@github.com:spudam/P3D-PLASMA-PIC.git"
+
+At this point it's possible to make changes, push code up to the
+remote (i.e., github version) of your forked repository or pull down
+changes from the upstream repository (spudam) or from your forked
+version.  Since this is not a git tutorial details are best left to
+the many, many references available on the Web.
+
 
 
 

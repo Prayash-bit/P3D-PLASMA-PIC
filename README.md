@@ -1,3 +1,8 @@
+6/11/2014: If reading this on github, it might help to look through
+the file P3D-PLASMA-PIC/doc/p3d-3.0_changes.txt for a brief tutorial
+as to what has changed from version 2.2 and how to use github to get
+your own version of the code.
+
 11/5/2013: In the process of committing a new framework that will make
 using github much more natural while using p3d. 
 
