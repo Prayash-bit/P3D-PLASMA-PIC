@@ -56,7 +56,7 @@ Subroutine init_perturb_all()
 ! shape of the sheet
   b(yy)=Breconn*tanh((yy-ly*.25)/w0)-tanh((yy-ly*.75)/w0)+&
 	tanh((yy-ly*1.25)/w0)-tanh((yy+ly*.25)/w0)+1
-  j(yy) = -1.*Breconn(sech((yy-ly*.25)/w0)**2-sech((yy-ly*.75)/w0)**2+&
+  j(yy) = -1.*Breconn*(sech((yy-ly*.25)/w0)**2-sech((yy-ly*.75)/w0)**2+&
         sech((yy-ly*1.25)/w0)**2-sech((yy+ly*.25)/w0)**2)/w0
   n(yy) = (Breconn**2-(b(yy))**2)/(2*(T_i+T_e))
 ! nsup is the global density maximum
