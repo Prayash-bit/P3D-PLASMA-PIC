@@ -1,5 +1,4 @@
 #!/bin/csh
-
 #*************************************************************************
 #                                  p3d
 #                           Created: 2001
@@ -24,21 +23,21 @@
 # -n: number of processors
 
 #BSUB -R "span[ptile=16]"
-#BSUB -P UDEL0002 
-#BSUB -q regular
-#BSUB -W 11:10
-#BSUB -n 1024
+#BSUB -L csh
+#BSUB -P UDEL0002
+#BSUB -q small
+#BSUB -W 00:10
+#BSUB -n 256
 #BSUB -o myjob.%J.out
 #BSUB -e myjob.%J.err
-#BSUB -B 
 
 # Options
   set INIT=1
   set RECOMPILE=1
   set RESTART_LOCAL=0
 
-  set RUN=reconn691_msd
-  set NSTEPS=15000
+  set RUN=reconn000_TEST
+  set NSTEPS=100
   set NRUNS=0
   set FILENO=000
 
@@ -126,62 +125,11 @@ endif
 # The directory containing the source code.
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 
-# This if statment is used to switch between yellowstone and NERSC
-
-set CLUSTERNAME=YELLOWSTONE
-
-switch (`echo $CLUSTERNAME`)
-# Change a few machine-dependent things.
-  case NERSC:
-    switch (`echo $NERSC_HOST`)
-      case franklin:
-        echo "Running on franklin."
-        set RUNROOT=$SCRATCH
-        set MACH=franklin
-# for cpp
-        setenv PATH "$PATH":/lib
-        set MAKEFILE=makefile-franklin
-        
-# Set for franklin at the recommendation of consult staff
-        setenv MPICH_UNEX_BUFFER_SIZE 240000000
-        setenv MPICH_MAX_SHORT_MSG_SIZE 64000
-        breaksw
-
-      case hopper:
-        echo "Running on hopper."
-        set RUNROOT=$SCRATCH2
-        set MACH=hopper
-# for cpp
-        setenv PATH "$PATH":/lib
-        set MAKEFILE=makefile-hopper
-        breaksw
-
-      case edison:
-        echo "Running on edison."
-        set RUNROOT=$SCRATCH
-        set MACH=edison
-# for cpp
-        setenv PATH "$PATH":/lib
-        set MAKEFILE=makefile-edison
-        breaksw
-      default:  	    
-        echo I do not know on which machine I am running: abort.
-        exit
-        breaksw
-    endsw
-    breaksw
-    case YELLOWSTONE:
-      echo "Running on yellowstone."
-      set RUNROOT=$SCRATCH
-      set MACH=yellowstone
-      set MAKEFILE=makefile-yellowstone
-      setenv LD_LIBRARY_PATH /glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib:${LD_LIBRARY_PATH}
-    breaksw
-    default:  	    
-      echo I do not know on which machine I am running: abort.
-      exit
-      breaksw
-  endsw
+echo "Running on yellowstone."
+set RUNROOT=$SCRATCH
+set MACH=yellowstone
+set MAKEFILE=makefile-yellowstone
+setenv LD_LIBRARY_PATH /glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib:${LD_LIBRARY_PATH}
 
 # A safeguard against running two jobs in the same directory at the
 # same time.  If we are: running a non-batch job, the directory which
