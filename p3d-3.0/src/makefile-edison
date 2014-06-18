@@ -66,7 +66,7 @@ vdistgyro_par: nraux.o ran_num.o modules.o vdistgyro_par.o
 ener: ener.o
 	$(SER_F) $(CF90FLAGS) -o $@ ener.o
 
-temperature : nraux.o ran_num.o modules.o temperature.o
+temperature: nraux.o ran_num.o modules.o temperature.o
 	$(CF) -o $@ nraux.o ran_num.o modules.o temperature.o
 particle_locate_par: nraux.o ran_num.o modules.o particle_locate_par.o
 	$(CF) -o $@ nraux.o ran_num.o modules.o particle_locate_par.o
