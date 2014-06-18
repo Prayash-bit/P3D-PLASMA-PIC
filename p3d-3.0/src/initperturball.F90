@@ -12,6 +12,9 @@
 #ifndef b0
 #define b0 0.
 #endif
+#ifndef Breconn
+#define Breconn 1.0
+#endif
 #ifndef psi0
 #define psi0 0.
 #endif
@@ -51,13 +54,13 @@ Subroutine init_perturb_all()
   sech(yy)=1/cosh(yy)
 
 ! shape of the sheet
-  b(yy)=tanh((yy-ly*.25)/w0)-tanh((yy-ly*.75)/w0)+&
+  b(yy)=Breconn*tanh((yy-ly*.25)/w0)-tanh((yy-ly*.75)/w0)+&
 	tanh((yy-ly*1.25)/w0)-tanh((yy+ly*.25)/w0)+1
-  j(yy) = -1.*(sech((yy-ly*.25)/w0)**2-sech((yy-ly*.75)/w0)**2+&
+  j(yy) = -1.*Breconn*(sech((yy-ly*.25)/w0)**2-sech((yy-ly*.75)/w0)**2+&
         sech((yy-ly*1.25)/w0)**2-sech((yy+ly*.25)/w0)**2)/w0
-  n(yy) = (1-(b(yy))**2)/(2*(T_i+T_e))
+  n(yy) = (Breconn**2-(b(yy))**2)/(2*(T_i+T_e))
 ! nsup is the global density maximum
-  nsup = 1.
+  nsup=Breconn**2/(2.*(T_i+T_e))
 
 ! Anything processor dependent must be done after this next line.
   call init_pe_env()
