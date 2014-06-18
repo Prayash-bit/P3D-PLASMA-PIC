@@ -1,3 +1,5 @@
+#!/bin/csh
+
 # Script for finding distribution functions in parallel.
 # Run with qsub expartloc_par
 

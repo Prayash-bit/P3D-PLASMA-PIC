@@ -1,8 +1,8 @@
+#!/bin/csh
+
 # Script for finding temperature based on distribution 
 # functions.  Uses parallel processing to speed things up.
 # Run with qsub extemp_par
-
-#!/bin/csh
 
 # When called as a batch script, these options are used. 
 # -q: normal options are debug, regular, premium, and low

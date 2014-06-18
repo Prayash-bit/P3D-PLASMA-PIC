@@ -1,3 +1,5 @@
+#!/bin/csh
+
 # Script for finding distribution functions in parallel/perp velocity
 # space.  Run with qsub exvdistgyro_par
 

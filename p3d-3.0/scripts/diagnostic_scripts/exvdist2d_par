@@ -1,3 +1,5 @@
+#!/bin/csh
+
 # Script for finding 2D distribution functions in parallel.
 # And now, thanks to TCL, phase space plots as well.
 # Run with qsub exvdist2d_par
