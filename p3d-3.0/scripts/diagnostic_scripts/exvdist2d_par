@@ -75,9 +75,9 @@ set FILE=001
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
-  cd $ROOT/prog
-  ln -fs src/$MAKEFILE makefile
-  ln -fs src/param_$RUN param
+  cd $ROOT/src/prog
+  ln -fs $ROOT/src/$MAKEFILE makefile
+  ln -fs $ROOT/runtime/param_$RUN param
   touch param
   make par=$RUN mach=$MACH vdist2d_par
 # Move the executable so that, if compile fails we do not inadvertently
