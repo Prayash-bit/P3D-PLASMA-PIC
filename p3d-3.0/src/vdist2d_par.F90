@@ -344,8 +344,16 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
   Real(kind=drk), Dimension(0:xbin ,-vbin:vbin) :: xvx
   Real(kind=drk), Dimension(0:ybin,-vbin:vbin) :: yvy
   Real(kind=drk), Dimension(0:zbin,-vbin:vbin) :: zvz
-  Real(kind=prk), Dimension(6,maxparticles),Save :: rv
-  Real(kind=prk), Dimension(6,bufsize) :: buffer
+  Type dertyperv
+    Real(kind=prk), Dimension(6,maxparticles) :: inf
+    Integer, Dimension(maxparticles) :: tag
+  End type dertyperv
+  Type(dertyperv), Save :: rv
+  Type bufftype
+    Real(kind=prk), Dimension(6,bufsize) :: inf
+    Integer, Dimension(bufsize) :: tag
+  End type bufftype
+  Type(bufftype) :: buffer
   Real(kind=drk) :: vmax,tot,xlen,ylen,zlen
   Integer :: np,ppe,pos,n_pes_in,ch,i,j,binx,biny,binz,rbinx,rbiny,rbinz
 
@@ -384,8 +392,10 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
     read(unit(inchannel)) np
     pos=0
     do while (pos<np)
-      read(unit(inchannel)) buffer
-      rv(:,pos+1:pos+bufsize) = buffer(:,:)
+      read(unit(inchannel)) buffer%inf
+      read(unit(inchannel)) buffer%tag
+      rv%inf(:,pos+1:pos+bufsize) = buffer%inf(:,:)
+      rv%tag(pos+1:pos+bufsize) = buffer%tag(:)
       pos=pos+bufsize
         if (pos+bufsize .gt. maxparticles) then
           write(6,*) '***** vdist2d_par: particle buffer overflow *****'
@@ -394,12 +404,12 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
     enddo
 ! analyse particle buffer
     do i=1,np
-      if (rv(1,i) .ge. xmin*lx .and. rv(1,i) .le. xmax*lx .and. &
-          rv(2,i) .ge. ymin*ly .and. rv(2,i) .le. ymax*ly .and. &
-          rv(3,i) .ge. zmin*lz .and. rv(3,i) .le. zmax*lz) then
-        binx=int(abs(rv(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv(4,i))
-        biny=int(abs(rv(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv(5,i))
-        binz=int(abs(rv(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv(6,i))        
+      if (rv%inf(1,i) .ge. xmin*lx .and. rv%inf(1,i) .le. xmax*lx .and. &
+          rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
+          rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
+        binx=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
+        biny=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
+        binz=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))        
         if (abs(binx) .le. vbin .and. abs(biny) .le. vbin) &
            vxy(binx,biny)=vxy(binx,biny)+1.
         if (abs(biny) .le. vbin .and. abs(binz) .le. vbin) &
@@ -407,9 +417,9 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
         if (abs(binx) .le. vbin .and. abs(binz) .le. vbin) &
            vxz(binx,binz)=vxz(binx,binz)+1.
 
-        rbinx=int((rv(1,i)-xmin*lx)*xbin/xlen+0.5)
-        rbiny=int((rv(2,i)-ymin*ly)*ybin/ylen+0.5)
-        rbinz=int((rv(3,i)-zmin*lz)*zbin/zlen+0.5)
+        rbinx=int((rv%inf(1,i)-xmin*lx)*xbin/xlen+0.5)
+        rbiny=int((rv%inf(2,i)-ymin*ly)*ybin/ylen+0.5)
+        rbinz=int((rv%inf(3,i)-zmin*lz)*zbin/zlen+0.5)
         if (rbinx .ge. 0 .and. rbinx .le. xbin .and. abs(binx) .le. vbin) &
            xvx(rbinx,binx)=xvx(rbinx,binx)+1.
         if (rbiny .ge. 0 .and. rbiny .le. ybin .and. abs(biny) .le. vbin) &
