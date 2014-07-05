@@ -1,3 +1,5 @@
+#!/bin/csh
+
 # Script for finding particle tags in output files
 # Run with qsub exfindtags_par
 

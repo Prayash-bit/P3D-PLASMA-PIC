@@ -16,12 +16,13 @@ OBJS_INIT_FLUID = $(OBJS_INIT_BASE) init-twofluid.o initharris-f.o
 OBJS_INIT_HYB = $(OBJS_INIT_BASE) particles.o init-hybrid.o initharris-h.o 
 OBJS_INIT_PART = $(OBJS_INIT_BASE) particles.o maxwell.o init.o
 
-#OBJS_BASE = nraux.o ran_num.o modules.o inout.o multigrid.o movie.o misc.o boundary.o boundary2.o
 OBJS_BASE = nraux.o ran_num.o modules.o inout.o multigrid.o movie.o misc.o boundary.o 
 OBJS_FLUID = $(OBJS_BASE) twofluid.o p3d-twofluid.o
 OBJS_HYB = $(OBJS_BASE) particles.o hybrid.o p3d-hybrid.o
 OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
+# vpath looks in runtime directory for files beginning with param.
+# All other files are looked for in VPATH directory.
 VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
 vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
 
@@ -31,9 +32,11 @@ vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
 
 .F90.o:	;cpp -D$(mach) < $< | grep -v '^#' > ${*F}.f
 		$(CF) -c ${*F}.f
+		echo 'Compiling' ${*F}
 
 .M.o: 	;m4 $< | cpp -D$(mach) | grep -v '^#' > ${*F}.f
 		$(CF) -c ${*F}.f
+		echo 'Compiling' ${*F}
 
 init: $(OBJS_INIT_PART)
 	$(CF) -o $@ $(OBJS_INIT_PART)
@@ -67,11 +70,8 @@ vdistgyro_par: nraux.o ran_num.o modules.o vdistgyro_par.o
 ener: ener.o
 	$(SER_F) $(CF90FLAGS) -o $@ ener.o
 
-volume: volume.o
-	$(SER_F) $(CF90FLAGS) -o $@ volume.o
-
-temperature : modules.o temperature.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o temperature.o nraux.o ran_num.o
+temperature: nraux.o ran_num.o modules.o temperature.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o temperature.o
 particle_locate_par: nraux.o ran_num.o modules.o particle_locate_par.o
 	$(CF) -o $@ nraux.o ran_num.o modules.o particle_locate_par.o
 particle_hpause: nraux.o ran_num.o modules.o particle_hpause.o
@@ -91,6 +91,17 @@ p3d-hybrid: $(OBJS_HYB)
 p3d-twofluid: $(OBJS_FLUID)
 	$(CF) -o $@ $(OBJS_FLUID)
 
+# This usually needs to be run from the prog directory because there
+# is usually a symlink there pointing "makefile" to the appropriate
+# file. The -f suppresses error messages by forcing rm to attempt
+# deletion.  The echo commands create a new dummy particle_tags.txt
+# that tracks no particles.
+clean:
+	rm -f $(VPATH)/prog/*.{f,o,oo,mod,h,txt}
+	rm -f $(VPATH)/prog/consistency_check
+	echo "Allocate( poi (1))" > particle_tags.txt
+	echo "poi(1)=0" >> particle_tags.txt
+
 # Everything depends on param_*, so recompile all files if it changes
 $(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o ener.o: param_$(par)
 
@@ -98,6 +109,6 @@ $(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJ
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
 
 # Recompile routines below if particle_tags.txt has been updated
-p3d.o modules.o print_particles.o particles.o: particle_tags.txt
+p3d.o modules.o inout.o particles.o: particle_tags.txt
 
 
