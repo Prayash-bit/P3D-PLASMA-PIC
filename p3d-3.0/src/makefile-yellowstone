@@ -55,10 +55,14 @@ vdist: vdist.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist.o
 vdist2d: vdist2d.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist2d.o
-vdist2d_file: vdist2d_file.o
-	$(SER_F) $(CF90FLAGS) -o $@ vdist2d_file.o
 vdist3d: vdist3d.o
 	$(SER_F) $(CF90FLAGS) -o $@ vdist3d.o
+vdist_par: nraux.o ran_num.o modules.o vdist_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o vdist_par.o
+vdist2d_par: nraux.o ran_num.o modules.o vdist2d_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o vdist2d_par.o
+vdistgyro_par: nraux.o ran_num.o modules.o vdistgyro_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o vdistgyro_par.o
 
 ener: ener.o
 	$(SER_F) $(CF90FLAGS) -o $@ ener.o
@@ -66,15 +70,16 @@ ener: ener.o
 volume: volume.o
 	$(SER_F) $(CF90FLAGS) -o $@ volume.o
 
-
-vdist_par: modules.o vdist_par.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o vdist_par.o nraux.o ran_num.o
-vdist1d_par: modules.o vdist1d_par.o nraux.o ran_num.o
-	$(CF)  -o $@ modules.o vdist1d_par.o nraux.o ran_num.o
-vdist2d_par: modules.o vdist2d_par.o nraux.o ran_num.o
-	$(CF) -o $@ modules.o vdist2d_par.o nraux.o ran_num.o
 temperature : modules.o temperature.o nraux.o ran_num.o
 	$(CF) -o $@ modules.o temperature.o nraux.o ran_num.o
+particle_locate_par: nraux.o ran_num.o modules.o particle_locate_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o particle_locate_par.o
+particle_hpause: nraux.o ran_num.o modules.o particle_hpause.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o particle_hpause.o
+particle_hpause_den: nraux.o ran_num.o modules.o particle_hpause_den.o
+	$(CF) -o $@ nraux.o ran_num.o modules.oparticle_hpause_den.o
+findtags_par: nraux.o ran_num.o modules.o findtags_par.o
+	$(CF) -o $@ nraux.o ran_num.o modules.o findtags_par.o
 
 
 p3d: $(OBJS_PART) 
@@ -87,7 +92,7 @@ p3d-twofluid: $(OBJS_FLUID)
 	$(CF) -o $@ $(OBJS_FLUID)
 
 # Everything depends on param_*, so recompile all files if it changes
-$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist1d_par.o vdist2d_par.o volume.o ener.o: param_$(par)
+$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o ener.o: param_$(par)
 
 # The main routines also depend on the movie header file.
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
