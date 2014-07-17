@@ -32,6 +32,7 @@ spawn,/noshell,["awk",'/^#define/ && / n_movieout / {print $3}',paramfile],n_mov
 spawn,/noshell,["awk",'/^#define/ && / movie_header/ {print $3}',paramfile],movie_header
 spawn,/noshell,["awk",'/^#define/ && / double_byte/ {print $2}',paramfile],double_byte
 spawn,/noshell,["awk",'/^#define/ && / four_byte/ {print $2}',paramfile],four_byte
+spawn,/noshell,["awk",'/^#define/ && / mult_species/ {print $2}',paramfile],mult_species
 
 if (moviedt ne '' and n_movieout ne '') then begin
   print
@@ -64,6 +65,7 @@ moviefile = strmid(movie_header(0),1,strlen(movie_header(0))-2)
 ; have non-zero length.  Otherwise, length 0
 double_byte = max([0,strlen(double_byte)])
 four_byte = max([0,strlen(four_byte)])
+mult_species = max([0,strlen(mult_species)])
 
 ; In the param file, nx is the number of points per processor and pex
 ; is the number of processors.

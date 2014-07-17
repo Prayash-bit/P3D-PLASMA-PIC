@@ -58,8 +58,13 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
       marker = '2dC'
     ENDCASE
     'movie_pic3.0.h': BEGIN
-      IF (nlines ne 30*ntimes) THEN renorm=0
-      junk = fltarr(2,30)
+      IF (mult_species eq 0) THEN BEGIN
+        IF (nlines ne 30*ntimes) THEN renorm=0
+        junk = fltarr(2,30)
+      ENDIF ELSE BEGIN 
+        IF (nlines ne 40*ntimes) THEN renorm=0
+        junk = fltarr(2,40)
+      ENDELSE
       marker = 'pic'
     ENDCASE
     'movie2pop.h': BEGIN
