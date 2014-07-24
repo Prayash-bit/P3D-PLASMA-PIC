@@ -23,8 +23,9 @@ Program consistency_check
   if (qi2 .eq. 1 .and. massi2 .eq. 1) then
     write(6,*)
     write(6,*) '*************************************************'
-    write(6,*) '   qi2 and massi2 cannot both be equal to        '
-    write(6,*) '                proton values.                   '
+    write(6,*) '   qi2 and massi2 are both equal to proton       '
+    write(6,*) '      values.  Unwanted double-counting          '
+    write(6,*) '      in moment calculations may occur.          '
     write(6,*) '*************************************************'
     write(6,*)
   endif
