@@ -33,8 +33,8 @@ Module pe_env
   Integer, Dimension (-1:+1,-1:+1,-1:+1), Save :: nb_pe
   Integer, Parameter :: n_pes=pex*pey*pez
 
-  Integer, Dimension(8), Save :: alt_nb_2d
-  Integer, Dimension(26), Save :: alt_nb_3d
+  Integer, Dimension(26), Save :: alt_nb, rev_nb
+  Integer, Allocatable, Save :: uniq_border_pes(:), uniq_border_rev(:)
 
   Logical, Save :: exchange_z_boundary
 
@@ -50,6 +50,7 @@ Contains
     Integer :: s_pex, s_pey, s_pez, x, y, z
     Integer :: mpi_err
     Integer :: seedarray, k
+    Logical, Dimension(26) :: mask
 
     s_pex(x) = Mod(x+pex,pex)
     s_pey(y) = Mod(y+pey,pey)
@@ -93,10 +94,33 @@ Contains
     enddo; enddo; enddo
 
 !   Nearest neighbors in 1-D, not including the processor itself
-    alt_nb_2d = (/ reshape(nb_pe(:,-1,0),(/3/)),nb_pe(-1,0,0),nb_pe(1,0,0),&
-	reshape(nb_pe(:,1,0),(/3/)) /)
-    alt_nb_3d = (/ reshape(nb_pe(:,:,-1),(/9/)),alt_nb_2d(:),&
-	reshape(nb_pe(:,:,1),(/9/)) /)
+    alt_nb = (/ reshape(nb_pe(:,:,-1),(/9/)), &
+                reshape(nb_pe(:,-1,0),(/3/)),nb_pe(-1,0,0),nb_pe(1,0,0),&
+	        reshape(nb_pe(:,1,0),(/3/)), &
+                reshape(nb_pe(:,:,1),(/9/)) /)
+
+! Reverse of alt_nb.
+    rev_nb = alt_nb(ubound(alt_nb,1):lbound(alt_nb,1):-1)
+
+! mask gives the unique elements of alt_nb and will used to find the
+! unique neighboring elements of a processor.  The same mask applies
+! to both alt_nb and rev_nb.
+    mask = .true.
+    do k = 26,2,-1
+      mask(k) = .NOT.(ANY( (alt_nb(:k-1)==alt_nb(k)) .OR. &
+      	       	 	      alt_nb(k)==myproc ))
+    enddo
+
+! uniq_border_pes are the unique bordering processors working from the
+! lower left to the upper right.  uniq_border_rev moves in the
+! opposite direction.  Usually these are the reverse of each other,
+! but for small numbers of processors in each direction it can be more
+! complicated.
+    allocate(uniq_border_pes(size(alt_nb(PACK([(k,k=1,26)],mask)))))
+    uniq_border_pes = alt_nb(PACK([(k,k=1,26)],mask))
+
+    allocate(uniq_border_rev(size(rev_nb(PACK([(k,k=1,26)],mask)))))
+    uniq_border_rev = rev_nb(PACK([(k,k=1,26)],mask))
 
 ! NEW
     do x=-2,2; do y=-2,2; do z=-2,2
