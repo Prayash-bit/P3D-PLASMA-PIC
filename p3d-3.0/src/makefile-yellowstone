@@ -104,6 +104,13 @@ clean:
 # Everything depends on param_*, so recompile all files if it changes
 $(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o ener.o: param_$(par)
 
+# Changing modules.F90 also affects many things through the dependence
+# on pe_env.  This is an incredibly ugly way to enforce the rule,
+# motivated by modules.o being buried deep within the various variable
+# names (and hence causing a circular argument if done as for the
+# param file above.  Cleaning this up eventually would be nice.
+nraux.o ran_num.o inout.o misc.o multigrid.o boundary.o initmisc.o $(initfile).o init-twofluid.o initharris-f.o particles.o init-hybrid.o initharris-h.o maxwell.o init.o movie.o misc.o boundary.o twofluid.o p3d-twofluid.o hybrid.o p3d-hybrid.o p3d.o consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o ener.o: modules.F90
+
 # The main routines also depend on the movie header file.
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
 
