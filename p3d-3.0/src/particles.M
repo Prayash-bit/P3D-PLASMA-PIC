@@ -135,7 +135,7 @@ Subroutine stepv(rv,np,charge_sign)
   Real(kind=drk) :: ex,ey,ez,bx,by,bz,xp,yp,zp,xm,ym,zm,a,gamma
   Real(kind=drk), Dimension(3) :: tmp
   Integer :: charge_sign
-  Real(kind=drk) :: charge,mass
+  Real(kind=drk) :: charge,mass,basecharge,basemass
 
   call start_timer()
 ! smooth electric field, update boundary layers
@@ -154,6 +154,8 @@ Subroutine stepv(rv,np,charge_sign)
   if (charge_sign .lt. 0) then
     mass = m_e*mass
   endif
+  basecharge = charge
+  basemass = mass
 
   do i=1, np
     x = GRIDX
@@ -168,8 +170,8 @@ Subroutine stepv(rv,np,charge_sign)
 ! differentiate between particle types.  They all need to be advanced
 ! in velocity.  Hence no if statement here.
 #ifdef mult_species
-    charge = charge*ibits(charge_sign*rv%tag(i),48,8)
-    mass = mass*ibits(charge_sign*rv%tag(i),56,8)
+    charge = basecharge*ibits(charge_sign*rv%tag(i),48,8)
+    mass = basemass*ibits(charge_sign*rv%tag(i),56,8)
 #endif
 
     ex = ( esx(x  ,y  ,z  )*xp*yp*zp + esx(x  ,y  ,z+1)*xp*yp*zm + &

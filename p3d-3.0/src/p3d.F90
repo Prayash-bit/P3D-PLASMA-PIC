@@ -293,7 +293,6 @@ Program p3d
     call stepv(rvi,np_i,1)
     call stepx(rvi,np_i,printtag)
 #endif
-
     call stepv(rve,np_e,-1)
     call stepx(rve,np_e,printtag)
 
