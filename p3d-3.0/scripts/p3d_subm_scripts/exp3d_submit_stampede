@@ -14,7 +14,6 @@
 #SBATCH -p development
 #SBATCH -n 32
 #SBATCH -t 00:20:00
-#SBATCH --mail-user=swisdak@umd.edu
 #SBATCH --mail-type=begin
 #SBATCH --mail-type=end
 
