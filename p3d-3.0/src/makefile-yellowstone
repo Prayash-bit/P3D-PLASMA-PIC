@@ -81,7 +81,6 @@ particle_hpause_den: nraux.o ran_num.o modules.o particle_hpause_den.o
 findtags_par: nraux.o ran_num.o modules.o findtags_par.o
 	$(CF) -o $@ nraux.o ran_num.o modules.o findtags_par.o
 
-
 p3d: $(OBJS_PART) 
 	$(CF) -o $@ $(OBJS_PART)
 
