@@ -20,13 +20,15 @@ Program consistency_check
   Integer :: tmp4
 
 #ifdef mult_species
-  write(6,*)
-  write(6,*) '*************************************************'
-  write(6,*) '   multspecies should use movie2pop.h           '
-  write(6,*) '   (you may be doing so, this is just            '
-  write(6,*) '    a reminder to check)                         '
-  write(6,*) '*************************************************'
-  write(6,*)
+  if (qi2 .eq. 1 .and. massi2 .eq. 1) then
+    write(6,*)
+    write(6,*) '*************************************************'
+    write(6,*) '   qi2 and massi2 are both equal to proton       '
+    write(6,*) '      values.  Unwanted double-counting          '
+    write(6,*) '      in moment calculations may occur.          '
+    write(6,*) '*************************************************'
+    write(6,*)
+  endif
 #endif
 
 #ifdef double_byte

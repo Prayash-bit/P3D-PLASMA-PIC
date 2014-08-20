@@ -169,10 +169,10 @@ title and add the contents of ~/.ssh/id_rsa.pub to the are labeled
 Now go to spudam/P3D-PLASMA-PIC on github and fork the repository (see
 https://help.github.com/articles/fork-a-repo).  Next, clone your
 forked repository by running the command "git clone
-git@github.com:(username)/P3D-PLASMA.git".  This should produce a
+git@github.com:(username)/P3D-PLASMA-PIC.git".  This should produce a
 local version of the code.  In order to keep linked to the main code
-repository, it should be added as an upstream reference "git remote add
-upstream git@github.com:spudam/P3D-PLASMA-PIC.git"
+repository, it should be added as an upstream reference "git remote
+add upstream git@github.com:spudam/P3D-PLASMA-PIC.git"
 
 At this point it's possible to make changes, push code up to the
 remote (i.e., github version) of your forked repository or pull down

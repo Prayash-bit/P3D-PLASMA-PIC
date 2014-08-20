@@ -44,6 +44,9 @@ Subroutine energy()
 #ifdef twofluid
   Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1) :: jtx,jty,jtz
 #endif
+#ifndef twofluid
+  Integer :: ionmass
+#endif
 
   Real(kind=drk) :: rhosum,intersum,totrho,residsum
 
@@ -61,13 +64,17 @@ Subroutine energy()
 ! drifting motions _and_ thermal motions.  Only drifting motions appear
 ! in the (usual) movies.
   ekin=0.
+  ionmass = 1
 #ifdef relativistic
   do i=1,np_i
 ! MS: gamma and fact are prone to round-off error (especially for
 ! ions).  But they are still better than KE = (gamma-1)mc^2.
     gamma=1/sqrt(1-(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
-    ekin=ekin+(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
+#ifdef mult_species
+    ionmass = ibits(rvi%tag(i),56,8)
+#endif
+    ekin=ekin+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
   enddo
   do i=1,np_e
     gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
@@ -100,8 +107,12 @@ Subroutine energy()
   enddo; enddo; enddo
 !   ion kinetic energy
   ekin=0.
+  ionmass = 1
   do i=1,np_i
-    ekin=ekin+(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
+#ifdef mult_species
+    ionmass = ibits(rvi%tag(i),56,8)
+#endif
+    ekin=ekin+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
   enddo
 !   total energy density
   eem=totalsum(eem)*(dx*dy*dz)/(lx*ly*lz) 

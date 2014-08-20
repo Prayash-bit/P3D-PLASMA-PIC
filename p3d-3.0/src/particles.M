@@ -119,7 +119,7 @@ End Subroutine stepx
 !                      step particles: velocities
 !-----------------------------------------------------------------------------
 
-Subroutine stepv(rv,np,charge_in,mass_in)
+Subroutine stepv(rv,np,charge_sign)
 ! steps particle velocities by dt 
 ! rv vector with positions and velocities, np number of particles on PE
 ! with charge_in and mass_in.  Note that negatively charged particles
@@ -134,8 +134,8 @@ Subroutine stepv(rv,np,charge_in,mass_in)
   Integer :: np,i,x,y,z,m,n
   Real(kind=drk) :: ex,ey,ez,bx,by,bz,xp,yp,zp,xm,ym,zm,a,gamma
   Real(kind=drk), Dimension(3) :: tmp
-  Integer :: charge_in,mass_in
-  Real(kind=drk) :: charge,mass
+  Integer :: charge_sign
+  Real(kind=drk) :: charge,mass,basecharge,basemass
 
   call start_timer()
 ! smooth electric field, update boundary layers
@@ -149,11 +149,13 @@ Subroutine stepv(rv,np,charge_in,mass_in)
   call bound_b(b1x,b1y,b1z) 
 
 ! Negative charged particles have mass normalized to m_e
-  charge = real(charge_in,kind=drk)
-  mass = real(mass_in,kind=drk)
-  if (charge_in .lt. 0) then
+  charge = real(charge_sign,kind=drk)
+  mass = real(1,kind=drk)
+  if (charge_sign .lt. 0) then
     mass = m_e*mass
   endif
+  basecharge = charge
+  basemass = mass
 
   do i=1, np
     x = GRIDX
@@ -162,6 +164,14 @@ Subroutine stepv(rv,np,charge_in,mass_in)
     z = 0; zm=1.; zp=0.
 #else
     z=GRIDZ
+#endif
+
+! Unlike moment routines (calc_rho, calc_j, calc_p) we do not need to
+! differentiate between particle types.  They all need to be advanced
+! in velocity.  Hence no if statement here.
+#ifdef mult_species
+    charge = basecharge*ibits(charge_sign*rv%tag(i),48,8)
+    mass = basemass*ibits(charge_sign*rv%tag(i),56,8)
 #endif
 
     ex = ( esx(x  ,y  ,z  )*xp*yp*zp + esx(x  ,y  ,z+1)*xp*yp*zm + &
@@ -532,13 +542,6 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     z=GRIDZ
 #endif
 
-! For relativistically correct pressure, add a gamma here
-#ifdef relativistic
-    gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
-#else
-    gamma = 1.
-#endif
-
 ! When mult_species is called, only calculate for those species
 ! whose charge and mass match the input.  If mult_species is not defined,
 ! include every particle.  Note that the endif associated with this
@@ -548,6 +551,12 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
         mass_in        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
 #endif
 
+! For relativistically correct pressure, add a gamma here
+#ifdef relativistic
+    gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+#else
+    gamma = 1.
+#endif
     aux = (/ rv%inf(4,i)*rv%inf(4,i),rv%inf(5,i)*rv%inf(5,i),&
              rv%inf(6,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(5,i),&
 	     rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
@@ -731,30 +740,10 @@ Subroutine redistribute(rv,np)
   Integer :: procval
   Logical :: slow_ex, again, bigjump
 
-  Integer :: slow_index
+  ! No particle passing needed if only one processor
+  if (n_pes .eq. 1) return
 
   call start_timer()
-
-! NEW: Older versions of this procedure tried to pass particles
-! between each possible pair of processors.  For large N that is painful.
-! In many cases one need only consider nearest neighbor processors, the
-! number of which is independent of the system size.
-
-! There must be at least three processors in a dimension for the
-! fast passing model to not pass the same particles twice.  That would
-! be bad, so check for it here.  Otherwise set procval to be the number
-! of nearest neighbors. Somewhat wasteful to check each run of the 
-! subroutine, but easier.
-
-! procval will be reset later if slow_ex = .true.
-  slow_ex = .false.
-#if (nz ==1 && pez ==1)
-  if (pex <3 .or. pey < 3) slow_ex = .true.
-  procval = 8
-#else
-  if (pex <3 .or. pey < 3 .or. pez <3) slow_ex = .true.
-  procval = 26
-#endif
 
 ! Calculate new PE number for every particle
 ! MS: Commented out RJs lines since if rp(i) is out of range, there is
@@ -786,23 +775,27 @@ Subroutine redistribute(rv,np)
     ipdist(rp(i)) = ipdist(rp(i)) + 1
   enddo
 
+! MS: Older versions of this procedure tried to pass particles
+! between each possible pair of processors.  For large N that is painful.
+! In many cases one need only consider nearest neighbor processors, the
+! number of which is independent of the system size.
+
 ! MS: If the relativistic flag is set it is impossible for particles
 ! to move more than one processor in a given timestep because their
 ! velocity is limited to c.  Make that explicit here, but make an
 ! exception for the case of t=0.
 
-! MS: The short code only runs if relativistic and t > 0.  To make
-! that work we define a dummy variable slow_index.  If it is greater
-! than 0, run the slow version. 
+! MS: The quicker version runs if relativistic and t > 0.
 #ifdef relativistic
-    slow_index = 0
+    slow_ex = .false.
 #else
-    slow_index = 1
+    slow_ex = .true.
 #endif
-    if (t .eq. 0.) slow_index = slow_index + 1
+    if (t .eq. 0.) slow_ex = .true.
 
 ! MS: Even if non-relativistic, the fast model is still possible.
-    if (slow_index .gt. 0) then
+    if (slow_ex) then
+       slow_ex = .false.
        ! NEW.  If any particles are to be passed to a processor other than a
        ! neighbor, default to the old passing model.  This should be rare, 
        ! except at t = 0 (if the init routine has dumped particles on the 
@@ -820,7 +813,6 @@ Subroutine redistribute(rv,np)
     endif
 
   npr = 0  ! Number of particles in receive buffer, none at the beginning
-
   again = .true.
 
 ! MS: The start of the big loop.
@@ -914,10 +906,11 @@ Subroutine redistribute(rv,np)
 
     np = npnew
 
-!   Exchange particles
 ! NEW.  If the slow exchange model is necessary, step over every processor.
+    procval  = size(uniq_border_pes)
     if (slow_ex) procval = nprocs-1
 
+!   Exchange particles
     do i=1,procval
 ! NEW.  Step over processors correctly.  For slow case, step over
 ! everything but myself, for fast case step over nearest neighbors
@@ -926,13 +919,8 @@ Subroutine redistribute(rv,np)
         iprocs = mod(myproc+i,nprocs)         ! Number of PE to send to
         iprocr = mod(myproc+nprocs-i,nprocs)  ! Number of PE to receive from
       else
-#if (nz == 1 && pez == 1)
-        iprocs = alt_nb_2d(i)
-        iprocr = alt_nb_2d(9-i)
-#else
-        iprocs = alt_nb_3d(i)
-        iprocr = alt_nb_3d(27-i)
-#endif
+        iprocs = uniq_border_pes(i)
+        iprocr = uniq_border_rev(i)
       endif
 
 ! Exchange the number of particles we will send in this turn

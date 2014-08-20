@@ -19,12 +19,11 @@ Subroutine maxwellian(t,m,vx,vy,vz)
   Use pe_env
   Implicit None
 
-  Real(kind=drk) :: t,m,v,f,ekin,gamma,tmp,rx,ry,rz,r,gaussian,beta
-  Real(kind=drk) :: Q,beta_max,alpha
-  Real(kind=prk) :: vx,vy,vz,rand_num
-  Integer :: i
+  Real(kind=drk), Intent(In) :: t,m
+  Real(kind=drk) :: A,v,f,ekin,gamma,tmp,gaussian,beta,beta_max
+  Real(kind=prk) :: rand_num
+  Real(kind=prk), Intent(Out) :: vx,vy,vz
   Logical :: reject
-  Logical, Save :: normalize=.true.
   Real(kind=drk), Save :: norm
 
 #ifdef relativistic
@@ -34,10 +33,10 @@ Subroutine maxwellian(t,m,vx,vy,vz)
   ekin(beta)=m*c_2*( gamma(beta)*beta )**2 / (gamma(beta) + 1)
 
 ! Corrected version of the velocity dependence of the relativistic
-! Maxwellian.  The whole shebang is f(gamma) = Q/K_2(Q)*gamma*
-! sqrt(gamma^2-1)*exp(-gamma*Q) where Q is mc^2/kT and K_2 is an
-! modified Bessel function.  In the limits of Q large, K_2(Q) is 
-! exp(-Q)*sqrt(pi/(2*Q)).  
+! Maxwellian.  The whole shebang is f(gamma) = A/K_2(A)*gamma*
+! sqrt(gamma^2-1)*exp(-gamma*A) where A is mc^2/kT and K_2 is an
+! modified Bessel function.  In the limits of A large, K_2(A) is 
+! exp(-A)*sqrt(pi/(2*A)).  
 
 ! Since beta varies between 0 and 1, use it instead.  Converting 
 ! to f(v) gives a gamma^5*beta^2.  f(beta) = 
@@ -49,13 +48,17 @@ Subroutine maxwellian(t,m,vx,vy,vz)
 
 ! We want to normalize f(beta) so that the maximum value is one.
 ! This is a pain as df/d(beta) is a cubic: 
-! 4+8*beta^2-(Q^2+3)*beta^4-9*beta^6=0.
-! Use the auxilliary tmp to store an intervening calculation.
-  Q = m*c_2/t
-  tmp = sqrt(225 + 6*Q**2 + Q**4) * &
-      cos( atan2( 54*sqrt(3.)*Q*sqrt(375+13*Q**2+Q**4),  &
-                  3375 - Q**2*(351+9*Q**2+Q**4)        ) / 3)
-  beta_max = sqrt( (-3 - Q**2 + 2*tmp) /27. )
+! 4+8*beta^2-(A^2+3)*beta^4-9*beta^6=0.
+
+! WARNING: If A is larger than 10^5 the result becomes inaccurate
+! (loss of precision in the trig functions) and if it exceeds 10^8
+! beta_max can be zero.
+
+  A = m*c_2/t
+  tmp = sqrt(225 + 6*A**2 + A**4) * &
+      cos( atan2( 54*sqrt(3.)*A*sqrt(375+13*A**2+A**4),  &
+                  3375 - A**2*(351+9*A**2+A**4)        ) / 3)
+  beta_max = sqrt( (-3 - A**2 + 2*tmp) /27. )
 ! Make sure norm is non-zero first time through.
   norm = 1.
   norm = 1./f(beta_max)
@@ -67,24 +70,9 @@ Subroutine maxwellian(t,m,vx,vy,vz)
       reject = (rand_num()>f(beta))
     enddo
 
-! randomly generate direction for v
-! MS: This method has a better pedigree, coming from Knop (CACM 13,
-! 326 (1970)) and Knuth, The Art of Scientific Computing, vol. 2, 3rd
-! ed., p. 136.  It generates a direction vector distributed uniformly
-! over the unit sphere and, as a bonus, uses fewer compares and calls
-! to rand_num.
-    reject =.true.
-    do while (reject)
-      rx=rand_num()*2.-1.
-      ry=rand_num()*2.-1.
-      r=rx**2+ry**2
-      reject = (r .gt. 1)
-    enddo
-    alpha = 2.*sqrt(1.-r)
-    v = beta*sqrt(c_2)
-    vx=v*alpha*rx
-    vy=v*alpha*ry
-    vz=v*(2.*r-1.)
+! Randomly distribute direction of velocity vector
+  call unisph(beta*sqrt(c_2),vx,vy,vz)
+
 #else
 ! non-relativistic distribution
   vx=gaussian()*sqrt(t/m)
@@ -94,13 +82,51 @@ Subroutine maxwellian(t,m,vx,vy,vz)
   return
 End Subroutine maxwellian
 
+
 !------------------------------------------------------------------------------
-!                Second version of Maxwellian distribution
+!               Generate random 3-D direction for a vector
 !------------------------------------------------------------------------------
 
-! EXPERIMENTAL
-! This does not currently work, but will soon ...
+Subroutine unisph(v,vx,vy,vz)
+  Implicit None
 
+  Real(kind=drk), Intent(In) :: v
+  Real(kind=prk), Intent(Out) :: vx,vy,vz
+  Logical :: reject
+  Real(kind=drk) :: r,rx,ry,alpha
+  Real(kind=prk) :: rand_num
+
+! Given an input magnitude, output the components of a vector with
+! that magnitude and randomly distributed in direction over the
+! surface of a sphere. Used here for generating velocity components
+! vx,vy,vz given the magnitude v.
+
+! Output is single precision to agree with particle array.
+
+! This method comes from Knop (CACM 13, 326 (1970)) and Knuth, The Art
+! of Scientific Computing, vol. 2, 3rd ed., p. 136.  It generates a
+! direction vector distributed uniformly over the unit sphere and, as
+! a bonus, uses fewer compares and calls to rand_num than previous
+! methods.
+
+  reject =.true.
+  do while (reject) 
+    rx=rand_num()*2.-1.  
+    ry=rand_num()*2.-1.
+    r=rx**2+ry**2 
+    reject = (r .gt. 1) 
+  enddo 
+  alpha = 2.*sqrt(1.-r) 
+  vx=v*alpha*rx 
+  vy=v*alpha*ry 
+  vz=v*(2.*r-1.)
+  return
+End Subroutine unisph
+
+
+!------------------------------------------------------------------------------
+!                Correct relativistic Maxwellian distribution
+!------------------------------------------------------------------------------
 
 Module distribution
   Implicit None
@@ -111,103 +137,114 @@ Contains
   Subroutine maxwellian2(t,m,ux,uy,uz,vx,vy,vz)
     Implicit None
 
-! Returns Maxwellian distribution of velocities.  Algorithm based on
-! that found in Swisdak, The generation of random variates from a
-! relativistic Maxwellian distribution, Phys. Plasmas, 20, 062110
-! (2013): doi:10.1063/1.4812459.  Takes temperature, mass, and drift
-! velocity and returns velocities drawn from a Maxwellian. As detailed
-! in the paper, the method works for essentially any combination of
-! parameters and so can be used in either the relativistic or
-! non-relativistic limits.
+! Returns correct relativistic Maxwellian distribution of velocities.
+! Algorithm based on that found in Swisdak, _The generation of random
+! variates from a relativistic Maxwellian distribution_, PoP, 20,
+! 062110 (2013): doi:10.1063/1.4812459.  Takes temperature, mass, and
+! drift velocity and returns three velocity components. The method
+! works for essentially any combination of parameters and so can be
+! used in either the relativistic or non-relativistic limits.
 
-
-    Real(kind=drk) :: t,m,f,tolerance
-    Real(kind=prk) :: ux,uy,uz,vx,vy,vz,rand_num
-    Real(kind=drk) :: pminus,pplus,gammam
+    Real(kind=drk), Intent(In) :: t,m,ux,uy,uz
+    Real(kind=prk), Intent(Out) :: vx,vy,vz
+    Real(kind=drk) :: plow,phigh,error,tol
+    Real(kind=drk) :: f,pminus,pplus,gammam,px,py,pz
+    Real(kind=prk) :: rand_num
     Real(kind=drk), Dimension(3) :: uhat,perp1,perp2
-    Real(kind=drk), Parameter :: twopi = 6.2831853d0
+    Real(kind=drk), Parameter :: twopi = 6.28318530718d0
     Real(kind=drk) :: outpar,outperp,vpar,vperp,outps,theta
-    Real(kind=drk) :: r,rx,ry,rz,alpha
-    Real(kind=drk), External :: rtnewt
-    Logical :: reject
-    Integer :: i
+    Real(kind=drk), External :: rtsafe
 
-    magu = sqrt(ux**2+uy**2+uz**2)
+    A = m*real(c_2,drk)/t
+
+    magu = sqrt((ux**2+uy**2+uz**2)/real(c_2,drk))
+    if (magu**2 .ge. 1.) then
+      write(6,*) ' *** warning: drift velocity exceeds c in maxwellian2'
+      write(6,*) ' ux,uy,uz:',ux,uy,uz
+    endif
     gammau = 1./sqrt(1-magu**2)
     pu = magu*gammau
-    A = m*c_2/t
     Agam = A*gammau
 
 ! Newton-Raphson tolerance
-    tolerance = 1.e-8
+    tol = 1.d-12
 
-! Life is simpler with no drift velocity.
-    if (magu .eq. 0.) then 
+    if (magu .eq. 0.) then ! The simpler case: No drift
 
+! The maximum p of the distribution
       pm = sqrt( 2*(1 + sqrt(1+A**2)) ) / A
-      pminus = rtnewt(piso, pm - pm/exp(1.), tolerance*pm )
-      pplus = rtnewt(piso, pm + pm/exp(1.), tolerance*pm )
+! Newton-Raphson to find points where f = f(pm)/e
 
-      outpar = devroye(piso,pm,pplus,pminus)
+! pminus and pplus are the points at which the distribution is down by
+! 1/e from its values at the peak.  plow and phigh must bound the
+! root. The non-pm values are empirical, but can be justified by
+! consdering the form of the function.
+      plow = pm/exp(2.d0); phigh = pm
+      error = tol*(abs(plow)+abs(phigh))
+      pminus = rtsafe(piso,plow,phigh,error)
+
+      plow = pm; phigh = pm*exp(2.d0)
+      error = tol*(abs(plow)+abs(phigh))
+      pplus =  rtsafe(piso,plow,phigh,error)
+
+! Devroye method to generate a momentum variate
+      outpar = devroye(piso,pplus,pminus)
+
+! Convert momentum to velocity and restore units.
       vpar = outpar / sqrt( 1 + outpar**2 )
+      vpar = vpar*sqrt(real(c_2,drk))
+! Randomly distribute direction
+      call unisph(vpar,vx,vy,vz)
 
-! randomly generate direction for v
-! MS: This method has a better pedigree, coming from Knop (CACM 13,
-! 326 (1970)) and Knuth, The Art of Scientific Computing, vol. 2, 3rd
-! ed., p. 136.  It generates a direction vector distributed uniformly
-! over the unit sphere and, as a bonus, uses fewer compares and calls
-! to rand_num.
-      reject =.true.
-      do while (reject)
-        rx=rand_num()*2.-1.
-        ry=rand_num()*2.-1.
-        r=rx**2+ry**2
-        reject = (r .gt. 1)
-      enddo
-      alpha = 2.*sqrt(1.-r)
-      vx=vpar*alpha*rx
-      vy=vpar*alpha*ry 
-      vz=vpar*(2.*r-1.)
-
-    else
+    else  ! The more complicated drifting Maxwellian case
 
 ! Mode of the parallel distribution.  Positive-definite in this branch
 ! since magu is greater than 0.
       pm = pu/A*( 1 + sqrt(magu**2+A**2) )
       gammam = sqrt(1+pm**2)
 
-! Find the joining points for the covering function.
-      pminus = rtnewt(ppar, pm - abs(pm/exp(1.)), tolerance*pm )
-      pplus = rtnewt(ppar, pm + abs(pm/exp(1.)), tolerance*pm )
+! pm is always greater than zero since magu is greater than zero.
+      plow = pm - (sqrt( (2*A + 1)/A**2)*exp(2.d0) + &
+      	   gammau*sqrt(1/A**2*(3+2*A**2)/(1+A/3)))
+      phigh = pm
+      error = tol*(abs(plow)+abs(phigh))
+      pminus = rtsafe(ppar, plow, phigh, error)
 
-      outpar = devroye(ppar,pm,pplus,pminus)
+      plow = pm
+      phigh = pm + (sqrt( (2*A + 1)/A**2)*exp(2.d0) + &
+      	   3.d0*gammau*sqrt(1/A**2*(3+2*A**2)/(1+A/3)))
+      error = tol*(abs(plow)+abs(phigh))
+      pplus = rtsafe(ppar, plow, phigh, error)
+     
+      outpar = devroye(ppar,pplus,pminus)
       gammapar = sqrt(1 + outpar**2)
 
-! Given p_parallel we now ned to calculate the two components of pperp
+! Given p_parallel we now need to calculate the two components of pperp
 ! conditional on that value.
-      pm = 1/(Agam*gammapar)*sqrt( ( 1+sqrt(1+2*Agam*gammapar)**2)/2.)
+      pm = 1/(Agam*gammapar)*sqrt( ( 1+sqrt(1+(2*Agam*gammapar)**2))/2.)
 
 ! Newton again
-      pminus = rtnewt(ppar, pm/exp(1.), tolerance*pm )
-      pplus = rtnewt(ppar, pm*exp(1.), tolerance*pm )
+      plow = pm/exp(2.d0); phigh = pm
+      error = tol*(abs(plow)+abs(phigh))
+      pminus = rtsafe(pperp, plow, phigh, error)
 
-      outps = devroye(pperp,pm,pplus,pminus)
+      plow = pm; phigh = pm*exp(2.d0)
+      error = tol*(abs(plow)+abs(phigh))
+      pplus = rtsafe(pperp, plow, phigh, error)
+
+      outps = devroye(pperp,pplus,pminus)
       outperp = outps*gammapar
 
-      vpar = outpar / (1+outpar**2)
-      vperp = outperp / (1+outperp**2)
+! Status: outpar and outperp have been generated relative to the direction
+! of u.  Now rewrite in Cartesian coordinates.
+      uhat = (/ ux, uy, uz /) / sqrt(ux**2+uy**2+uz**2)
 
-! The problem: I have a vector u giving the direction of the flow and
-! two randomly generated components, vpar and vperp, relative to u.  I
-! need to rewrite v in Cartesian coordinates.
-
-      uhat = (/ ux, uy, uz /) / magu
-! The first and second uhat(1) in perp1 are not correct, but fix a
-! compiler problem with leaving them as 0.
-      if ( uz .ne. 0.) then
-        perp1 = (/ -uhat(3), 0.*uhat(1), uhat(1) /)
+! The phase of the two perpendicular axes is irrelevant since the
+! output vector will be a random direction with respect to them.
+      if ( uhat(3) .ne. 0.) then
+        perp1 = (/ -uhat(3), 0.d0, uhat(1) /)
       else
-        perp1 = (/ -uhat(2), uhat(1), 0.*uhat(1) /)
+        perp1 = (/ -uhat(2), uhat(1), 0.d0 /)
       endif
       perp2 = (/ uhat(2)*perp1(3) - uhat(3)*perp1(2), &
                  uhat(3)*perp1(1) - uhat(1)*perp1(3), &
@@ -218,31 +255,49 @@ Contains
 ! At this point uhat, perp1, and perp2 are unit vectors in Cartesian
 ! coordinates.
       theta = twopi * rand_num()
-      vx = vpar * uhat(1) + vperp * ( perp1(1)*cos(theta) + perp2(1)*sin(theta))
-      vy = vpar * uhat(2) + vperp * ( perp1(2)*cos(theta) + perp2(2)*sin(theta))
-      vz = vpar * uhat(3) + vperp * ( perp1(3)*cos(theta) + perp2(3)*sin(theta))
+      px = outpar * uhat(1) + outperp * ( perp1(1)*cos(theta) + perp2(1)*sin(theta))
+      py = outpar * uhat(2) + outperp * ( perp1(2)*cos(theta) + perp2(2)*sin(theta))
+      pz = outpar * uhat(3) + outperp * ( perp1(3)*cos(theta) + perp2(3)*sin(theta))
+
+! Convert from momentum to velocity.
+      vx = px / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
+      vy = py / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
+      vz = pz / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
 
     endif ! End of u .ne. 0 branch.
+
+! Sanity check.
+    #ifdef relativistic
+      if ((vx**2+vy**2+vz**2) .ge. c_2) then
+        write(6,*) 'maxwellian2: Output velocity greater than or equal to c'
+        write(6,*) '(perhaps due to loss of precision).'
+        write(6,*) 'vx,vy,vz:',vx,vy,vz
+      endif
+    #endif
 
     return
   End Subroutine maxwellian2
 
 
-  Function devroye(funcd,pm,pplus,pminus)
+
+  Function devroye(funcd,pplus,pminus)
     Implicit None
 
     Real(kind=prk) :: rand_num,ranu,ranv
-    Real(kind=drk) :: qm,qplus,qminus,lambdaminus,lambdaplus,pplus,pminus,fm,pm
+    Real(kind=drk) :: qm,qplus,qminus,lambdaminus,lambdaplus,pplus,pminus,fx
     Real(kind=drk) :: y,e,devroye,gammapar
-    Real(kind=drk) :: valueplus,valueminus,fprimehigh,fprimelow,foo
+    Real(kind=drk) :: fprimehigh,fprimelow,foo
     External :: funcd
     Logical :: reject
 
-! Establish derivatives at these points.
-! foo equals 0., ideally.
-    call funcd(pm,fm,foo)
-    call funcd(pminus,valueminus,fprimelow)
-    call funcd(pplus,valueplus,fprimehigh)
+! Implement the algorithm givne in the Appendix of the Swisdak paper.
+! Takes as input a function (funcd), the mode (pm), and two points
+! (pplus and pminus) satisfying f(pplus/pminus) = f(pm/e)
+
+! Establish derivatives at these points.  foo equals 0., ideally since
+! it is the mode (i.e., local maximum)
+    call funcd(pminus,foo,fprimelow)
+    call funcd(pplus,foo,fprimehigh)
 
     lambdaplus = -1/fprimehigh
     lambdaminus = 1/fprimelow
@@ -258,111 +313,167 @@ Contains
       if (ranu .le. qm) then
         y = ranu/qm
         devroye = (pminus+lambdaminus)*(1-y) + y*( pplus -  lambdaplus )
-        gammapar = sqrt(1+devroye**2)
-        if (ranv .le. (1+Agam*gammapar) * &
-            exp(-A*(devroye-pu)**2/(1+gammau*gammapar+devroye*pu))/fm) then
+        call funcd(devroye,fx,foo)
+        if (log(ranv) .le. (fx-1)) then
           reject = .false.
         endif
       else if ( ranu .le. (qm+qplus) ) then
         e = -log((ranu - qm)/qplus)
         devroye = pplus - lambdaplus*(1-e)
-        gammapar = sqrt(1+devroye**2)
-        if (ranv .le. exp(e)*(1+Agam*gammapar) * &
-            exp(-A*(devroye-pu)**2/(1+gammau*gammapar+devroye*pu))/fm) then
+        call funcd(devroye,fx,foo)
+        if (log(ranv) .le. (e + fx -1)) then
           reject = .false.
         endif
       else
         e = -log( ( real(ranu,drk) -(qm+qplus))/qminus)
         devroye = pminus + lambdaminus*(1-e)
-        gammapar = sqrt(1+devroye**2)
-        if (ranv .le. exp(e)*(1+Agam*gammapar) * &
-            exp(-A*(devroye-pu)**2/(1+gammau*gammapar+devroye*pu))/fm) then
+        call funcd(devroye,fx,foo)
+        if (log(ranv) .le. (e + fx -1)) then
           reject = .false.
         endif
       endif
     enddo
-
   End Function devroye
 
 
   Subroutine piso(p_in,func,deriv)
     Implicit None
 
-  ! THIS IS NOT piso
-  ! Returns the value of the root-finding function and its derivative
-  ! for the parallel momentum for the general drifting case.
+    ! Given an input momentum p_in, return the function and derivative
+    ! of the log of the stationary relativistic Maxwellian.  f(p) =
+    ! p^2*exp(-A*sqrt(1+p^2)), so ln(f) = 2ln(p) - A*sqrt(1+p^2). Note
+    ! that this ignores the exp(-A) term in f (see equation 5 in
+    ! Swisdak) since it is just a multiplicative constant.
+
+    ! Because of sneakery, the above is not quite true.  This routine
+    ! actually returns log(f) - (log(pm) - 1) and the derivative,
+    ! where pm is the mode of the stationary relativistic Maxwellian.
+    ! Doing so allows the use of this function in multiple places
+    ! rather than defining multiple copies that only differ in the
+    ! details.
 
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
-  
-    func = 2.*log(p_in/pm) - A*(p_in-pm)**2/(sqrt(1+p_in**2)+sqrt(1+pm**2))
-    deriv = 2/p_in - A*p_in/sqrt(1+p_in**2)
-  End Subroutine piso
 
+    func = 2*log(p_in/pm) - A*(p_in**2-pm**2)/(sqrt(1+p_in**2)+sqrt(1+pm**2)) + 1
+    deriv = 2/p_in - A*p_in/sqrt(1+p_in**2)
+
+    return
+  End Subroutine piso
 
   Subroutine ppar(p_in,func,deriv)
     Implicit None
 
-  ! Returns the value of the root-finding function and its derivative
-  ! for the parallel momentum for the general drifting case.
+  ! See the comments for piso.  This returns the analogous results for
+  ! the parallel momentum in the drifting Maxwellian case.
 
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
   
-    func = log( (1 + Agam*sqrt(1+p_in**2)) / (1+Agam*sqrt(1+pm**2))) - &
-                Agam*(p_in-pm)*( (p_in+pm)/(sqrt(1+p_in**2) + sqrt(1+p_in**2)) - magu)
+    func = log( (1 + Agam*sqrt(1+p_in**2)) / (1 + Agam*sqrt(1+pm**2)) ) - &
+          Agam*(p_in-pm)*( (p_in+pm)/(sqrt(1+p_in**2)+sqrt(1+pm**2)) - magu) + 1
     deriv = -Agam**2*p_in / (1 + Agam*sqrt(1+p_in**2)) + Agam*magu
-  End Subroutine ppar
 
+    return
+  End Subroutine ppar
 
   Subroutine pperp(p_in,func,deriv)
     Implicit None
 
-  ! NOT REALLY pperp
-  ! Returns the value of the root-finding function and its derivative
-  ! for the parallel momentum for the general drifting case.
+    ! See the comments for piso.  This returns the analogous results
+    ! for the scaled perpendicular momentum (ps in Swisdak) in the
+    ! drifting Maxwellian case.
 
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
   
-    func = log(p_in/pm) - Agam*gammapar* (p_in-pm)**2 / (sqrt(1+p_in**2) + sqrt(1+pm**2))
+    func = log( p_in / pm ) - &
+            Agam*gammapar*(p_in**2-pm**2)/( sqrt(1+p_in**2) + sqrt(1+pm**2) ) + 1
     deriv = 1/p_in - Agam *gammapar * p_in/sqrt(1+p_in**2)
+
+    return
   End Subroutine pperp
 
 End Module distribution
 
 
-Function rtnewt(funcd,init,xacc)
+!------------------------------------------------------------------------------
+!                     Safe Newton-Raphson root finder
+!------------------------------------------------------------------------------
+
+Function rtsafe(funcd,x1,x2,xacc)
   Implicit None
 
-  ! A dangerous implementation of the Newton-Raphson method.  The root
-  ! is not initially bracketed, there is no checking for being sent
-  ! out-of-bounds, there is no checking for how fast convergence is
-  ! occurring.  The saving grace is that the relativistic Maxwellian
-  ! is very well-behaved.  This is stolen from Numerical Recipes, but
-  ! slightly modified.
+  ! Stolen from Numerical Recipes: A combination of Newton-Raphson and
+  ! bisection that returns the root of a function bracketed between x1
+  ! and x2.  The root, returned as the function value rtsafe, will be
+  ! refined until its accuracy is known within xacc.  funcd is a
+  ! user-supplied subroutine that returns both the function value and
+  ! its first derivative.
 
-  ! The root will be refined until its accuracy is known within xacc.
-  ! funcd is a user-supplied subroutine that returns both the function
-  ! value and the first derivative at the point x. jmax is the maximum
-  ! number of iterations.
-
-  Real :: rtnewt,init,xacc
+  Real(kind=drk) :: rtsafe,x1,x2,xacc
   External :: funcd
-  Integer, Parameter :: jmax = 40
+  Integer, Parameter :: maxit=100
   Integer :: j
-  Real :: dx,f,df
+  Real(kind=drk) :: dx,dxold,f,df,fh,fl,temp,xh,xl
 
-  rtnewt = init
-  do j = 1,jmax
-    call funcd(rtnewt,f,df)
-    dx = f/df
-    rtnewt = rtnewt - dx
+  call funcd(x1,fl,df)
+  call funcd(x2,fh,df)
+
+  if( (fl .gt. 0. .and. fh .gt. 0.) .or. (fl .lt. 0. .and. fh .lt. 0.)) then
+    write(6,*) 'rtsafe: Root must be bracketed',x1,x2,fl,fh
+    stop
+  endif
+
+  if (fl .eq. 0.) then 
+    rtsafe = x1
+    return
+  else if (fh .eq. 0.) then
+    rtsafe = x2
+    return
+  else if (fl .lt. 0.) then
+    xl = x1
+    xh = x2
+  else
+    xl = x2
+    xh = x1
+  endif
+
+  rtsafe = 0.5*(x1+x2)
+  dxold = abs(x2-x1)
+  dx = dxold
+  call funcd(rtsafe,f,df)
+
+  do j = 1,maxit
+    ! Bisect if Newton goes out of range or the root does not converge
+    ! fast enough.
+    if ( ((rtsafe-xh)*df -f)*((rtsafe - xl)*df - f) .ge. 0. .or. &
+       abs(2.*f) .gt. abs(dxold*df) ) then
+       dxold = dx
+       dx = 0.5*(xh-xl)
+       rtsafe = xl+dx
+! write(6,*) 'bi',j,rtsafe
+       if (xl .eq. rtsafe) return
+    else
+      dxold = dx
+      dx = f/df
+      temp = rtsafe
+      rtsafe = rtsafe - dx
+! write(6,*) 'nr',j,rtsafe
+      if (temp .eq. rtsafe) return
+    endif
     if (abs(dx) .lt. xacc) return
+    call funcd(rtsafe,f,df)
+    if (f .lt. 0.) then
+      xl = rtsafe
+    else
+      xh = rtsafe
+    endif
   enddo
-  write(6,*) 'rtnewt exceeded maximum iterations'
+  write(6,*) 'rtsafe exceeded maximum iterations'
   stop
-End Function rtnewt
+End Function rtsafe
+
 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
