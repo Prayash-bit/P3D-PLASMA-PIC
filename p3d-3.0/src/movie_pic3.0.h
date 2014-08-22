@@ -11,7 +11,9 @@
 !                           currents (for space), tidied, renamed file.
 ! M. Swisdak: 3/2011:       Fixed double-byte output
 ! M. Swisdak: 2/2014:       Added mult_species compatability   
-
+! M. Swisdak: 8/2014:       Added heatflux vector movies
+!                           Required rewrite of nmovies and counter.
+ 
 #ifdef movie_variables
 ! define variables that are needed for the movie generation
   #ifdef n_movieout
@@ -19,12 +21,20 @@
   #else
     Real(kind=drk) :: t_movieout
   #endif
-  #ifdef mult_species
-    Integer, Parameter :: nmovies = 40
+
+! movies per species
+  #ifdef heatfluxmovies
+    Integer, Parameter :: speciesmovienum = 13
   #else
-    Integer, Parameter :: nmovies = 30
+    Integer, Parameter :: speciesmovienum = 10
   #endif
-    Integer :: fileinfo,filetype,i_movie,moviecount
+  #ifdef mult_species
+    Integer, Parameter :: nmovies = 10 + 3*speciesmovienum
+  #else
+    Integer, Parameter :: nmovies = 10 + 2*speciesmovienum
+  #endif
+
+    Integer :: fileinfo,filetype,i_movie,moviecount,fh_ind
     Integer, Dimension(3) :: sizes,subsizes,starts
     Integer, Dimension(nmovies) :: fh
     Integer(kind=MPI_OFFSET_KIND) :: disp,offset
@@ -102,51 +112,81 @@
 		     fileinfo,fh(19),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pexz',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
 		     fileinfo,fh(20),mpi_err)
+  fh_ind = 20
+#ifdef heatfluxmovies
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qex',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+1),mpi_err)
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qey',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+2),mpi_err)
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qez',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+3),mpi_err)
+  fh_ind = fh_ind+3
+#endif
 
 ! Ion movies
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'ni',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(21),mpi_err)
+                     fileinfo,fh(fh_ind+1 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'jix',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(22),mpi_err)
+                     fileinfo,fh(fh_ind+2 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'jiy',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(23),mpi_err)
+                     fileinfo,fh(fh_ind+3 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'jiz',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(24),mpi_err)
+                     fileinfo,fh(fh_ind+4 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixx',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(25),mpi_err)
+                     fileinfo,fh(fh_ind+5 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'piyy',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(26),mpi_err)
+                     fileinfo,fh(fh_ind+6 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pizz',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(27),mpi_err)
+                     fileinfo,fh(fh_ind+7 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixy',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(28),mpi_err)
+                     fileinfo,fh(fh_ind+8 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'piyz',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(29),mpi_err)
+                     fileinfo,fh(fh_ind+9 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixz',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-                     fileinfo,fh(30),mpi_err)
+                     fileinfo,fh(fh_ind+10),mpi_err)
+  fh_ind = fh_ind+10
+#ifdef heatfluxmovies
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qix',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+1),mpi_err)
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qiy',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+2),mpi_err)
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qiz',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+3),mpi_err)
+  fh_ind = fh_ind+3
+#endif
 
 #ifdef mult_species
 ! Population 2 movies
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'ni2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(31),mpi_err)
+		     fileinfo,fh(fh_ind+1 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'jix2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(32),mpi_err)
+		     fileinfo,fh(fh_ind+2 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'jiy2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(33),mpi_err)
+		     fileinfo,fh(fh_ind+3 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'jiz2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(34),mpi_err)
+		     fileinfo,fh(fh_ind+4 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixx2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(35),mpi_err)
+		     fileinfo,fh(fh_ind+5 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'piyy2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(36),mpi_err)
+		     fileinfo,fh(fh_ind+6 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pizz2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(37),mpi_err)
+		     fileinfo,fh(fh_ind+7 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixy2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(38),mpi_err)
+		     fileinfo,fh(fh_ind+8 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'piyz2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(39),mpi_err)
+		     fileinfo,fh(fh_ind+9 ),mpi_err)
   call MPI_FILE_OPEN(MPI_COMM_WORLD,'pixz2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
-		     fileinfo,fh(40),mpi_err)
+		     fileinfo,fh(fh_ind+10),mpi_err)
+  fh_ind = fh_ind+10
+#ifdef heatfluxmovies
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qix2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+1),mpi_err)
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qiy2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+2),mpi_err)
+  call MPI_FILE_OPEN(MPI_COMM_WORLD,'qiz2',IOR(MPI_MODE_WRONLY,MPI_MODE_CREATE),&
+		     fileinfo,fh(fh_ind+3),mpi_err)
+  fh_ind = fh_ind+3
+#endif
 #endif
 
 ! Added at the recommendation of NERSCs Jonathan Carter
@@ -228,37 +268,58 @@
     call volume_z(pressure(4,:,:,:),fh(18),10,offset)
     call volume_z(pressure(5,:,:,:),fh(19),10,offset)
     call volume_z(pressure(6,:,:,:),fh(20),10,offset)
+    fh_ind = 20
+#ifdef heatfluxmovies
+    call volume_z(heatflux(1,:,:,:),fh(fh_ind+1),10,offset)
+    call volume_z(heatflux(2,:,:,:),fh(fh_ind+2),10,offset)
+    call volume_z(heatflux(3,:,:,:),fh(fh_ind+3),10,offset)
+    fh_ind = fh_ind+3
+#endif
 
 ! Ion data
     call calc_rho(rvi,np_i,1,1,.true.)
     call calc_j(rvi,np_i,1,1,.true.)
     call calc_p(rvi,np_i,1,1,.true.,.false.)
-    call volume_z(rho,fh(21),10,offset)
-    call volume_z(curden(1,:,:,:),fh(22),10,offset)
-    call volume_z(curden(2,:,:,:),fh(23),10,offset)
-    call volume_z(curden(3,:,:,:),fh(24),10,offset)
-    call volume_z(pressure(1,:,:,:),fh(25),10,offset)
-    call volume_z(pressure(2,:,:,:),fh(26),10,offset)
-    call volume_z(pressure(3,:,:,:),fh(27),10,offset)
-    call volume_z(pressure(4,:,:,:),fh(28),10,offset)
-    call volume_z(pressure(5,:,:,:),fh(29),10,offset)
-    call volume_z(pressure(6,:,:,:),fh(30),10,offset)
+    call volume_z(rho,fh(fh_ind+1),10,offset)
+    call volume_z(curden(1,:,:,:),fh(fh_ind+2),10,offset)
+    call volume_z(curden(2,:,:,:),fh(fh_ind+3),10,offset)
+    call volume_z(curden(3,:,:,:),fh(fh_ind+4),10,offset)
+    call volume_z(pressure(1,:,:,:),fh(fh_ind+5 ),10,offset)
+    call volume_z(pressure(2,:,:,:),fh(fh_ind+6 ),10,offset)
+    call volume_z(pressure(3,:,:,:),fh(fh_ind+7 ),10,offset)
+    call volume_z(pressure(4,:,:,:),fh(fh_ind+8 ),10,offset)
+    call volume_z(pressure(5,:,:,:),fh(fh_ind+9 ),10,offset)
+    call volume_z(pressure(6,:,:,:),fh(fh_ind+10),10,offset)
+    fh_ind = fh_ind+10
+#ifdef heatfluxmovies
+    call volume_z(heatflux(1,:,:,:),fh(fh_ind+1),10,offset)
+    call volume_z(heatflux(2,:,:,:),fh(fh_ind+2),10,offset)
+    call volume_z(heatflux(3,:,:,:),fh(fh_ind+3),10,offset)
+    fh_ind = fh_ind+3
+#endif
 
 #ifdef mult_species
 ! Population 2 Ion data
     call calc_rho(rvi,np_i,qi2,massi2,.true.)
     call calc_j(rvi,np_i,qi2,massi2,.true.)
     call calc_p(rvi,np_i,qi2,massi2,.true.,.true.)
-    call volume_z(rho,fh(31),10,offset)
-    call volume_z(curden(1,:,:,:),fh(32),10,offset)
-    call volume_z(curden(2,:,:,:),fh(33),10,offset)
-    call volume_z(curden(3,:,:,:),fh(34),10,offset)
-    call volume_z(pressure(1,:,:,:),fh(35),10,offset) !pixx2
-    call volume_z(pressure(2,:,:,:),fh(36),10,offset) !piyy2
-    call volume_z(pressure(3,:,:,:),fh(37),10,offset) !pizz2
-    call volume_z(pressure(4,:,:,:),fh(38),10,offset) !pixy2
-    call volume_z(pressure(5,:,:,:),fh(39),10,offset) !piyz2
-    call volume_z(pressure(6,:,:,:),fh(40),10,offset) !pixz2
+    call volume_z(rho,fh(fh_ind+1),10,offset)
+    call volume_z(curden(1,:,:,:),fh(fh_ind+2),10,offset)
+    call volume_z(curden(2,:,:,:),fh(fh_ind+3),10,offset)
+    call volume_z(curden(3,:,:,:),fh(fh_ind+4),10,offset)
+    call volume_z(pressure(1,:,:,:),fh(fh_ind+5 ),10,offset) !pixx2
+    call volume_z(pressure(2,:,:,:),fh(fh_ind+6 ),10,offset) !piyy2
+    call volume_z(pressure(3,:,:,:),fh(fh_ind+7 ),10,offset) !pizz2
+    call volume_z(pressure(4,:,:,:),fh(fh_ind+8 ),10,offset) !pixy2
+    call volume_z(pressure(5,:,:,:),fh(fh_ind+9 ),10,offset) !piyz2
+    call volume_z(pressure(6,:,:,:),fh(fh_ind+10),10,offset) !pixz2
+    fh_ind=fh_ind+10
+#ifdef heatfluxmovies
+    call volume_z(heatflux(1,:,:,:),fh(fh_ind+1),10,offset)
+    call volume_z(heatflux(2,:,:,:),fh(fh_ind+2),10,offset)
+    call volume_z(heatflux(3,:,:,:),fh(fh_ind+3),10,offset)
+    fh_ind = fh_ind+3
+#endif
 #endif
 
 !   Reload current for stepping forward fields
@@ -287,8 +348,8 @@
 #ifdef movie_close
 ! close movie files
   if (myproc == 0) close(10)
- 
   do i_movie = 1,nmovies
     call MPI_FILE_CLOSE(fh(i_movie),mpi_err)
   enddo
+
 #endif

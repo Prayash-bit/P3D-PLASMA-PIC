@@ -48,6 +48,7 @@
 !#define four_byte
 !#define movieout 0.5
 #define n_movieout 250
+!#define heatfluxmovies
 
 ! other definitions: diagnostic and miscellaneous
 #define head 'p3d'

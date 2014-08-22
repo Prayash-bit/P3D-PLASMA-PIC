@@ -387,7 +387,7 @@ if ($?PBS_JOBID) then
 # The original version created only one movie file per variable.
 # Later additions made one per z-processor-level (pez) per variable.
 # Still later went back to the original version.  Deal with both here.
-    foreach movvar (bx by bz ex ey ez jx jy jz rho ni ne log jex jey jez jix jiy jiz pe pi n pexx peyy pezz pexy pexz peyz pixx piyy pizz pixy piyz pixz jix2 jiy2 jiz2 ni2 pixx2 piyy2 pizz2 pixy2 piyz2 pixz2)
+    foreach movvar (bx by bz ex ey ez jx jy jz rho ni ne log jex jey jez jix jiy jiz pe pi n pexx peyy pezz pexy pexz peyz pixx piyy pizz pixy piyz pixz jix2 jiy2 jiz2 ni2 pixx2 piyy2 pizz2 pixy2 piyz2 pixz2 qex qey qez qix qiy qiz qix2 qiy2 qiz2)
       if (-e $movvar) then
         mv -f $movvar staging/movie.$movvar.$FILENO
       else if (-e $movvar.00) then

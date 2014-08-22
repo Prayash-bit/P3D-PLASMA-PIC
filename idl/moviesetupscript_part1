@@ -33,6 +33,7 @@ spawn,/noshell,["awk",'/^#define/ && / movie_header/ {print $3}',paramfile],movi
 spawn,/noshell,["awk",'/^#define/ && / double_byte/ {print $2}',paramfile],double_byte
 spawn,/noshell,["awk",'/^#define/ && / four_byte/ {print $2}',paramfile],four_byte
 spawn,/noshell,["awk",'/^#define/ && / mult_species/ {print $2}',paramfile],mult_species
+spawn,/noshell,["awk",'/^#define/ && / heatfluxmovies/ {print $2}',paramfile],heatfluxmovies
 
 if (moviedt ne '' and n_movieout ne '') then begin
   print
@@ -66,6 +67,7 @@ moviefile = strmid(movie_header(0),1,strlen(movie_header(0))-2)
 double_byte = max([0,strlen(double_byte)])
 four_byte = max([0,strlen(four_byte)])
 mult_species = max([0,strlen(mult_species)])
+heatfluxmovies = max([0,strlen(heatfluxmovies)])
 
 ; In the param file, nx is the number of points per processor and pex
 ; is the number of processors.
@@ -89,4 +91,3 @@ print,'Minimum y coordinate: ',strcompress(min(yv),/remove_all),$
 print,'Minimum z coordinate: ',strcompress(min(zv),/remove_all),$
   '   Maximum z coordinate: ',strcompress(lz,/remove_all)
 print,'******************************************'
-

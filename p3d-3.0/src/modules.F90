@@ -208,10 +208,14 @@ Module partfield
     e1x,e1y,e1z,b1x,b1y,b1z,e2x,e2y,e2z,b2x,b2y,b2z,esx,esy,esz,rho
   Real(kind=drk), Save, Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: curden
   Real(kind=drk), Save, Dimension(6,0:nx+1,0:ny+1,0:nz+1) :: pressure
+#ifdef heatfluxmovies
+  Real(kind=drk), Save, Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: heatflux
+#endif
 !     electric and magnetic field ([eb]..), smoothed electric field (es.)
 !     at two different times (.[12].), three components (..[xyz]), 
 !     j., rho current and charge density
 !     MS: p[??] components of the pressure tensor
+!     MS: heatflux: components of heat flux vector
 
 ! Define the derived datatype for the rve and rvi arrays. 6 columns
 ! (the position/velocity values) are real, and the 7th (tag) is an

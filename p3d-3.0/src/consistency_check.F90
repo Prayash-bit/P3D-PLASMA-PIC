@@ -43,6 +43,17 @@ Program consistency_check
 #endif
 #endif
 
+#ifdef heatfluxmovies
+#ifdef relativistic
+  write(6,*)
+  write(6,*) '*************************************************'
+  write(6,*) '          heatflux calculation is not            '
+  write(6,*) '           relativistically correct.             '
+  write(6,*) '*************************************************'
+  write(6,*)
+#endif
+#endif
+
 #if (init_scheme == initgem)
 #if (boundary_condition != gem_reconnection && boundary_condition != gem_3d)
   write(6,*)

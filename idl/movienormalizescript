@@ -59,11 +59,21 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
     ENDCASE
     'movie_pic3.0.h': BEGIN
       IF (mult_species eq 0) THEN BEGIN
-        IF (nlines ne 30*ntimes) THEN renorm=0
-        junk = fltarr(2,30)
+        IF (heatfluxmovies eq 0) THEN BEGIN
+          IF (nlines ne 30*ntimes) THEN renorm=0
+          junk = fltarr(2,30)
+        ENDIF ELSE BEGIN
+          IF (nlines ne 36*ntimes) THEN renorm=0
+          junk = fltarr(2,36)
+        ENDELSE
       ENDIF ELSE BEGIN 
-        IF (nlines ne 40*ntimes) THEN renorm=0
-        junk = fltarr(2,40)
+        IF (heatfluxmovies eq 0) THEN BEGIN
+          IF (nlines ne 40*ntimes) THEN renorm=0
+          junk = fltarr(2,40)
+        ENDIF ELSE BEGIN
+          IF (nlines ne 49*ntimes) THEN renorm=0
+          junk = fltarr(2,49)
+        ENDELSE
       ENDELSE
       marker = 'pic'
     ENDCASE
@@ -108,8 +118,17 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
       'ey': num = 8
       'ez': num = 9
       'ni': BEGIN
-              IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-                num = 20 ELSE num=10
+                IF (marker eq '2dC') THEN BEGIN 
+                   num = 20
+                ENDIF ELSE IF (marker eq '2de') THEN BEGIN
+		   num = 20
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
+                   num = 20 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 23 
+                ENDIF ELSE BEGIN
+                   num = 10 
+                ENDELSE
 	      print
 	      print
 	      print
@@ -119,7 +138,7 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
               print
-            END
+             END
       'ne': BEGIN
       	      IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
       	        num = 10 ELSE num=11
@@ -151,13 +170,54 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
       	      num = 18 ELSE num=-1
       'pexz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
       	      num = 19 ELSE num=-1
+      'qex': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 20 ELSE num=-1
+      'qey': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 21 ELSE num=-1
+      'qez': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 22 ELSE num=-1
+      'jix': BEGIN
+                IF (marker eq '2de') THEN BEGIN 
+                   num = 21
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
+                   num = 21 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 24 
+                ENDIF ELSE BEGIN
+                   num = -1
+                ENDELSE
+             END
+      'jiy': BEGIN
+                IF (marker eq '2de') THEN BEGIN 
+                   num = 22
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
+                   num = 22 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 25 
+                ENDIF ELSE BEGIN
+                   num = -1
+                ENDELSE
+             END
+      'jiz': BEGIN
+                IF (marker eq '2de') THEN BEGIN 
+                   num = 23
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
+                   num = 23 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 26 
+                ENDIF ELSE BEGIN
+                   num = -1
+                ENDELSE
+             END
       'pixx': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 21
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
 		   num = 24
-                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
                    num = 24 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 27 
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
@@ -167,8 +227,10 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                    num = 22
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
 		   num = 25
-                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
                    num = 25 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 28 
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
@@ -178,8 +240,10 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                    num = 23
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
 		   num = 26
-                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
                    num = 26 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 29 
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
@@ -190,8 +254,10 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                    num = 24
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
 		   num = 27
-                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
                    num = 27 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 30 
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
@@ -201,8 +267,10 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                    num = 25
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
 		   num = 28
-                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
                    num = 28 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 31 
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
@@ -212,17 +280,25 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                    num = 26
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
 		   num = 29
-                ENDIF ELSE IF (marker eq 'pic') THEN BEGIN
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
                    num = 29 
+                ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies ne 0) THEN BEGIN
+                   num = 32 
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
              END
-      'jix': IF (marker eq '2de' or marker eq 'pic') THEN num = 21 ELSE num=-1
-      'jiy': IF (marker eq '2de' or marker eq 'pic') THEN num = 22 ELSE num=-1
-      'jiz': IF (marker eq '2de' or marker eq 'pic') THEN num = 23 ELSE num=-1
+      'qix': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 33 ELSE num=-1
+      'qiy': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 34 ELSE num=-1
+      'qiz': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 35 ELSE num=-1
+; Entries for second ion species cheat in that they do not test the
+; marker variable to see if the quantities are defined for these log
+; files.  Eventually this should be fixed.
       'ni2': BEGIN
-              num = 30
+              IF (heatfluxmovies eq 0) THEN num = 30 ELSE num = 36
 	      print
 	      print
 	      print
@@ -233,15 +309,22 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
             END
-      'jix2': num = 31
-      'jiy2': num = 32
-      'jiz2': num = 33
-      'pixx2': num = 34
-      'piyy2': num = 35
-      'pizz2': num = 36
-      'pixy2': num = 37
-      'piyz2': num = 38
-      'pixz2': num = 39
+      'jix2': IF (heatfluxmovies eq 0) THEN num = 31 ELSE num = 37
+      'jiy2': IF (heatfluxmovies eq 0) THEN num = 32 ELSE num = 38
+      'jiz2': IF (heatfluxmovies eq 0) THEN num = 33 ELSE num = 39
+      'pixx2': IF (heatfluxmovies eq 0) THEN num = 34 ELSE num = 40
+      'piyy2': IF (heatfluxmovies eq 0) THEN num = 35 ELSE num = 41
+      'pizz2': IF (heatfluxmovies eq 0) THEN num = 36 ELSE num = 42
+      'pixy2': IF (heatfluxmovies eq 0) THEN num = 37 ELSE num = 43
+      'piyz2': IF (heatfluxmovies eq 0) THEN num = 38 ELSE num = 44
+      'pixz2': IF (heatfluxmovies eq 0) THEN num = 39 ELSE num = 45
+      'qix2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 46 ELSE num=-1
+      'qiy2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 47 ELSE num=-1
+      'qiz2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+      	      num = 48 ELSE num=-1
+
       ELSE: print,'Variable name is not acceptable. Consult the code.'
     ENDCASE
 

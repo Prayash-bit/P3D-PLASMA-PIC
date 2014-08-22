@@ -471,6 +471,10 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! the movie file that something different has been plotted.  A note
 ! will be written in p3d.stdout
 
+! MS: 8/2014.  Add calculation of the heat flux vector.  The
+! calculation is only valid in the non-relativistic limit and is
+! controlled by a flag in the param file.
+
   Use pe_env
   Use partfield
   Use timer
@@ -479,12 +483,15 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   Real(kind=drk), Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: momentum  
   Real(kind=drk), Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: velocity
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: density
+#ifdef heatfluxmovies
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: vel2
+#endif
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
   Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, gamma, mass
   Integer :: np,i,x,y,z,mpx,mpy,mpz
   Logical :: reset,stress_tensor
   Real(kind=drk), Dimension(6) :: aux
-  Real(kind=drk), Dimension(3) :: aux2
+  Real(kind=drk), Dimension(3) :: aux2,aux3
   Integer :: mass_in,charge
   Integer :: tag_fact
   
@@ -500,6 +507,10 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
       momentum(:,x,y,z) = 0.
       velocity(:,x,y,z) = 0.
       density(x,y,z) = 0.
+#ifdef heatfluxmovies
+      heatflux(:,x,y,z) = 0.
+      vel2(x,y,z) = 0.
+#endif
     enddo; enddo; enddo
   else
 ! reset boundary layers only
@@ -508,18 +519,30 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
       momentum(:,x,y,0) = 0.; momentum(:,x,y,nz+1) = 0.
       velocity(:,x,y,0) = 0.; velocity(:,x,y,nz+1) = 0.
       density(x,y,0) = 0.; density(x,y,nz+1) = 0.
+#ifdef heatfluxmovies
+      heatflux(:,x,y,0) = 0.; heatflux(:,x,y,nz+1) = 0.
+      vel2(x,y,0) = 0.; vel2(x,y,nz+1) = 0.
+#endif
     enddo; enddo
     do x=0,nx+1; do z=0,nz+1
       pressure(:,x,0,z) = 0.; pressure(:,x,ny+1,z) = 0.
       momentum(:,x,0,z) = 0.; momentum(:,x,ny+1,z) = 0.
       velocity(:,x,0,z) = 0.; velocity(:,x,ny+1,z) = 0.
       density(x,0,z) = 0.; density(x,ny+1,z) = 0.
+#ifdef heatfluxmovies
+      heatflux(:,x,0,z) = 0.; heatflux(:,x,ny+1,z) = 0.
+      vel2(x,0,z) = 0.; vel2(x,ny+1,z) = 0.
+#endif
     enddo; enddo
     do y=0,ny+1; do z=0,nz+1
       pressure(:,0,y,z) = 0.; pressure(:,nx+1,y,z) = 0.
       momentum(:,0,y,z) = 0.; momentum(:,nx+1,y,z) = 0.
       velocity(:,0,y,z) = 0.; velocity(:,nx+1,y,z) = 0.
       density(0,y,z) = 0.; density(nx+1,y,z) = 0.
+#ifdef heatfluxmovies
+      heatflux(:,0,y,z) = 0.; heatflux(:,nx+1,y,z) = 0.
+      vel2(0,y,z) = 0.; vel2(nx+1,y,z) = 0.
+#endif
     enddo; enddo
   endif
 
@@ -570,6 +593,11 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     TOGRIDTEMPLATE(`velocity(:,',aux2(:))
     TOGRIDTEMPLATE(`density(',1.)
 
+#ifdef heatfluxmovies
+    aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+    TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*aux3(:))
+#endif
+
 ! MS: I cannot think of any reason why we would fall into this case
 ! for the current possible BCs.  Periodic obviously will not and
 ! conducting walls do not contribute a pressure in and of themselves.
@@ -592,13 +620,74 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     call bound_rho_j(pressure(i+3,:,:,:))
     call bound_rho_j(momentum(i,:,:,:))
     call bound_rho_j(velocity(i,:,:,:))
+#ifdef heatfluxmovies
+    call bound_rho_j(heatflux(i,:,:,:))
+#endif
   enddo
   call bound_rho_j(density)
 
-! At this point the calculated p is actually total momentum = pressure
-! + convection term.  Subtract out convection term here.
-! MS: Make this a loop to avoid potentially dividing by zero density
+! The previous calculations have actually found the stress tensor
+! (saved in the variable pressure) and Q, the energy flux density.
+! Both include contributions from advective motions and are less
+! useful than the pressure tensor and heat flux vector, which are
+! calculated in the rest frame of the plasma (i.e., the frame with no
+! net advective motions).  Making that transformation in the most
+! straightforward way invovles dividing by the density, hence the need
+! for a check if density = 0.
+
+! It is sometimes useful (particularly for sparse components such as a
+! second ion species) to avoid this subtraction because it produces a
+! great deal of noise.  Hence, if the stress_tensor flag is set when
+! calling this routine the output variables are the stress tensor and
+! energy flux density instead.
+
+! Note that the heatflux calculation must come first in this
+! formulation becuase it depends on whether the "pressure" variable is
+! actually the stress tensor or the pressure tensor.  As written the
+! pressure variable in the calculation of the heatflux is the stress
+! tensor, but, of course, it could be redone.
+
+! Finally, the heatflux calculation is not relativistically correct
+! (the pressure calculation is).  Technically is not really
+! non-relativistically correct since the pressure term includes a
+! gamma factor that is not part of the NR calculation.
+
   if (.not. stress_tensor) then
+
+#ifdef heatfluxmovies
+    vel2 = sum(velocity**2,1)
+    do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
+      if (density(x,y,z) .ne. 0.) then
+        heatflux(1,x,y,z) = heatflux(1,x,y,z) + &
+                            mass*vel2(x,y,z)*velocity(1,x,y,z)/density(x,y,z)**2 - &
+                           (velocity(1,x,y,z)*pressure(1,x,y,z)/2. + &
+                            velocity(1,x,y,z)*pressure(2,x,y,z)/2. + &
+                            velocity(1,x,y,z)*pressure(3,x,y,z)/2. + &
+                            velocity(1,x,y,z)*pressure(1,x,y,z) + &
+                            velocity(2,x,y,z)*pressure(4,x,y,z) + &
+                            velocity(3,x,y,z)*pressure(6,x,y,z) )/density(x,y,z)
+        heatflux(2,x,y,z) = heatflux(2,x,y,z) + &
+                            mass*vel2(x,y,z)*velocity(2,x,y,z)/density(x,y,z)**2 - &
+                           (velocity(2,x,y,z)*pressure(1,x,y,z)/2. + &
+                            velocity(2,x,y,z)*pressure(2,x,y,z)/2. + &
+                            velocity(2,x,y,z)*pressure(3,x,y,z)/2. + &
+                            velocity(1,x,y,z)*pressure(4,x,y,z) + &
+                            velocity(2,x,y,z)*pressure(2,x,y,z) + &
+                            velocity(3,x,y,z)*pressure(5,x,y,z) )/density(x,y,z)
+        heatflux(3,x,y,z) = heatflux(3,x,y,z) + &
+                            mass*vel2(x,y,z)*velocity(3,x,y,z)/density(x,y,z)**2 - &
+                           (velocity(3,x,y,z)*pressure(1,x,y,z)/2. + &
+                            velocity(3,x,y,z)*pressure(2,x,y,z)/2. + &
+                            velocity(3,x,y,z)*pressure(3,x,y,z)/2. + &
+                            velocity(1,x,y,z)*pressure(6,x,y,z) + &
+                            velocity(2,x,y,z)*pressure(5,x,y,z) + &
+                            velocity(3,x,y,z)*pressure(3,x,y,z) )/density(x,y,z)
+      else
+        heatflux(:,x,y,z) = 0.
+      endif
+    enddo; enddo; enddo
+#endif
+
     do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
       if (density(x,y,z) .ne. 0.) then
         pressure(1,x,y,z) = pressure(1,x,y,z) - &
