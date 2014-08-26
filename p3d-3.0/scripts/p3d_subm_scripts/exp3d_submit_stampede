@@ -184,14 +184,24 @@ if ($?SLURM_JOBID == 0 && ! -e $RUNDIR/staging) then
 
 # Link param to the correct parameter file.  That file may either have
 # been downloaded from HPSS (if RECOMPILE = 0 and RESTART_LOCAL=0), or
-# be in $ROOT/runtime, or be in RESTART_LOCALDIR.  The bit with cmp is to
-# deal with a rare eventuality: (a) touch param_run1; (b) touch
+# be in $ROOT/runtime, or be in RESTART_LOCALDIR.  The bit with cmp is
+# to deal with a rare eventuality: (a) touch param_run1; (b) touch
 # param_run2; (c) compile and run run1; (d) try to compile and run
 # run2.  Without the cmp bit the makefile will not recompile at step
-# (d).  
+# (d).  dos2unix is optional here, but converts a param file from DOS-
+# or Mac-style end-of-line characters to Unix-style.  It only should
+# only matter for runs in which param is being seen for the first
+# time.  The k option keeps the timestamp unchanged.  Similarly, the
+# tail command adds a newline to the end of a param file if one is not
+# present; without the newline bad things happen with the
+# pre-processor.
   if ( $RECOMPILE == 0 ) then 
     ln -fs $RUNDIR/param_$RUN param
   else 
+    dos2unix -q -k $ROOT/runtime/param_$RUN
+    if ( `tail -c1 $ROOT/runtime/param_$RUN` != '' ) then
+      echo "" >> $ROOT/runtime/param_$RUN
+    endif
     cmp -s $ROOT/runtime/param_$RUN param 
     if ($status) then 
       ln -fs $ROOT/runtime/param_$RUN param 
