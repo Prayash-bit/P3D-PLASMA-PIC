@@ -167,7 +167,7 @@ if ($?PBS_JOBID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
 # The following trickery comes from the Web and deals with the
 # fact that -e does not work with wildcards.
    ( ls $RUNROOT/$RUN/staging/p3d-???.??? > /dev/null ) >& /dev/null
-   if ( "$status" ) then
+   if ( '$status' != 0 ) then
 #    mailx -s 'Directory already exists.  Run aborted.' $USER <<+
 #+
     echo 'Directory' $RUNROOT/$RUN 'already exists.  Run aborted.'
