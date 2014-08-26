@@ -176,6 +176,10 @@ Program p3d
 ! read start-up file
   call input(filecount,.true.)
 
+! MS: Move timer initialization to here (rather than start of main
+! loop) to get more accurate measurement.
+  call init_timer()
+
   call partsort(rvi,np_i)
   call partsort(rve,np_e)
 
@@ -193,17 +197,12 @@ Program p3d
     e2x(x,y,z)=e1x(x,y,z); e2y(x,y,z)=e1y(x,y,z); e2z(x,y,z)=e1z(x,y,z)
   enddo; enddo; enddo
 
-#ifdef smooth_e_j_rho
-  call smooth_rho(rho,rho)
-#endif
-
 ! initialize rho,j
   call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
   call calc_rho(rvi,np_i,qi2,massi2,.false.)
 #endif
   call calc_rho(rve,np_e,-1,1,.false.)
-
 #ifdef subtract_average_rho
   call subtract_average(rho)
 #endif
@@ -234,7 +233,6 @@ Program p3d
 
 ! NEW: B must be smoothed initially to keep j = curl(B).  If not done
 ! a light wave is launched in the system.
-
 #ifdef smooth_e_j_rho
   if (filecount .eq. 0) then
     call smooth_b(b1x,b1y,b1z,b1x,b1y,b1z)
@@ -253,7 +251,6 @@ Program p3d
   endif
 
 ! main loop
-  call init_timer()
   do n=1,nsteps
     if(mod(n,steps_per_energy_out)==0) call energy()
 
@@ -264,9 +261,9 @@ Program p3d
 #endif
 
     printtag = .false.
+
 #ifndef stat_ions
     call stepx(rvi,np_i,printtag)
-
     if(mod(n,steps_per_partsort)==0) call partsort(rvi,np_i)
 #endif
     call stepx(rve,np_e,printtag)
@@ -298,18 +295,17 @@ Program p3d
 
 #ifndef electrostatic
     call calc_j(rvi,np_i,1,1,.true.)
-#ifdef mult_species
+  #ifdef mult_species
     call calc_j(rvi,np_i,qi2,massi2,.false.)
-#endif
+  #endif
     call calc_j(rve,np_e,-1,1,.false.)
   #ifdef smooth_e_j_rho
-!    call smooth_j(jx,jy,jz,jx,jy,jz)
-     call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &
+    call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &
      	  curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
   #endif
     do i=1,substeps 
      call stepfield()
-   enddo
+    enddo
 #endif
 
     t=t+(dt)
