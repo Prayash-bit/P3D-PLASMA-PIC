@@ -27,7 +27,7 @@
 #BSUB -P UDEL0002
 #BSUB -q small
 #BSUB -W 00:10
-#BSUB -n 256
+#BSUB -n 128
 #BSUB -o myjob.%J.out
 #BSUB -e myjob.%J.err
 
@@ -36,10 +36,10 @@
   set RECOMPILE=1
   set RESTART_LOCAL=0
 
-  set RUN=reconn000_TEST
-  set NSTEPS=100
+  set RUN=gem
+  set NSTEPS=250
   set NRUNS=0
-  set FILENO=000
+  set FILENO=
 
   set RESTART_LOCALDIR = 
   set DMPDIR = 
@@ -126,7 +126,7 @@ endif
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 
 echo "Running on yellowstone."
-set RUNROOT=$SCRATCH
+set RUNROOT=/glade/scratch/$USER/
 set MACH=yellowstone
 set MAKEFILE=makefile-yellowstone
 setenv LD_LIBRARY_PATH /glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib:${LD_LIBRARY_PATH}

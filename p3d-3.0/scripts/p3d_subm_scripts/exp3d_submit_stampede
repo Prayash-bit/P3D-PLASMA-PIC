@@ -12,7 +12,7 @@
 # When called as a batch script, these options are used. 
 #SBATCH -A TG-AST140022
 #SBATCH -p development
-#SBATCH -n 32
+#SBATCH -n 128
 #SBATCH -t 00:20:00
 #SBATCH --mail-type=begin
 #SBATCH --mail-type=end
