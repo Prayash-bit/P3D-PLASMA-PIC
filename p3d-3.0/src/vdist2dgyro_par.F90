@@ -1,0 +1,403 @@
+! Because this code loads all of the magnetic fields to every
+! processor it can cause memory overflows for very large runs.  The
+! scalefactor parameter below controls how much the grid is coarsened.
+
+! Note: This only works for 2D dumpfiles
+
+!******************************************************************************
+!                   3D particle code: 2D ppar/perp; mu
+!                           Andreas Zeiler, 1999
+!                             M. Swisdak, 2014
+!
+!                    LATEST CHANGE: September 16, 2014
+!
+!******************************************************************************
+
+#include "param"
+! These values are hard-coded here (bad coder) and represent the
+! number of bins in velocity and configuration space for the various
+! distribution functions.  At some point this should be moved to the
+! script.
+#define vbin 1000
+
+! Amount by which the B field arrays are coarsened (1 is none).
+#define scalefactor 2
+
+Module channels
+  Implicit  None
+  Integer, Dimension(nchannels) :: unit
+  Real(kind=drk) :: xmin,xmax,ymin,ymax,zmin,zmax
+End Module channels
+
+Module Bfields
+  Implicit None
+  Real(kind=drk), &
+     Dimension(0:(nx*pex)/scalefactor+1,0:(ny*pey)/scalefactor+1,1) :: bx,by,bz
+End Module Bfields
+
+!------------------------------------------------------------------------------
+
+Program vdist2dgyro_par
+  Use pe_env
+  Use channels
+  Use Bfields
+  Implicit None
+  Character*16 :: filename, argbuf
+  Integer :: count,n1,n2,n3,n4,n5,ch,i,j
+  Real(kind=drk), Dimension(-vbin:vbin,0:vbin) :: piparperp,peparperp
+  Real(kind=drk), Dimension(0:vbin) :: piperp,peperp
+  Real(kind=drk) :: t,vmaxe,vmaxi,n_avg
+
+  Integer :: mpi_err,loopcount,ch1,y,z,py,pz
+  Real(kind=drk), Dimension(-vbin:vbin,0:vbin) :: sumpiparperp,sumpeparperp
+  Real(kind=drk) :: tot
+
+  call init_pe_env()
+
+! Because the fields are spread across multiple dump files in 3D, this
+! code only works for 2D data.  Check for that and stop if necessary.
+  if (nz .ne. 1 .or. pez .ne. 1) then
+    write(6,*) '***** vdist2dgyro_par: Does not work for 3D data *****'
+    write(6,*) myproc,nz,pez
+    call MPI_Finalize(mpi_err)
+    stop
+  endif
+
+! read filenumber, vmax and subvolume
+  call our_getarg(1,argbuf)
+  if (argbuf == ' ') then
+    write(6,*) '***** vdist2dgyro_par: missing number of input file *****'
+    stop
+  endif
+  read(argbuf,*) count
+  vmaxi=1.; vmaxe=1.; xmin=0.; xmax=1.; ymin=0.; ymax=1.; zmin=0.; zmax=1.
+! vmaxe has no meaning in hybrid code, read anyway to keep interface compatible
+  call our_getarg(2,argbuf); if (argbuf.ne.' ') read(argbuf,*) vmaxi
+  call our_getarg(3,argbuf); if (argbuf.ne.' ') read(argbuf,*) vmaxe
+  call our_getarg(4,argbuf); if (argbuf.ne.' ') read(argbuf,*) xmin
+  call our_getarg(5,argbuf); if (argbuf.ne.' ') read(argbuf,*) xmax
+  call our_getarg(6,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymin
+  call our_getarg(7,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymax
+  call our_getarg(8,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmin
+  call our_getarg(9,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmax
+
+  if (myproc == 0) then
+    write(filename,"(a,'-xxx.',i3.3)") head, count
+    write(6,*) 'input from ', filename
+    write(6,*) 'diagnosed volume:'
+    write(6,*) '    ',xmin,'<= x/lx <=',xmax
+    write(6,*) '    ',ymin,'<= y/ly <=',ymax
+    write(6,*) '    ',zmin,'<= z/lz <=',zmax
+#ifndef hybrid
+    write(6,*) 'vmax_i/c:',vmaxi
+    write(6,*) 'vmax_e/c:',vmaxe
+    vmaxi=vmaxi*sqrt(c_2); vmaxe=vmaxe*sqrt(c_2)
+#else
+    write(6,*) 'vmax_i:',vmaxi
+    vmaxi=vmaxi*sqrt(c_2)
+#endif
+    write(6,*) '# of bins in v:',vbin
+    write(6,*) '(xmax-xmin)*lx:',(xmax-xmin)*lx
+    write(6,*) '(ymax-ymin)*ly:',(ymax-ymin)*ly
+    write(6,*) '(zmax-zmin)*lz:',(zmax-zmin)*lz
+    write(6,*) ' xmin*lx:',xmin*lx
+    write(6,*) ' ymin*ly:',ymin*ly
+    write(6,*) ' zmin*lz:',zmin*lz
+  endif
+
+  call MPI_Bcast(vmaxi,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+#ifndef hybrid
+  call MPI_Bcast(vmaxe,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+#endif
+  call MPI_Bcast(xmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  call MPI_Bcast(xmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  call MPI_Bcast(ymin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  call MPI_Bcast(ymax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  call MPI_Bcast(zmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  call MPI_Bcast(zmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+
+  sumpiparperp = 0.; sumpeparperp = 0.
+  do loopcount = 1,ceiling(nchannels*1./nprocs)
+    ch = (myproc+1) + (loopcount-1)*nprocs
+    if (ch .gt. nchannels) exit 
+    unit(ch)=30+ch
+    write(filename,"(a,'-',i3.3,'.',i3.3)") head, ch, count
+    open(unit=unit(ch),file=filename,action='read',form='unformatted')
+    read(unit(ch)) t,n_avg,n1,n2,n3,n4,n5
+    if (n1 .ne. nx*pex .or. n2 .ne. ny*pey .or. n3 .ne. nz*pez &
+                     .or. n4 .ne. bufsize .or. n5 .ne. nchannels) then
+      write(6,*) '***** vdist2dgyro_par: input-file incompatible *****'
+      write(6,*) n1,nx,pex,n2,ny,pey,n3,nz,pez,n4,bufsize,n5,nchannels
+      call MPI_Finalize(mpi_err)
+      stop
+    endif
+
+! skip field data.  More complicated than serial code: do loops have
+! been moved from skipfield to here
+    if (loopcount == 1) then
+      if (ch == 1) then
+        call skipfield(1)
+      endif
+      call MPI_Bcast(bx,(nx*pex/scalefactor+2)*(ny*pey/scalefactor+2),mpi_drk,0,&
+      	             MPI_COMM_WORLD,mpi_err)
+      call MPI_Bcast(by,(nx*pex/scalefactor+2)*(ny*pey/scalefactor+2),mpi_drk,0,&
+		     MPI_COMM_WORLD,mpi_err)
+      call MPI_Bcast(bz,(nx*pex/scalefactor+2)*(ny*pey/scalefactor+2),mpi_drk,0,&
+                     MPI_COMM_WORLD,mpi_err)
+   endif
+
+! read and diagnose ions
+    call diagparticles(piparperp,vmaxi,ch)
+    sumpiparperp = sumpiparperp+piparperp
+
+#ifndef hybrid
+! read and diagnose electrons
+    call diagparticles(peparperp,vmaxe,ch)
+    sumpeparperp = sumpeparperp+peparperp
+#endif
+    close(unit(ch))
+  enddo
+
+! Combine data. Note that I get tricky here by reusing variables.
+! Here they become the _result_ of summing over all processors.
+  call MPI_Allreduce(sumpiparperp,piparperp,(2*vbin+1)*(vbin+1),mpi_drk, &
+       MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(sumpeparperp,peparperp,(2*vbin+1)*(vbin+1),mpi_drk, &
+       MPI_SUM,MPI_COMM_WORLD,mpi_err)
+
+! Normalize distribution functions
+  if(myproc == 0) then
+    tot=0.; do i=-vbin,vbin; do j=0,vbin
+     tot=tot+piparperp(i,j)
+    enddo; enddo
+    if (tot .ne. 0) then
+      piparperp(:,:)=piparperp(:,:)/tot
+    endif
+
+    tot=0.; do i=-vbin,vbin; do j=0,vbin
+     tot=tot+peparperp(i,j)
+    enddo; enddo
+    if (tot .ne. 0) then
+      peparperp(:,:)=peparperp(:,:)/tot
+    endif
+
+
+! write distribution
+    write(filename,"('vdiparperp.',i3.3)") count
+    open(unit=20,file=filename,action='write')
+    do j=0,vbin; do i=-vbin,vbin
+      write(20,*) piparperp(i,j)
+    enddo; enddo
+    close(20)
+#ifndef hybrid
+    write(filename,"('vdeparperp.',i3.3)") count
+    open(unit=20,file=filename,action='write')
+    do j=0,vbin; do i=-vbin,vbin
+      write(20,*) peparperp(i,j)
+    enddo; enddo
+    close(20)
+#endif
+
+  endif
+
+  call MPI_Finalize(mpi_err)
+End Program vdist2dgyro_par
+
+!------------------------------------------------------------------------------
+
+Subroutine skipfield(ch)
+  Use channels
+  Use Bfields
+  Implicit None
+  Integer x,y,z,px,py,pz,ch,fields
+  Real(kind=drk), Dimension(1:nx*pex) :: tmp  
+
+#ifndef hybrid
+  do fields=1,3
+    do py=0,pey-1; do y=1,ny
+      read(unit(ch)) tmp
+    enddo; enddo
+  enddo
+#endif
+
+  do py=0,pey-1; do y=1,ny
+    read(unit(ch)) tmp
+    if (mod(py*ny +y,scalefactor) .eq. 1) then 
+      do x = 0,nx*pex-1,scalefactor
+        bx(x/scalefactor+1,(py*ny + y -1)/scalefactor+1,1) = tmp(x+1)
+      enddo
+    endif
+  enddo; enddo
+  bx(0,1:ny*pey/scalefactor,1) = bx(nx*pex/scalefactor,1:ny*pey/scalefactor,1)
+  bx(nx*pex/scalefactor+1,1:ny*pey/scalefactor,1) = bx(1,1:ny*pey/scalefactor,1)
+  bx(:,0,1) = bx(:,ny*pey/scalefactor,1)
+  bx(:,ny*pey/scalefactor+1,1) = bx(:,1,1)
+
+  do py=0,pey-1; do y=1,ny
+    read(unit(ch)) tmp
+    if (mod(py*ny +y,scalefactor) .eq. 1) then 
+      do x = 0,nx*pex-1,scalefactor
+        by(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x+1)
+      enddo
+    endif
+  enddo; enddo
+  by(0,1:ny*pey/scalefactor,1) = by(nx*pex/scalefactor,1:ny*pey/scalefactor,1)
+  by(nx*pex/scalefactor+1,1:ny*pey/scalefactor,1) = by(1,1:ny*pey/scalefactor,1)
+  by(:,0,1) = by(:,ny*pey/scalefactor,1)
+  by(:,ny*pey/scalefactor+1,1) = by(:,1,1)
+
+  do py=0,pey-1; do y=1,ny
+    read(unit(ch)) tmp
+    if (mod(py*ny +y,scalefactor) .eq. 1) then 
+      do x = 0,nx*pex-1,scalefactor
+        bz(x/scalefactor+1,(py*ny + y-1)/scalefactor+1,1) = tmp(x+1)
+      enddo
+    endif
+  enddo; enddo
+  bz(0,1:ny*pey/scalefactor,1) = bz(nx*pex/scalefactor,1:ny*pey/scalefactor,1)
+  bz(nx*pex/scalefactor+1,1:ny*pey/scalefactor,1) = bz(1,1:ny*pey/scalefactor,1)
+  bz(:,0,1) = bz(:,ny*pey/scalefactor,1)
+  bz(:,ny*pey/scalefactor+1,1) = bz(:,1,1)
+
+  return
+End Subroutine skipfield
+
+!------------------------------------------------------------------------------
+
+Subroutine diagparticles(pparperp,vmax,inchannel)
+  Use channels
+  Use Bfields
+  Implicit None
+  Real(kind=drk), Dimension(-vbin:vbin,0:vbin) :: pparperp
+  Type dertyperv
+    Real(kind=prk), Dimension(6,maxparticles) :: inf
+    Integer(kind=8), Dimension(maxparticles) :: tag
+  End type dertyperv
+  Type(dertyperv), Save :: rv
+  Type bufftype
+    Real(kind=prk), Dimension(6,bufsize) :: inf
+    Integer(kind=8), Dimension(bufsize) :: tag
+  End type bufftype
+  Type(bufftype) :: buffer
+ 
+  Real(kind=drk) :: vmax,tot
+  Real(kind=prk) :: gamma,vbyc_sq
+  Integer :: np,pos,n_pes_in,ch,i,j,parbin,perpbin
+
+  Integer :: inchannel,fudge
+
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex)*scalefactor, &
+                               dy=ly/(ny*pey)*scalefactor
+  Integer :: x,y
+  Real(kind=drk) :: xp,yp,xm,ym,bxint,byint,bzint,bmag
+  Real(kind=drk) :: vpartemp,ppartemp,pperptemp
+
+! delete velocity bins
+  do i=-vbin,vbin; do j = 0,vbin
+    pparperp(i,j)=0.
+  enddo; enddo
+
+! read number of original PEs
+  read(unit(inchannel)) n_pes_in
+
+! Need to do something a little fancy to make sure we read the correct
+! amount of data from each dump file.
+  fudge = 0
+  if (inchannel .le. mod(n_pes_in,nchannels)) fudge = 1
+  do j = 0, n_pes_in/nchannels - 1 + fudge
+! read particle buffer of all PEs in given dump file
+    read(unit(inchannel)) np
+    pos=0
+    do while (pos<np)
+      read(unit(inchannel)) buffer%inf
+      read(unit(inchannel)) buffer%tag
+      rv%inf(:,pos+1:pos+bufsize) = buffer%inf(:,:)
+      rv%tag(pos+1:pos+bufsize) = buffer%tag(:)
+      pos=pos+bufsize
+        if (pos+bufsize .gt. maxparticles) then
+          write(6,*) '***** vdist2dgyro_par: particle buffer overflow *****'
+          stop
+        endif
+    enddo
+
+! analyse particle buffer
+    do i=1,np
+      if (rv%inf(1,i) .ge. xmin*lx .and. rv%inf(1,i) .le. xmax*lx .and. &
+          rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
+          rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
+
+! interpolate magnetic field
+        x=int(rv%inf(1,i)/dx + 0.5)
+        y=int(rv%inf(2,i)/dy + 0.5)
+        xm=rv%inf(1,i)/dx + 0.5 - x; xp=1.-xm
+        ym=rv%inf(2,i)/dy + 0.5 - y; yp=1.-ym
+
+! Since this routine only works for 2D, this part is simplified.  Note
+! that it also helps resolve an ambiguity with there being no ghost
+! cells in z.
+        bxint =   bx(x  ,y  ,1)*xp*yp + &
+                  bx(x+1,y  ,1)*xm*yp + &
+                  bx(x  ,y+1,1)*xp*ym + &
+                  bx(x+1,y+1,1)*xm*ym 
+        byint =   by(x  ,y  ,1)*xp*yp + &
+                  by(x+1,y  ,1)*xm*yp + &
+                  by(x  ,y+1,1)*xp*ym + &
+                  by(x+1,y+1,1)*xm*ym 
+        bzint =   bz(x  ,y  ,1)*xp*yp + &
+                  bz(x+1,y  ,1)*xm*yp + &
+                  bz(x  ,y+1,1)*xp*ym + &
+                  bz(x+1,y+1,1)*xm*ym
+
+        bmag = sqrt(bxint**2 + byint**2 + bzint**2)
+        if (bmag .le. 1.e-4) bmag = 1.e-4
+
+        vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
+        #ifdef relativistic
+          if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
+          gamma = 1./sqrt(1.-vbyc_sq)
+        #else
+        #endif
+
+        vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
+		    rv%inf(6,i)*bzint) / bmag
+        ppartemp = gamma*vpartemp
+!        pperptemp = sqrt( gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+!                        rv%inf(6,i)**2) - ppartemp**2)
+        pperptemp = gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+                         rv%inf(6,i)**2) - ppartemp**2
+
+        parbin=int(abs(ppartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),ppartemp)
+        perpbin=int(pperptemp/vmax*vbin+0.5)
+
+        if (abs(parbin) .le. vbin .and. perpbin .le. vbin .and. perpbin .ge. 0) &
+	    pparperp(parbin,perpbin)=pparperp(parbin,perpbin)+1.
+      endif
+    enddo
+  enddo
+
+  return 
+End Subroutine diagparticles
+
+Subroutine our_getarg(num,buf)
+
+  Implicit none
+  Integer num
+  Character*(*) buf
+#ifdef CRAY
+  Integer ilen, ierr
+#endif
+
+  buf = ' '
+
+#ifdef CRAY
+  call pxfgetarg(num,buf,ilen,ierr)
+#endif
+#ifdef AIX
+  call getarg(num,buf)
+#endif
+#ifdef HITACHI
+  call getarg(num+1,buf)
+#endif
+  call getarg(num,buf)
+
+End Subroutine our_getarg

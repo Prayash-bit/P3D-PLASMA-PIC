@@ -234,12 +234,12 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
 !  Real(kind=prk), Dimension(6,bufsize) :: buffer
   Type dertyperv
     Real(kind=prk), Dimension(6,maxparticles) :: inf
-    Integer, Dimension(maxparticles) :: tag
+    Integer(kind=8), Dimension(maxparticles) :: tag
   End type dertyperv
   Type(dertyperv), Save :: rv
   Type bufftype
     Real(kind=prk), Dimension(6,bufsize) :: inf
-    Integer, Dimension(bufsize) :: tag
+    Integer(kind=8), Dimension(bufsize) :: tag
   End type bufftype
   Type(bufftype) :: buffer
  
@@ -248,7 +248,7 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
 
   Real(kind=drk), Dimension(0:vbin) :: energy
   Integer :: bin_en
-  Real(kind=drk) :: kin_en,vbyc_sq,gamma
+  Real(kind=drk) :: kin_en,vbyc_sq,gamma,mass
 
   Integer :: inchannel,fudge
 

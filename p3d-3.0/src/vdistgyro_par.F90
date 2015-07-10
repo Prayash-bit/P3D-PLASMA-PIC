@@ -337,12 +337,12 @@ Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
   Real(kind=drk), Dimension(0:vbin) :: mu
   Type dertyperv
     Real(kind=prk), Dimension(6,maxparticles) :: inf
-    Integer, Dimension(maxparticles) :: tag
+    Integer(kind=8), Dimension(maxparticles) :: tag
   End type dertyperv
   Type(dertyperv), Save :: rv
   Type bufftype
     Real(kind=prk), Dimension(6,bufsize) :: inf
-    Integer, Dimension(bufsize) :: tag
+    Integer(kind=8), Dimension(bufsize) :: tag
   End type bufftype
   Type(bufftype) :: buffer
  
