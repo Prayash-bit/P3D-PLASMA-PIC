@@ -62,6 +62,7 @@
 #define maxruntime 5000
 
 ! multigrid parameters
+!#define no_poisson
 #define nu1 4
 #define nu2 4
 #define nu3 20

@@ -130,6 +130,9 @@ Program p3d
 #else
   we never should get here
 #endif
+#ifdef no_poisson
+     write(6,*) '  No multigrid'
+#else
      write(6,*) '  multigrid parameters:'
      write(6,*) '       nu1 = ',nu1
      write(6,*) '       nu2 = ',nu2
@@ -159,6 +162,7 @@ Program p3d
      write(6,*) '       W-CYCLE'
 #endif
      write(6,*) '       skip_poisson =', skip_poisson
+#endif
      write(6,*) '  default precision       = ',drk
      write(6,*) '  precision for particles = ',prk
 #ifdef mult_species
@@ -223,6 +227,7 @@ Program p3d
 #endif
 #endif
 
+#ifndef no_poisson
 ! fix divergence of b and e
 ! MS: Changed .true. to .false.  The idea is that if div(B) is not
 ! zero at t=0, this hack will not help.  Keeping it true also means
@@ -230,6 +235,7 @@ Program p3d
 ! otherwise identical runs, one with a restart and one without, will
 ! diverge.
   call divergence(e1x,e1y,e1z,b1x,b1y,b1z,.false.)
+#endif
 
 ! NEW: B must be smoothed initially to keep j = curl(B).  If not done
 ! a light wave is launched in the system.
@@ -269,6 +275,7 @@ Program p3d
     call stepx(rve,np_e,printtag)
     if(mod(n,steps_per_partsort)==0) call partsort(rve,np_e)
 
+#ifndef no_poisson
     if (mod(n,skip_poisson)==0) then
       call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
@@ -283,6 +290,7 @@ Program p3d
 #endif
      call divergence(e1x,e1y,e1z,b1x,b1y,b1z,.false.)
     endif
+#endif
 
     if (mod(n,steps_per_tagout)== 0) printtag = .true.
 
