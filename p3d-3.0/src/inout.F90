@@ -6,6 +6,34 @@
 !
 !******************************************************************************
 
+! Rewritten version to deal with out-of-memory problems encountered on
+! hopper.  The original I/O scheme can be pictured as followed
+! (numbers correspond to processors, each column to a channel of I/O):
+
+!      0  1  2  3  4  5  6
+!      7  8  9 10 11 12
+
+! The processors in the top row take care of I/O and the processors
+! below all feed upwards to write or read data.  This can be an issure
+! because the small-number processors may all be concentrated on one
+! node and trigger an OOM error.  The rewritten version can be
+! pictured as:
+
+!      0  2  4  6  8 10 12
+!      1  3  5  7  9 11
+
+! Now the I/O processors (again in the top row) are spread out amongst
+! all of those available.  Everything is again fed upwards, but now
+! calculating which processors are in the top row can be significantly
+! more complicated. We need to account for the cases with NP (number
+! of processors) and NC (number of channels) satisfying NP<NC, NP=NC,
+! and NP>NC where NP and and NC are not necessarily multiples of each
+! other.
+
+! The old version of I/O can be used be inserting the pre-processor
+! option "#define USE_IO_V1" in the param file.
+
+
 #include "param"
 
 #ifndef hybrid
@@ -43,7 +71,13 @@ Subroutine output(count,verbose)
   endif
 ! assign output channels to PEs and open files
   do ch=1,nchannels
+
+#ifdef USE_IO_V1
     pe(ch)=mod(ch-1,n_pes)
+#else
+    pe(ch)= (ch-1)*(n_pes/nchannels) + min(mod((ch-1),n_pes),mod(n_pes,nchannels))
+#endif
+
     unit(ch)=30+ch
     if (myproc == pe(ch)) then
       write(filename,"(a,'-',i3.3,'.',i3.3)") head, ch, count
@@ -193,16 +227,28 @@ Subroutine writeparticles(rv,np)
     if (myproc == pe(ch)) write(unit(ch)) n_pes
   enddo
 
+#ifdef USE_IO_V1
 ! We use the fact that:  pe(ch)=mod(ch-1,n_pes)
-
   if(myproc < nchannels) then
-
     ! We have to write, first our own stuff, then the stuff
     ! from PEs myproc+nchannels, myproc+2*nchannels ...
-
     ch = myproc+1
+#else
+  if (any(pe .eq. myproc)) then
+    do i = nchannels,1,-1
+      if (myproc == pe(i)) ch = i
+    enddo
+#endif
 
+#ifdef USE_IO_V1
     do ppe=myproc,n_pes-1,nchannels
+#else
+! Step over only the processors in the column below (see explanatory
+! note at top).  Extra n_pes element is to take care of case where
+! last processor occupies a column of size one.
+    do ppe=myproc,myproc + minval( (/pe,n_pes/)-myproc, &
+       			         mask=( (/pe,n_pes/)-myproc .gt. 0))- 1
+#endif
       if(ppe /= myproc) then
         call MPI_Recv(npp,1,MPI_INTEGER,ppe,456,MPI_COMM_WORLD,mpi_status,mpi_err)
       else
@@ -227,21 +273,35 @@ Subroutine writeparticles(rv,np)
     enddo
 
   else
-
     ! We have to send our stuff to PE mod(myproc,nchannels)
-
     ! Use MPI_Ssend here to avoid congestion on the receiving side
 
+#ifdef USE_IO_V1
     call MPI_Ssend(np,1,MPI_INTEGER,mod(myproc,nchannels),456,MPI_COMM_WORLD,mpi_err)
+#else
+    call MPI_Ssend(np,1,MPI_INTEGER,&
+    	 myproc-minval(myproc-pe,mask=(myproc-pe) .gt. 0),456,MPI_COMM_WORLD,mpi_err)
+#endif
+
     pos=0
     do while (pos<np)
+
+#ifdef USE_IO_V1
       call MPI_Ssend(rv%inf(1,pos+1),6*bufsize,mpi_prk,mod(myproc,nchannels), &
                      456,MPI_COMM_WORLD,mpi_err)
       call MPI_Ssend(rv%tag(pos+1), bufsize, mpi_integer8, mod(myproc,nchannels), &
                      457, MPI_COMM_WORLD, mpi_err)
+#else
+      call MPI_Ssend(rv%inf(1,pos+1),6*bufsize,mpi_prk,&
+	   myproc-minval(myproc-pe,mask=(myproc-pe) .gt. 0),&
+	   456,MPI_COMM_WORLD,mpi_err)
+      call MPI_Ssend(rv%tag(pos+1), bufsize, mpi_integer8,&
+      	   myproc-minval(myproc-pe,mask=(myproc-pe) .gt. 0),&
+	   457,MPI_COMM_WORLD,mpi_err)
+#endif
+
       pos=pos+bufsize
     enddo
-
   endif
 
   return 
@@ -275,7 +335,13 @@ Subroutine input(count,verbose)
 
 ! assign input channels to PEs and open files
   do ch=1,nchannels
+
+#ifdef USE_IO_V1
     pe(ch)=mod(ch-1,n_pes)
+#else
+    pe(ch)= (ch-1)*(n_pes/nchannels) + min(mod((ch-1),n_pes),mod(n_pes,nchannels))
+#endif
+
     unit(ch)=30+ch
     if (myproc == pe(ch)) then
       write(filename,"(a,'-',i3.3,'.',i3.3)") head, ch, count
@@ -427,7 +493,7 @@ Subroutine readparticles(rv,np)
   Type(derivedtype) :: buffer
 
   Integer :: npp, n_pes_in
-  Integer :: np,ppe,pos,ch
+  Integer :: np,ppe,pos,ch,i
   Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
   Integer :: mpi_err, dest_pe, num
 
@@ -442,7 +508,14 @@ Subroutine readparticles(rv,np)
   call MPI_Bcast(n_pes_in,1,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_err)
   do ppe=0,n_pes_in-1
 
+#ifdef USE_IO_V1
     ch=mod(ppe,nchannels)+1
+#else
+    do i = 1,nchannels
+      if (i .ne. 1 .and. pe(i) .eq. 0) exit
+      if (ppe .ge. pe(i)) ch = i
+    enddo
+#endif
 
     if (n_pes <= nchannels) then
       dest_pe = pe(ch)
@@ -468,6 +541,7 @@ Subroutine readparticles(rv,np)
         endif
       endif
       pos=0
+
       do while (pos<npp)
         read(unit(ch)) buffer%inf
         read(unit(ch)) buffer%tag
@@ -482,6 +556,7 @@ Subroutine readparticles(rv,np)
         pos=pos+bufsize
       enddo
       if(myproc == dest_pe) np=np+npp
+
     elseif(myproc == dest_pe) then
       call MPI_Recv(npp,1,MPI_INTEGER,pe(ch),1234,MPI_COMM_WORLD,mpi_status,mpi_err)
       if(np+npp .gt. maxparticles) then
