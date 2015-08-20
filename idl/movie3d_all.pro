@@ -49,30 +49,34 @@ ENDELSE
 ; Read the input file.
 IF (double_byte eq 0) THEN BEGIN
     fread = bytarr(nx,ny,nz)
-    pos = 0+nskip0*1ll*nx*ny*nz
+    pos0 = 0+nskip0*1ll*nx*ny*nz
 ENDIF ELSE BEGIN
     fread = intarr(nx,ny,nz)
-    pos = 0+nskip0*1ll*nx*ny*nz*2
+    pos0 = 0+nskip0*1ll*nx*ny*nz*2
 ENDELSE
 
-close,1
-openr,1,file
+FOR filecount = 0,n_elements(filearr)-1 DO BEGIN
+  file = filearr[filecount]
+  close,1
+  openr,1,file
+  pos = pos0
 ; Read the wanted frames but skip intermediate unwanted ones.
-FOR k=0,nplots-1 DO BEGIN
-  point_lun,1,pos
-  readu,1,fread
-  f(*,*,*,k) = fread(nx1:nx2,ny1:ny2,nz1:nz2)
-  IF (double_byte eq 0) THEN BEGIN
-      pos = pos+nx*1ll*ny*nz*(nskip+1)
-  ENDIF ELSE BEGIN
-      pos = pos+nx*1ll*ny*(nskip+1)*nz*2
-  ENDELSE
-ENDFOR
-close,1
+  FOR k=0,nplots-1 DO BEGIN
+    point_lun,1,pos
+    readu,1,fread
+    f(*,*,*,k) = fread(nx1:nx2,ny1:ny2,nz1:nz2)
+    IF (double_byte eq 0) THEN BEGIN
+        pos = pos+nx*1ll*ny*nz*(nskip+1)
+    ENDIF ELSE BEGIN
+        pos = pos+nx*1ll*ny*(nskip+1)*nz*2
+    ENDELSE
+  ENDFOR
+  close,1
 
 ; Standard code for reading log files and normalizing movies.  Now all
 ; in one place for ease of updating. Should work for 2D and 3D.
 @~/idlcodes/movienormalizescript
+ENDFOR
 
 ; No display window or movie options here.  Use movie3d.pro for those.
 

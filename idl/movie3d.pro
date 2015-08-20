@@ -48,89 +48,93 @@ ENDIF ELSE BEGIN
    size = nx*1ll*ny*nz*2
 ENDELSE
 
-openr,1,file
-CASE planetype OF
-  1: BEGIN
-    IF (double_byte eq 0) THEN BEGIN
-      fread = bytarr(nx,ny)
-      pos = nskip0*1ll*size + cutpoint*1ll*nx*ny
-    ENDIF ELSE BEGIN
-      fread = intarr(nx,ny)
-      pos = nskip0*1ll*size + cutpoint*1ll*nx*ny*2
-    ENDELSE
-    FOR k = 0,nplots-1 DO BEGIN
-      point_lun,1,pos
-      readu,1,fread
-      f(*,*,k) = fread(nx1:nx2,ny1:ny2)      
-      pos = pos+size*(nskip+1)
-    ENDFOR
-  END
-  2: BEGIN
-    IF (double_byte eq 0) THEN BEGIN
-      fread = 0B
-      pos0 = nskip0*1ll*size+nx*1ll*ny*nz1+cutpoint
-    ENDIF ELSE BEGIN
-      fread = 0
-      pos0 = nskip0*1ll*size+nx*1ll*ny*nz1*2+cutpoint*2
-    ENDELSE
-    pos = pos0
-    FOR k = 0,nplots-1 DO BEGIN
-      FOR j = 0,nz2-nz1 DO BEGIN
-        IF (double_byte eq 0) THEN BEGIN
-          pos = pos+nx*1l*ny1
-        ENDIF ELSE BEGIN
-          pos = pos+nx*1l*ny1*2
-        ENDELSE
-        FOR i = 0,ny2-ny1 DO BEGIN
-          point_lun,1,pos
-          readu,1,fread
-	  f(i,j,k) = fread
-          IF (double_byte eq 0) THEN BEGIN
-            pos = pos+nx*1l
-          ENDIF ELSE BEGIN
-            pos = pos+nx*1l*2
-          ENDELSE
-        ENDFOR
-        IF (double_byte eq 0) THEN BEGIN
-          pos = pos+nx*1l*(ny-1-ny2)
-        ENDIF ELSE BEGIN
-          pos = pos+nx*1l*(ny-1-ny2)*2
-        ENDELSE
-      ENDFOR
-      pos0 = pos0+size*1l*(nskip+1)
-      pos = pos0
-    ENDFOR
-  END  
-  3: BEGIN
-    IF (double_byte eq 0) THEN BEGIN
-      fread = bytarr(nx)
-      pos0 = nskip0*1ll*size+nx*1ll*ny*nz1+cutpoint*1ll*nx
-    ENDIF ELSE BEGIN
-      fread = intarr(nx)
-      pos0 = nskip0*1ll*size+nx*1ll*ny*nz1*2+cutpoint*1ll*nx*2
-    ENDELSE
-    pos = pos0
-    FOR k = 0,nplots-1 DO BEGIN
-      FOR j = 0,nz2-nz1 DO BEGIN
+FOR filecount = 0,n_elements(filearr)-1 DO BEGIN
+  file = filearr[filecount]
+  openr,1,file
+  pos = 0
+  CASE planetype OF
+    1: BEGIN
+      IF (double_byte eq 0) THEN BEGIN
+        fread = bytarr(nx,ny)
+        pos = nskip0*1ll*size + cutpoint*1ll*nx*ny
+      ENDIF ELSE BEGIN
+        fread = intarr(nx,ny)
+        pos = nskip0*1ll*size + cutpoint*1ll*nx*ny*2
+      ENDELSE
+      FOR k = 0,nplots-1 DO BEGIN
         point_lun,1,pos
         readu,1,fread
-        f(*,j,k) = fread(nx1:nx2)
-        IF (double_byte eq 0) THEN BEGIN
-          pos = pos+nx*1ll*ny
-        ENDIF ELSE BEGIN
-          pos = pos+nx*1ll*ny*2
-        ENDELSE
+        f(*,*,k) = fread(nx1:nx2,ny1:ny2)      
+        pos = pos+size*(nskip+1)
       ENDFOR
-      pos0 = pos0+size*1ll*(nskip+1)
-      pos=pos0
-    ENDFOR  
-  END
-ENDCASE
-close,1
+    END
+    2: BEGIN
+      IF (double_byte eq 0) THEN BEGIN
+        fread = 0B
+        pos0 = nskip0*1ll*size+nx*1ll*ny*nz1+cutpoint
+      ENDIF ELSE BEGIN
+        fread = 0
+        pos0 = nskip0*1ll*size+nx*1ll*ny*nz1*2+cutpoint*2
+      ENDELSE
+      pos = pos0
+      FOR k = 0,nplots-1 DO BEGIN
+        FOR j = 0,nz2-nz1 DO BEGIN
+          IF (double_byte eq 0) THEN BEGIN
+            pos = pos+nx*1l*ny1
+          ENDIF ELSE BEGIN
+            pos = pos+nx*1l*ny1*2
+          ENDELSE
+          FOR i = 0,ny2-ny1 DO BEGIN
+            point_lun,1,pos
+            readu,1,fread
+	    f(i,j,k) = fread
+            IF (double_byte eq 0) THEN BEGIN
+              pos = pos+nx*1l
+            ENDIF ELSE BEGIN
+              pos = pos+nx*1l*2
+            ENDELSE
+          ENDFOR
+          IF (double_byte eq 0) THEN BEGIN
+            pos = pos+nx*1l*(ny-1-ny2)
+          ENDIF ELSE BEGIN
+            pos = pos+nx*1l*(ny-1-ny2)*2
+          ENDELSE
+        ENDFOR
+        pos0 = pos0+size*1l*(nskip+1)
+        pos = pos0
+      ENDFOR
+    END  
+    3: BEGIN
+      IF (double_byte eq 0) THEN BEGIN
+        fread = bytarr(nx)
+        pos0 = nskip0*1ll*size+nx*1ll*ny*nz1+cutpoint*1ll*nx
+      ENDIF ELSE BEGIN
+        fread = intarr(nx)
+        pos0 = nskip0*1ll*size+nx*1ll*ny*nz1*2+cutpoint*1ll*nx*2
+      ENDELSE
+      pos = pos0
+      FOR k = 0,nplots-1 DO BEGIN
+        FOR j = 0,nz2-nz1 DO BEGIN
+          point_lun,1,pos
+          readu,1,fread
+          f(*,j,k) = fread(nx1:nx2)
+          IF (double_byte eq 0) THEN BEGIN
+            pos = pos+nx*1ll*ny
+          ENDIF ELSE BEGIN
+            pos = pos+nx*1ll*ny*2
+          ENDELSE
+        ENDFOR
+        pos0 = pos0+size*1ll*(nskip+1)
+        pos=pos0
+      ENDFOR  
+    END
+  ENDCASE
+  close,1
 
 ; Standard code for reading log files and normalizing movies.  Now all
 ; in one place for ease of updating. Should work for 2D and 3D.
 @~/idlcodes/movienormalizescript
+ENDFOR
 
 ; Set up the display window.
 @~/idlcodes/moviewindowscript
