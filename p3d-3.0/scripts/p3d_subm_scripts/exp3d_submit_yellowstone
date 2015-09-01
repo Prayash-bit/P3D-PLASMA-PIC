@@ -17,7 +17,7 @@
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
 ## For YELLOWSTONE
-# -q: The queue.  Normal options are debug, regular, premium, and economy
+# -q: The queue.  Normal options are small, regular, premium, economy, and standby
 # -W walltime: maximum wallclock time in form [HH:]MM
 # -B: mail when job begins
 # -n: number of processors
