@@ -1,9 +1,11 @@
-print,'******************************************'
-renormquery=''
-print,'Do you wish to normalize the data (y/n)?'
-print,'Note: Grey-scale movies do not need to be normalized.'
-read,renormquery
-varname = 'tempvarname'
+IF filecount eq 0 THEN BEGIN
+  print,'******************************************'
+  renormquery=''
+  print,'Do you wish to normalize the data (y/n)?'
+  print,'Note: Grey-scale movies do not need to be normalized.'
+  read,renormquery
+  varname = 'tempvarname'
+ENDIF
 
 IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
   normpos = strpos(file,'.',7)
@@ -381,15 +383,29 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
     close,1
   ENDIF
 
-  print,'******************************************'
-  print,'Renormalized data in variable f.'
-  print,'Either work with data now or type .c to see movies.'
-  print,'If you continue, the program will rebin the data.'
+  IF (varname eq 'ne') THEN varname = 'dene'
+  IF (varname eq 'ni') THEN varname = 'deni'  
+  IF (varname eq 'ni2') THEN varname = 'deni2'
+  (scope_varfetch(varname, level=-1, /enter)) = f
 
+  IF (filecount eq n_elements(filearr)-1) THEN BEGIN
+    print,'******************************************'
+    print,'Renormalized data loaded into variables (bx, dene, etc.).'
+    print,'Either work with data now or type .c to see a movie.'
+    print
+    print,'If continuing, first save the movie variable as f, e.g., "f=bx".'
+    print,'(The data will be rebinned).'
+    print
 ; I have no idea why this is necessary, but on version 6.4 or later a
 ; simple "stop" statement does not always work.  Instead it will work
 ; the first time, but if the program is restarted from the command
 ; prompt the stop statement will be skipped the second time around.
 ; See the program odd_stop.pro for a short example.
-  result = execute('stop')
+;    result = execute('stop')
+; MS: The above may have been fixed by 8.2.2.  Reverting to old
+;  behavior for now.
+    stop
+  ENDIF
 ENDIF
+
+

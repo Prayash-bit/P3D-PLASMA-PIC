@@ -1,25 +1,34 @@
+;pro moviesetupscript_part2,ntimes,nskip0,nskipend,nskip,nplots
+
 file = '' 
 counter = 0
 WHILE (1) DO BEGIN 
-   print,'Enter variable and run for movie file, e.g., bx.000 or ey.002.'
-   read,file
-   file = 'movie.'+file
-   filetest = file_test(file)
-   IF (filetest ne 1) THEN BEGIN
-      IF (counter ge 2) THEN BEGIN
-         print,'You are the weakest link.  Good-bye.'
-         stop  
-      ENDIF
-      print,file,' not found.  ',$
-            'Please adjust your tachyonic phase inverter and try again.'
-   ENDIF ELSE BREAK  
-   counter = counter + 1
+  print,'Enter comma-separated list of variables and runs for movie'
+  print,'E.g., "bx.002,ey.002".'
+  read,file
+
+  filearr = strsplit(file,',',/extract) 
+  filearr = strcompress(filearr,/remove_all)
+  filearr = 'movie.'+filearr
+
+  filetest = file_test(filearr)
+  IF (min(filetest) eq 0) THEN BEGIN
+    print,filearr(where(filetest eq 0))+' not found.  ',$
+           'Please adjust your tachyonic phase inverter and try again.'
+    print
+    counter++
+    IF (counter gt 2) THEN BEGIN
+      print,'You are the weakest link.  Good-bye.'
+      stop    
+    ENDIF
+  ENDIF ELSE BREAK
 ENDWHILE
-  
+
+
 ; If the file is large, counting the frames can be lengthy.  Just use
 ; the fact that it is byte data to calculate how many frames there are.
 close,1
-openr,1,file
+openr,1,filearr[0]
 filedata = fstat(1)
 IF (four_byte ne 0) THEN BEGIN
     ntimes = filedata.size/(long(nx)*long(ny)*long(nz))/4
@@ -31,9 +40,9 @@ ENDELSE
 close,1
 
 IF (ntimes eq 1) THEN BEGIN
-  print, 'There is 1 time-slice in ',file
+  print, 'There is 1 time-slice in ',filearr[0]
 ENDIF ELSE BEGIN
-  print,'There are ',strcompress(ntimes,/remove_all),' time-slices in ',file
+  print,'There are ',strcompress(ntimes,/remove_all),' time-slices in ',filearr[0]
 ENDELSE
 
 print,'******************************************'
@@ -55,3 +64,4 @@ print,'******************************************'
 nplots=fix((ntimes-nskip0-nskipend-1)/(nskip+1))+1
 print, 'Total number of plots to be loaded is:',nplots
 
+;end

@@ -136,11 +136,15 @@ evperpx = evperpdist & epperpx = epperpdist
 vector = reform(evperpdist[0,*])
 evperpx[0,*] = vector & epperpx[0,*] = vector
 eps = 1
+
+; MS: BUG FOUND HERE.  I THINK VECTOR[EPS] SHOULD BE WITHIN THE SQUARE
+; ROOT SIGN.
+
 for i = 0,nbins-1-eps do begin
   evperpx[1,i] = total(evperpdist[1,(i+eps):-1]/sqrt(evperpdist[0,(i+eps):-1]^2 - $
-          vector[i]^2)) + evperpdist[1,i]*vector[eps]*sqrt(2./vector[i])
+          vector[i]^2)) + evperpdist[1,i]*sqrt(vector[eps]*2./vector[i])
   epperpx[1,i] = total(epperpdist[1,(i+eps):-1]/sqrt(epperpdist[0,(i+eps):-1]^2 - $
-          vector[i]^2)) + epperpdist[1,i]*vector[eps]*sqrt(2./vector[i])
+          vector[i]^2)) + epperpdist[1,i]*sqrt(vector[eps]*2./vector[i])
 endfor
 evperpx[1,0] = evperpx[1,1]
 epperpx[1,0] = epperpx[1,1]
