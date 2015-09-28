@@ -300,7 +300,7 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 ; marker variable to see if the quantities are defined for these log
 ; files.  Eventually this should be fixed.
       'ni2': BEGIN
-              IF (heatfluxmovies eq 0) THEN num = 30 ELSE num = 36
+            IF (heatfluxmovies eq 0) THEN num = 30 ELSE num = 36
 	      print
 	      print
 	      print
@@ -314,12 +314,78 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
       'jix2': IF (heatfluxmovies eq 0) THEN num = 31 ELSE num = 37
       'jiy2': IF (heatfluxmovies eq 0) THEN num = 32 ELSE num = 38
       'jiz2': IF (heatfluxmovies eq 0) THEN num = 33 ELSE num = 39
-      'pixx2': IF (heatfluxmovies eq 0) THEN num = 34 ELSE num = 40
-      'piyy2': IF (heatfluxmovies eq 0) THEN num = 35 ELSE num = 41
-      'pizz2': IF (heatfluxmovies eq 0) THEN num = 36 ELSE num = 42
-      'pixy2': IF (heatfluxmovies eq 0) THEN num = 37 ELSE num = 43
-      'piyz2': IF (heatfluxmovies eq 0) THEN num = 38 ELSE num = 44
-      'pixz2': IF (heatfluxmovies eq 0) THEN num = 39 ELSE num = 45
+      'pixx2': BEGIN
+      	    IF (heatfluxmovies eq 0) THEN num = 34 ELSE num = 40
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this might be the stress tensor.   **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
+      'piyy2': BEGIN
+      	    IF (heatfluxmovies eq 0) THEN num = 35 ELSE num = 41
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this might be the stress tensor.   **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
+      'pizz2': BEGIN
+      	    IF (heatfluxmovies eq 0) THEN num = 36 ELSE num = 42
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this might be the stress tensor.   **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
+      'pixy2': BEGIN
+      	    IF (heatfluxmovies eq 0) THEN num = 37 ELSE num = 43
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this might be the stress tensor.   **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
+      'piyz2': BEGIN
+      	    IF (heatfluxmovies eq 0) THEN num = 38 ELSE num = 44
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this might be the stress tensor.   **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
+      'pixz2': BEGIN
+      	    IF (heatfluxmovies eq 0) THEN num = 39 ELSE num = 45
+	      print
+	      print
+	      print
+	      print,'***************************************************************'
+              print,'** Warning: Despite name, this might be the stress tensor.   **'
+	      print,'***************************************************************'
+	      print
+	      print
+	      print
+            END
       'qix2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
       	      num = 46 ELSE num=-1
       'qiy2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
