@@ -10,18 +10,14 @@
 # exp3d_submit_nersc".
 
 # When called as a batch script, these options are used. 
-# -q: The queue.  Normal options are debug, regular, premium, and low
-# -l walltime: maximum wallclock time in form HH:MM:SS
-# -S: The shell. Overrides the user's.
-# -m: mail when job (a)borts, (b)egins, and (e)nds
-# -j: merge std(e)rr and std(o)ut into stderr file
+# -p: The queue.  Normal options are debug, regular, premium, and low
+# -t: maximum wallclock time in form HH:MM:SS
+# -mail-type: mail at various points in job
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
-#PBS -q debug
-#PBS -l walltime=00:15:00
-#PBS -S /bin/csh
-#PBS -m abe
-#PBS -j eo
+#SBATCH -p debug
+#SBATCH -t 00:20:00
+#SBATCH --mail-type=begin,end,fail
 
 # Options
   set INIT=1
@@ -151,7 +147,7 @@ switch (`echo $NERSC_HOST`)
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
-    exit
+    exit 1
     breaksw
 endsw
 
@@ -162,7 +158,7 @@ endsw
 # is already going with this name and quit after mailing an error.  If
 # the first run has moved things to staging/ but not yet finished
 # saving to archive this check will fail and start another run 
-if ($?PBS_JOBID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
+if ($?SLURM_JOB_ID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
 
 # The following trickery comes from the Web and deals with the
 # fact that -e does not work with wildcards.
@@ -171,7 +167,7 @@ if ($?PBS_JOBID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
 #    mailx -s 'Directory already exists.  Run aborted.' $USER <<+
 #+
     echo 'Directory' $RUNROOT/$RUN 'already exists.  Run aborted.'
-    exit
+    exit 1
   endif
 endif
 
@@ -184,7 +180,7 @@ endif
 
 # If we're not doing a batch job and a staging directory 
 # has not yet been created.
-if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
+if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
 
 # Make directory named for the param file.
 # Reminder: $0 is shorthand for the current script.
@@ -306,7 +302,7 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
       cp -f ../initharrisall.F90 $RUNDIR/
     else
       echo 'Initialization file not correctly treated by makefile'        
-      exit
+      exit 1
     endif
     mv -f $INITNAME $RUNDIR/$INITNAME
   endif
@@ -328,16 +324,16 @@ if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
 
   cd $RUNDIR
   set NPES=`echo 'pex*pey*pez' | cat param_$RUN - | cpp | tail -1 | bc`
-  qsub -l mppwidth=$NPES $0
+  sbatch -n $NPES $0
 
-endif	# PBS_JOBID=0
+endif	# SLURM_JOB_ID=0
 
 ##### END PART 1 #####
 ##### BEGIN PART 2 #####
 
 # Now for the batch job portion.  Will only run if called as a batch
 # job and the previous run (if any) didn't crash.
-if ($?PBS_JOBID) then
+if ($?SLURM_JOB_ID) then
 
   cd $RUNDIR
 
@@ -372,7 +368,7 @@ if ($?PBS_JOBID) then
   if ($INIT == 1) then
 # Initialize
     echo "Run $INITNAME on $NPES PEs, stdout redirected to init.stdout."
-    aprun -n $NPES ./$INITNAME > init.stdout
+    srun -n $NPES ./$INITNAME > init.stdout
 # Move these here rather than later since they may not exist in other
 # branches of the script.
     mv $INITNAME staging/
@@ -392,7 +388,7 @@ if ($?PBS_JOBID) then
 # run p3d
     set STDOUT="p3d.stdout.$FILENO"
     echo "Run $CODENAME on $NPES PEs, start-file $FILENO, stdout to $STDOUT."
-    aprun -n $NPES ./$CODENAME $FILENO $NSTEPS >& $STDOUT
+    srun -n $NPES ./$CODENAME $FILENO $NSTEPS >& $STDOUT
 
 # The original version created only one movie file per variable.
 # Later additions made one per z-processor-level (pez) per variable.
@@ -452,7 +448,7 @@ if ($?PBS_JOBID) then
   cp $0 staging/.
 
   echo "Exiting batchjob."
-  exit 1
+  exit
 endif
 
 
@@ -461,7 +457,7 @@ endif
 
 # If we're not doing a batch job and the run has completed or crashed,
 # run this part to save data to HPSS.
-if ($?PBS_JOBID == 0) then
+if ($?SLURM_JOB_ID == 0) then
 
 # Stolen from the Web.  As above, is necessary since -e does not 
 # deal with wildcards well.
@@ -512,7 +508,7 @@ if ($?PBS_JOBID == 0) then
 endif 
 ##### END PART 3 #####
 
-exit 1
+exit
 
 
 
