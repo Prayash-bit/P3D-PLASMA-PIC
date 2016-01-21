@@ -99,7 +99,7 @@ Subroutine stepx(rv,np,printtag)
 #endif
 
 ! Record the positions of interesting particles.
-    if (printtag == .true.) then
+    if (printtag) then
       do j=1, size(poi)
         if (rv%tag(i) == poi(j)) then
           part_data(1:6,j)=rv%inf(1:6,i)

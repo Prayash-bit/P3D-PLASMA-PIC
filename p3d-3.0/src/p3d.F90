@@ -320,7 +320,7 @@ Program p3d
 
 ! Print out information (found in subroutine stepx) about particles of
 ! interest).
-    if (printtag == .true. .and. poi(1) .ne. 0) then
+    if (printtag .eqv. .true. .and. poi(1) .ne. 0) then
       call mpi_allreduce(part_data,p_data,size(part_data),mpi_real,mpi_sum, &
                           mpi_comm_world,mpi_err)
       call print_particles()
