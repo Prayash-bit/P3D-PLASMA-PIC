@@ -607,7 +607,7 @@ Subroutine print_particles
         write(filename, '(I19.19,A3,A5)') poi(j),prei,suf
       endif
         open(unit=777,file=filename,action='write',form='formatted', &
-	     access='append')
+	     position='append')
         write(777, "(6E14.6)") p_data(1:6,j)
         call flush(777)
         close(777)
