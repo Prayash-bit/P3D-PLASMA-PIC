@@ -24,8 +24,8 @@
   set RECOMPILE=1
   set RESTART_LOCAL=0
 
-  set RUN=gem
-  set NSTEPS=250
+  set RUN=1024speed
+  set NSTEPS=1000
   set NRUNS=0
   set FILENO=
 
@@ -115,28 +115,6 @@ set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 
 # Change a few machine-dependent things.
 switch (`echo $NERSC_HOST`)
-  case franklin:
-    echo "Running on franklin."
-    set RUNROOT=$SCRATCH
-    set MACH=franklin
-# for cpp
-    setenv PATH "$PATH":/lib
-    set MAKEFILE=makefile-franklin
-    
-# Set for franklin at the recommendation of consult staff
-    setenv MPICH_UNEX_BUFFER_SIZE 240000000
-    setenv MPICH_MAX_SHORT_MSG_SIZE 64000
-    breaksw
-
-  case hopper:
-    echo "Running on hopper."
-    set RUNROOT=$SCRATCH2
-    set MACH=hopper
-# for cpp
-    setenv PATH "$PATH":/lib
-    set MAKEFILE=makefile-hopper
-    breaksw
-
   case edison:
     echo "Running on edison."
     set RUNROOT=$SCRATCH
@@ -144,6 +122,15 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-edison
+    breaksw
+
+  case cori:
+    echo "Running on cori."
+    set RUNROOT=$SCRATCH
+    set MACH=cori
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-cori
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
