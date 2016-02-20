@@ -15,6 +15,7 @@
 # -mail-type: mail at various points in job
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
+#SBATCH --hint=nomultithread
 #SBATCH -p debug
 #SBATCH -t 00:20:00
 #SBATCH --mail-type=begin,end,fail
@@ -24,8 +25,8 @@
   set RECOMPILE=1
   set RESTART_LOCAL=0
 
-  set RUN=1024speed
-  set NSTEPS=1000
+  set RUN=gem
+  set NSTEPS=250
   set NRUNS=0
   set FILENO=
 
@@ -103,6 +104,11 @@ set MAKE_SILENT = '-s'
 #set echo
 #set MAKE_SILENT = ''
 
+# Uncomment these for code analysis.
+#module load perftools-lite
+#module unload darshan
+#set CRAY_ROOTFS=DSL
+
 # Assume INIT is the dominant flag and set others accordingly.
 if ( $INIT == 1) then
   set FILENO='000'
@@ -173,6 +179,9 @@ if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
 # Reminder: $0 is shorthand for the current script.
   if ($RESTART_LOCAL == 0) then
     mkdir -p $RUNDIR
+# This is a shortcut for Lustre file striping on NERSC.  "small" may
+# be more appropriate for smaller runs.
+    stripe_medium $RUNDIR
   endif
   cd $RUNDIR
   cp -f $ROOT/runtime/$0 .
