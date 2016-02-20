@@ -433,12 +433,12 @@ if ($?SLURM_JOB_ID) then
   end
 
 # Move all the dump files.  The initial one will be returned below so as not
-# to clutter HPSS.
+# to clutter HPSS. Last entry eliminates error message if no .data files.
 
   mv p3d-???.??? staging/
   mv p3d staging/
   mv param* staging/
-  mv *.data staging/
+  mv *.data staging/ .& /dev/null
 
 # Put a copy of this script in staging as well.
   cp $0 staging/.
