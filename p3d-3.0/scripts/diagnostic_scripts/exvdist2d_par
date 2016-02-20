@@ -2,46 +2,21 @@
 
 # Script for finding 2D distribution functions in parallel.
 # And now, thanks to TCL, phase space plots as well.
-# Run with qsub exvdist2d_par
+# Run with sbatch exvdist2d_par
 
-# When called as a batch script, these options are used. 
-# -q: normal options are debug, regular, premium, and low
-# -l mppwidth: number of processors
-# -l walltime: maximum wallclock time in form HH:MM:SS
-# -S: The shell. Overrides the user's.
-# -m: mail when job (a)borts, (b)egins, and (e)nds
-# -j: merge stdout and stderr into stderr file
-#PBS -q debug
-# The number of processors must also be set in the aprun line at the bottom.
-#PBS -l mppwidth=16
-#PBS -l walltime=00:06:00
-#PBS -S /bin/csh
-#PBS -m abe
-#PBS -j eo
+# When called as a batch script (which is usually the case), these                   
+# options are used.                                                                  
+# -p: queues, options include debug, regular, premium, and low                       
+# -n: number of cores                                                                
+# -t: maximum wallclock time in form HH:MM:SS                                        
+#SBATCH -p debug                                                                     
+# The number of cores must also be set in the srun line at the bottom.               
+#SBATCH -n 24                                                                        
+#SBATCH -t 00:10:00                                                                  
+#SBATCH --mail-type=begin,end,fail  
 
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 switch (`echo $NERSC_HOST`)
-  case franklin:
-    echo "Running on franklin."
-    set RUNROOT=$SCRATCH
-    set MACH=franklin
-# for cpp
-    setenv PATH "$PATH":/lib
-    set MAKEFILE=makefile-franklin
-    
-# Set for franklin at the recommendation of consult staff
-    setenv MPICH_UNEX_BUFFER_SIZE 120000000
-    breaksw
-
-  case hopper:
-    echo "Running on hopper."
-    set RUNROOT=$SCRATCH2
-    set MACH=hopper
-# for cpp
-    setenv PATH "$PATH":/lib
-    set MAKEFILE=makefile-hopper
-    breaksw
-
   case edison:
     echo "Running on edison."
     set RUNROOT=$SCRATCH
@@ -49,6 +24,14 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-edison
+    breaksw
+  case cori:
+    echo "Running on cori."
+    set RUNROOT=$SCRATCH
+    set MACH=cori
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-cori
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
@@ -64,13 +47,13 @@ set REUSE=0
 set VMAXI=1.
 set VMAXE=1.
 set XMIN=0.
-set XMAX=1.
+set XMAX=1,
 set YMIN=0.
 set YMAX=1.
 set ZMIN=0.
 set ZMAX=1.
 
-set RUN=basic
+set RUN=1024
 set FILE=001
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
@@ -89,7 +72,7 @@ endif
 
 # run vdist2d_par
 cd $RUNROOT/$RUN/staging
-aprun -n 16 ./vdist2d_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vd2d.$FILE
+srun -n 24 ./vdist2d_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vd2d.$FILE
 rm vdist2d_par
 
 
