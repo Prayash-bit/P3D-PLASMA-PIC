@@ -18,7 +18,7 @@
 ! number of bins in velocity and configuration space for the various
 ! distribution functions.  At some point this should be moved to the
 ! script.
-#define vbin 1000
+#define vbin 100
 
 ! Amount by which the B field arrays are coarsened (1 is none).
 #define scalefactor 2
