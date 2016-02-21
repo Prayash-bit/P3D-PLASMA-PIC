@@ -256,4 +256,15 @@ Program consistency_check
   endif
 #endif
 
+#ifndef USE_IO_V1
+  #ifndef USE_IO_V2
+      write(6,*)
+      write(6,*) '*************************************************'
+      write(6,*) '      No IO version defined in param file.       '
+      write(6,*) ' Default is USE_IO_V1, but USE_IO_V2 is faster.  '
+      write(6,*) '*************************************************'
+      write(6,*)
+  #endif
+#endif
+
 End Program consistency_check

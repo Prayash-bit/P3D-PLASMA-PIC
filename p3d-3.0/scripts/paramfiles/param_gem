@@ -55,6 +55,7 @@
 #define bufsize 5000
 #define maxparticles 10000000
 #define nchannels 32
+#define USE_IO_V2
 #define diagout 1.
 #define steps_per_energy_out 10
 #define steps_per_partsort 10
