@@ -179,6 +179,12 @@ Program p3d
 
 ! read start-up file
   call input(filecount,.true.)
+! MS: Initial time should be read from dump files, but if the variable
+! T (e.g., for temperature) was set in the init routine there is the
+! potential for confusion.
+  if (filecount .eq. 0) then
+    t = 0.
+  endif
 
 ! MS: Move timer initialization to here (rather than start of main
 ! loop) to get more accurate measurement.
