@@ -15,9 +15,17 @@ define(GRIDX,int(rv%inf(1,i)/dx-my_pex*nx+0.5)
 define(GRIDY,int(rv%inf(2,i)/dy-my_pey*ny+0.5)
     ym = rv%inf(2,i)/dy-my_pey*ny+0.5-y
     yp=1.-ym)
-define(GRIDZ,int(rv%inf(3,i)/dz-my_pez*nz+0.5)
+! Making 2D a special case improves speed.
+define(GRIDZ,&
+    `#'if (nz ==1 && pez ==1)
+    0
+    zm=1.
+    zp=0.
+    `#'else
+    int(rv%inf(3,i)/dz-my_pez*nz+0.5)
     zm = rv%inf(3,i)/dz-my_pez*nz+0.5-z
-    zp=1.-zm)
+    zp=1.-zm
+    `#'endif)
 
 ! Template for calculating grid quantities.  Input 1 is the name of
 ! the quantity.  Because some things (e.g., pressure) have an extra
@@ -33,6 +41,13 @@ define(TOGRIDTEMPLATE,`$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp*yp*zp/n_avg
     $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xm*ym*zp/n_avg
     $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xm*ym*zm/n_avg')
 
+! Template for calculating the fields at a particle from the values at
+! the surrounding grid vertices.
+define(FROMGRIDTEMPLATE,&
+	 ($1(x  ,y  ,z  )*xp*yp*zp + $1(x  ,y  ,z+1)*xp*yp*zm + &
+          $1(x+1,y  ,z  )*xm*yp*zp + $1(x+1,y  ,z+1)*xm*yp*zm + &
+          $1(x  ,y+1,z  )*xp*ym*zp + $1(x  ,y+1,z+1)*xp*ym*zm + &
+          $1(x+1,y+1,z  )*xm*ym*zp + $1(x+1,y+1,z+1)*xm*ym*zm) )
 
 !-----------------------------------------------------------------------------
 !                      step particles: positions
@@ -160,11 +175,8 @@ Subroutine stepv(rv,np,charge_sign)
   do i=1, np
     x = GRIDX
     y = GRIDY
-#if (nz == 1 && pez == 1) 
-    z = 0; zm=1.; zp=0.
-#else
-    z=GRIDZ
-#endif
+    z = GRIDZ
+
 
 ! Unlike moment routines (calc_rho, calc_j, calc_p) we do not need to
 ! differentiate between particle types.  They all need to be advanced
@@ -174,40 +186,12 @@ Subroutine stepv(rv,np,charge_sign)
     mass = basemass*ibits(charge_sign*rv%tag(i),56,8)
 #endif
 
-    ex = ( esx(x  ,y  ,z  )*xp*yp*zp + esx(x  ,y  ,z+1)*xp*yp*zm + &
-           esx(x+1,y  ,z  )*xm*yp*zp + esx(x+1,y  ,z+1)*xm*yp*zm + &
-           esx(x  ,y+1,z  )*xp*ym*zp + esx(x  ,y+1,z+1)*xp*ym*zm + &
-           esx(x+1,y+1,z  )*xm*ym*zp + esx(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*charge
-
-    ey = ( esy(x  ,y  ,z  )*xp*yp*zp + esy(x  ,y  ,z+1)*xp*yp*zm + &
-           esy(x+1,y  ,z  )*xm*yp*zp + esy(x+1,y  ,z+1)*xm*yp*zm + &
-           esy(x  ,y+1,z  )*xp*ym*zp + esy(x  ,y+1,z+1)*xp*ym*zm + &
-           esy(x+1,y+1,z  )*xm*ym*zp + esy(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*charge
-
-    ez = ( esz(x  ,y  ,z  )*xp*yp*zp + esz(x  ,y  ,z+1)*xp*yp*zm + &
-           esz(x+1,y  ,z  )*xm*yp*zp + esz(x+1,y  ,z+1)*xm*yp*zm + &
-           esz(x  ,y+1,z  )*xp*ym*zp + esz(x  ,y+1,z+1)*xp*ym*zm + &
-           esz(x+1,y+1,z  )*xm*ym*zp + esz(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*charge
-
-    bx = ( b1x(x  ,y  ,z  )*xp*yp*zp + b1x(x  ,y  ,z+1)*xp*yp*zm + &
-           b1x(x+1,y  ,z  )*xm*yp*zp + b1x(x+1,y  ,z+1)*xm*yp*zm + &
-           b1x(x  ,y+1,z  )*xp*ym*zp + b1x(x  ,y+1,z+1)*xp*ym*zm + &
-           b1x(x+1,y+1,z  )*xm*ym*zp + b1x(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*charge
-
-    by = ( b1y(x  ,y  ,z  )*xp*yp*zp + b1y(x  ,y  ,z+1)*xp*yp*zm + &
-           b1y(x+1,y  ,z  )*xm*yp*zp + b1y(x+1,y  ,z+1)*xm*yp*zm + &
-           b1y(x  ,y+1,z  )*xp*ym*zp + b1y(x  ,y+1,z+1)*xp*ym*zm + &
-           b1y(x+1,y+1,z  )*xm*ym*zp + b1y(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*charge
-    bz = ( b1z(x  ,y  ,z  )*xp*yp*zp + b1z(x  ,y  ,z+1)*xp*yp*zm + &
-           b1z(x+1,y  ,z  )*xm*yp*zp + b1z(x+1,y  ,z+1)*xm*yp*zm + &
-           b1z(x  ,y+1,z  )*xp*ym*zp + b1z(x  ,y+1,z+1)*xp*ym*zm + &
-           b1z(x+1,y+1,z  )*xm*ym*zp + b1z(x+1,y+1,z+1)*xm*ym*zm )*(dt) &
-	   /(2*mass)*charge
+    ex = FROMGRIDTEMPLATE(esx)*(dt)/(2*mass)*charge
+    ey = FROMGRIDTEMPLATE(esy)*(dt)/(2*mass)*charge
+    ez = FROMGRIDTEMPLATE(esz)*(dt)/(2*mass)*charge
+    bx = FROMGRIDTEMPLATE(b1x)*(dt)/(2*mass)*charge
+    by = FROMGRIDTEMPLATE(b1y)*(dt)/(2*mass)*charge
+    bz = FROMGRIDTEMPLATE(b1z)*(dt)/(2*mass)*charge
 
 ! first half of electric impulse
 ! relativistic case: convert velocity into relativistic momentum
@@ -280,20 +264,12 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
 
 ! reset array for charge density
   if (reset) then
-    do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
-      rho(x,y,z)=0.
-    enddo; enddo; enddo
+    rho = 0.
   else
 ! reset boundary layers only
-    do x=0,nx+1; do y=0,ny+1
-      rho(x,y,0)=0.; rho(x,y,nz+1)=0.
-    enddo; enddo
-    do x=0,nx+1; do z=0,nz+1
-      rho(x,0,z)=0.; rho(x,ny+1,z)=0.
-    enddo; enddo
-    do y=0,ny+1; do z=0,nz+1
-      rho(0,y,z)=0.; rho(nx+1,y,z)=0.
-    enddo; enddo
+    rho(:,:,0) = 0.; rho(:,:,nz+1) = 0.
+    rho(:,0,:) = 0.; rho(:,ny+1,:) = 0.
+    rho(0,:,:) = 0.; rho(nx+1,:,:) = 0.
   endif
 
   call virtual_charge(mc)
@@ -302,14 +278,10 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
   tag_fact = 1
   if (charge .lt. 0) tag_fact = -1
 
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
-#if (nz == 1 && pez == 1) 
-    z = 0; zm=1.; zp=0.
-#else
-    z=GRIDZ
-#endif
+  do i=1,np
+    x = GRIDX
+    y = GRIDY
+    z = GRIDZ
 
 ! When mult_species is called, only calculate rho for those species
 ! whose charge matches the input.  If mult_species is not defined,
@@ -371,20 +343,12 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   call start_timer()
 ! reset arrays for current density
   if (reset) then
-    do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
-      curden(:,x,y,z) = 0.
-    enddo; enddo; enddo
+    curden = 0.
   else
 ! reset boundary layers only
-    do x=0,nx+1; do y=0,ny+1
-      curden(:,x,y,0) = 0.; curden(:,x,y,nz+1) = 0.
-    enddo; enddo
-    do x=0,nx+1; do z=0,nz+1
-      curden(:,x,0,z) = 0.; curden(:,x,ny+1,z) = 0.
-    enddo; enddo
-    do y=0,ny+1; do z=0,nz+1
-      curden(:,0,y,z) = 0.; curden(:,nx+1,y,z) = 0.
-    enddo; enddo
+    curden(:,:,:,0) = 0.; curden(:,:,:,nz+1) = 0.
+    curden(:,:,0,:) = 0.; curden(:,:,ny+1,:) = 0.
+    curden(:,0,:,:) = 0.; curden(:,nx+1,:,:) = 0.
   endif
 
   call virtual_current(mcx,mcy,mcz)
@@ -394,14 +358,10 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   tag_fact = 1
   if (charge .lt. 0) tag_fact = -1
 
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
-#if (nz == 1 && pez == 1) 
-    z = 0; zm=1.; zp=0.
-#else
-    z=GRIDZ
-#endif
+  do i=1,np
+    x = GRIDX
+    y = GRIDY
+    z = GRIDZ
 
 ! When mult_species is called, only calculate for those species
 ! whose charge matches the input.  If mult_species is not defined,
@@ -502,48 +462,32 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
 ! reset arrays 
   if (reset) then
-    do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
-      pressure(:,x,y,z) = 0.
-      momentum(:,x,y,z) = 0.
-      velocity(:,x,y,z) = 0.
-      density(x,y,z) = 0.
+    pressure = 0.; momentum = 0.; velocity = 0.; density = 0.
 #ifdef heatfluxmovies
-      heatflux(:,x,y,z) = 0.
-      vel2(x,y,z) = 0.
+    heatflux = 0.; vel2 = 0.
 #endif
-    enddo; enddo; enddo
   else
 ! reset boundary layers only
-    do x=0,nx+1; do y=0,ny+1
-      pressure(:,x,y,0) = 0.; pressure(:,x,y,nz+1) = 0.
-      momentum(:,x,y,0) = 0.; momentum(:,x,y,nz+1) = 0.
-      velocity(:,x,y,0) = 0.; velocity(:,x,y,nz+1) = 0.
-      density(x,y,0) = 0.; density(x,y,nz+1) = 0.
-#ifdef heatfluxmovies
-      heatflux(:,x,y,0) = 0.; heatflux(:,x,y,nz+1) = 0.
-      vel2(x,y,0) = 0.; vel2(x,y,nz+1) = 0.
+    pressure(:,:,:,0) = 0.; pressure(:,:,:,nz+1) = 0.
+    pressure(:,:,0,:) = 0.; pressure(:,:,ny+1,:) = 0.
+    pressure(:,0,:,:) = 0.; pressure(:,nx+1,:,:) = 0.
+    momentum(:,:,:,0) = 0.; momentum(:,:,:,nz+1) = 0.
+    momentum(:,:,0,:) = 0.; momentum(:,:,ny+1,:) = 0.
+    momentum(:,0,:,:) = 0.; momentum(:,nx+1,:,:) = 0.
+    velocity(:,:,:,0) = 0.; velocity(:,:,:,nz+1) = 0.
+    velocity(:,:,0,:) = 0.; velocity(:,:,ny+1,:) = 0.
+    velocity(:,0,:,:) = 0.; velocity(:,nx+1,:,:) = 0.
+    density (  :,:,0) = 0.; density (  :,:,nz+1) = 0.
+    density (  :,0,:) = 0.; density (  :,ny+1,:) = 0.
+    density (  0,:,:) = 0.; density (  nx+1,:,:) = 0.
+#ifdef heatfluxmovies 
+    heatflux(:,:,:,0) = 0.; heatflux(:,:,:,nz+1) = 0.
+    heatflux(:,:,0,:) = 0.; heatflux(:,:,ny+1,:) = 0.
+    heatflux(:,0,:,:) = 0.; heatflux(:,nx+1,:,:) = 0.
+    vel2    (  :,:,0) = 0.; vel2    (  :,:,nz+1) = 0.
+    vel2    (  :,0,:) = 0.; vel2    (  :,ny+1,:) = 0.
+    vel2    (  0,:,:) = 0.; vel2    (  nx+1,:,:) = 0.
 #endif
-    enddo; enddo
-    do x=0,nx+1; do z=0,nz+1
-      pressure(:,x,0,z) = 0.; pressure(:,x,ny+1,z) = 0.
-      momentum(:,x,0,z) = 0.; momentum(:,x,ny+1,z) = 0.
-      velocity(:,x,0,z) = 0.; velocity(:,x,ny+1,z) = 0.
-      density(x,0,z) = 0.; density(x,ny+1,z) = 0.
-#ifdef heatfluxmovies
-      heatflux(:,x,0,z) = 0.; heatflux(:,x,ny+1,z) = 0.
-      vel2(x,0,z) = 0.; vel2(x,ny+1,z) = 0.
-#endif
-    enddo; enddo
-    do y=0,ny+1; do z=0,nz+1
-      pressure(:,0,y,z) = 0.; pressure(:,nx+1,y,z) = 0.
-      momentum(:,0,y,z) = 0.; momentum(:,nx+1,y,z) = 0.
-      velocity(:,0,y,z) = 0.; velocity(:,nx+1,y,z) = 0.
-      density(0,y,z) = 0.; density(nx+1,y,z) = 0.
-#ifdef heatfluxmovies
-      heatflux(:,0,y,z) = 0.; heatflux(:,nx+1,y,z) = 0.
-      vel2(0,y,z) = 0.; vel2(nx+1,y,z) = 0.
-#endif
-    enddo; enddo
   endif
 
 ! Negative charged particles have mass normalized to m_e
@@ -556,14 +500,10 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
   call virtual_pressure(mpx,mpy,mpz)
 ! calculate pressure tensors
-  do i=1, np
-    x=GRIDX
-    y=GRIDY
-#if (nz == 1 && pez == 1) 
-    z = 0; zm=1.; zp=0.
-#else
-    z=GRIDZ
-#endif
+  do i=1,np
+    x = GRIDX
+    y = GRIDY
+    z = GRIDZ
 
 ! When mult_species is called, only calculate for those species
 ! whose charge and mass match the input.  If mult_species is not defined,
