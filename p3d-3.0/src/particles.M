@@ -631,17 +631,17 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
       if (density(x,y,z) .ne. 0.) then
         pressure(1,x,y,z) = pressure(1,x,y,z) - &
-      		      momentum(1,x,y,z)*velocity(1,x,y,z)/density(x,y,z)
+      		      velocity(1,x,y,z)*momentum(1,x,y,z)/density(x,y,z)
         pressure(2,x,y,z) = pressure(2,x,y,z) - &
-    		      momentum(2,x,y,z)*velocity(2,x,y,z)/density(x,y,z)
+    		      velocity(2,x,y,z)*momentum(2,x,y,z)/density(x,y,z)
         pressure(3,x,y,z) = pressure(3,x,y,z) - &
-      		      momentum(3,x,y,z)*velocity(3,x,y,z)/density(x,y,z)
+      		      velocity(3,x,y,z)*momentum(3,x,y,z)/density(x,y,z)
         pressure(4,x,y,z) = pressure(4,x,y,z) - &
-    		      momentum(1,x,y,z)*velocity(2,x,y,z)/density(x,y,z)
+    		      velocity(1,x,y,z)*momentum(2,x,y,z)/density(x,y,z)
         pressure(5,x,y,z) = pressure(5,x,y,z) - &
-    		      momentum(2,x,y,z)*velocity(3,x,y,z)/density(x,y,z)
+    		      velocity(2,x,y,z)*momentum(3,x,y,z)/density(x,y,z)
         pressure(6,x,y,z) = pressure(6,x,y,z) - &
-    		      momentum(1,x,y,z)*velocity(3,x,y,z)/density(x,y,z)
+    		      velocity(1,x,y,z)*momentum(3,x,y,z)/density(x,y,z)
       else
         pressure(:,x,y,z) = 0.
       endif
