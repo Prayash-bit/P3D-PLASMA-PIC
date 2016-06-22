@@ -809,7 +809,7 @@ Subroutine redistribute(rv,np)
     if(dest_pe < 0 .or. dest_pe >= nprocs) then
         write(6,*) &
           '***** redistribute: dest_pe out of bounds *****', &
-	     myproc,i,rv%inf(:,i),dest_pe
+	     myproc,i,rv%inf(:,i),rv%tag(i),dest_pe
         call flush(6)
         call exitallpes()
     endif
