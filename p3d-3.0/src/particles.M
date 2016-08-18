@@ -8,46 +8,187 @@
 
 #include "param"
 
+! assign unique number to each set of boundary conditions
+! MS: For now only periodic is used below.
+#define periodic 0
+
+
 ! Calculate the grid point below/to the left of a particle.
-define(GRIDX,int(rv%inf(1,i)/dx-my_pex*nx+0.5)
-    xm = rv%inf(1,i)/dx-my_pex*nx+0.5-x
-    xp=1.-xm)
-define(GRIDY,int(rv%inf(2,i)/dy-my_pey*ny+0.5)
-    ym = rv%inf(2,i)/dy-my_pey*ny+0.5-y
-    yp=1.-ym)
+define(GRIDX,&
+    `#'ifdef qspline
+      int((rv%inf(1,i)/lx)*pex*nx - my_pex*nx + 1)
+      xm = (rv%inf(1,i)/lx)*pex*nx-my_pex*nx+0.5-x
+      xp  = 0.75 - xm**2
+      xpr = 0.5 * (0.5+xm)**2
+      xpl = 0.5 * (0.5-xm)**2
+    `#'else
+      int(rv%inf(1,i)/dx-my_pex*nx+0.5)
+      xm = rv%inf(1,i)/dx-my_pex*nx+0.5-x
+      xp=1.-xm
+    `#'endif
+)
+
+define(GRIDY,&
+    `#'ifdef qspline
+      int((rv%inf(2,i)/ly)*pey*ny - my_pey*ny + 1)
+      ym = (rv%inf(2,i)/ly)*pey*ny-my_pey*ny+0.5-y
+      yp  = 0.75 - ym**2
+      ypr = 0.5 * (0.5+ym)**2
+      ypl = 0.5 * (0.5-ym)**2
+    `#'else
+      int(rv%inf(2,i)/dy-my_pey*ny+0.5)
+      ym = rv%inf(2,i)/dy-my_pey*ny+0.5-y
+      yp=1.-ym
+    `#'endif
+)
+
 ! Making 2D a special case improves speed.
 define(GRIDZ,&
     `#'if (nz ==1 && pez ==1)
-    0
-    zm=1.
-    zp=0.
+      0
+      zm = 1.
+      zp = 0.
     `#'else
-    int(rv%inf(3,i)/dz-my_pez*nz+0.5)
-    zm = rv%inf(3,i)/dz-my_pez*nz+0.5-z
-    zp=1.-zm
-    `#'endif)
+      `#'ifdef qspline
+        int((rv%inf(3,i)/lz)*pez*nz - my_pez*nz + 1)
+        zm = (rv%inf(3,i)/lz)*pez*nz-my_pez*nz+0.5-z
+        zp  = 0.75 - zm**2
+        zpr = 0.5 * (0.5+zm)**2
+        zpl = 0.5 * (0.5-zm)**2
+      `#'else
+        int(rv%inf(3,i)/dz-my_pez*nz+0.5)
+        zm = rv%inf(3,i)/dz-my_pez*nz+0.5-z
+        zp=1.-zm
+      `#'endif
+    `#'endif
+)
+
 
 ! Template for calculating grid quantities.  Input 1 is the name of
 ! the quantity.  Because some things (e.g., pressure) have an extra
 ! index at the front to deal with multiple components the syntax is a
 ! little weird.  The second input is the moment of the distribution
 ! function.
-define(TOGRIDTEMPLATE,`$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp*yp*zp/n_avg
-    $1x+1,y  ,z  )=$1x+1,y  ,z  ) + $2*xm*yp*zp/n_avg
-    $1x  ,y+1,z  )=$1x  ,y+1,z  ) + $2*xp*ym*zp/n_avg
-    $1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp*yp*zm/n_avg
-    $1x  ,y+1,z+1)=$1x  ,y+1,z+1) + $2*xp*ym*zm/n_avg
-    $1x+1,y  ,z+1)=$1x+1,y  ,z+1) + $2*xm*yp*zm/n_avg
-    $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xm*ym*zp/n_avg
-    $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xm*ym*zm/n_avg')
+define(TOGRIDTEMPLATE,
+    `#'ifdef qspline
+      `#'if (nz ==1 && pez ==1)
+        `$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp *yp /n_avg
+         $1x+1,y  ,z  )=$1x+1,y  ,z  ) + $2*xpr*yp /n_avg
+         $1x-1,y  ,z  )=$1x-1,y  ,z  ) + $2*xpl*yp /n_avg
+         $1x  ,y+1,z  )=$1x  ,y+1,z  ) + $2*xp *ypr/n_avg
+         $1x  ,y-1,z  )=$1x  ,y-1,z  ) + $2*xp *ypl/n_avg
+         $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xpr*ypr/n_avg
+         $1x-1,y-1,z  )=$1x-1,y-1,z  ) + $2*xpl*ypl/n_avg
+         $1x-1,y+1,z  )=$1x-1,y+1,z  ) + $2*xpl*ypr/n_avg
+         $1x+1,y-1,z  )=$1x+1,y-1,z  ) + $2*xpr*ypl/n_avg'
+      `#'else
+        `$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp *yp *zp/n_avg
+         $1x+1,y  ,z  )=$1x+1,y  ,z  ) + $2*xpr*yp *zp/n_avg
+         $1x-1,y  ,z  )=$1x-1,y  ,z  ) + $2*xpl*yp *zp/n_avg
+         $1x  ,y+1,z  )=$1x  ,y+1,z  ) + $2*xp *ypr*zp/n_avg
+         $1x  ,y-1,z  )=$1x  ,y-1,z  ) + $2*xp *ypl*zp/n_avg
+         $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xpr*ypr*zp/n_avg
+         $1x-1,y-1,z  )=$1x-1,y-1,z  ) + $2*xpl*ypl*zp/n_avg
+         $1x-1,y+1,z  )=$1x-1,y+1,z  ) + $2*xpl*ypr*zp/n_avg
+         $1x+1,y-1,z  )=$1x+1,y-1,z  ) + $2*xpr*ypl*zp/n_avg
+
+         $1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp *yp *zpr/n_avg
+         $1x+1,y  ,z+1)=$1x+1,y  ,z+1) + $2*xpr*yp *zpr/n_avg
+         $1x-1,y  ,z+1)=$1x-1,y  ,z+1) + $2*xpl*yp *zpr/n_avg
+         $1x  ,y+1,z+1)=$1x  ,y+1,z+1) + $2*xp *ypr*zpr/n_avg
+         $1x  ,y-1,z+1)=$1x  ,y-1,z+1) + $2*xp *ypl*zpr/n_avg
+         $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xpr*ypr*zpr/n_avg
+         $1x-1,y-1,z+1)=$1x-1,y-1,z+1) + $2*xpl*ypl*zpr/n_avg
+         $1x-1,y+1,z+1)=$1x-1,y+1,z+1) + $2*xpl*ypr*zpr/n_avg
+         $1x+1,y-1,z+1)=$1x+1,y-1,z+1) + $2*xpr*ypl*zpr/n_avg
+
+         $1x  ,y  ,z-1)=$1x  ,y  ,z-1) + $2*xp *yp *zpl/n_avg
+         $1x+1,y  ,z-1)=$1x+1,y  ,z-1) + $2*xpr*yp *zpl/n_avg
+         $1x-1,y  ,z-1)=$1x-1,y  ,z-1) + $2*xpl*yp *zpl/n_avg
+         $1x  ,y+1,z-1)=$1x  ,y+1,z-1) + $2*xp *ypr*zpl/n_avg
+         $1x  ,y-1,z-1)=$1x  ,y-1,z-1) + $2*xp *ypl*zpl/n_avg
+         $1x+1,y+1,z-1)=$1x+1,y+1,z-1) + $2*xpr*ypr*zpl/n_avg
+         $1x-1,y-1,z-1)=$1x-1,y-1,z-1) + $2*xpl*ypl*zpl/n_avg
+         $1x-1,y+1,z-1)=$1x-1,y+1,z-1) + $2*xpl*ypr*zpl/n_avg
+         $1x+1,y-1,z-1)=$1x+1,y-1,z-1) + $2*xpr*ypl*zpl/n_avg'
+      `#'endif
+    `#'else
+      `#'if (nz ==1 && pez ==1)
+        `$1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp*yp/n_avg
+         $1x+1,y  ,z+1)=$1x+1,y  ,z+1) + $2*xm*yp/n_avg
+         $1x  ,y+1,z+1)=$1x  ,y+1,z+1) + $2*xp*ym/n_avg
+         $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xm*ym/n_avg'
+      `#'else
+        `$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp*yp*zp/n_avg
+         $1x+1,y  ,z  )=$1x+1,y  ,z  ) + $2*xm*yp*zp/n_avg
+         $1x  ,y+1,z  )=$1x  ,y+1,z  ) + $2*xp*ym*zp/n_avg
+         $1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp*yp*zm/n_avg
+         $1x  ,y+1,z+1)=$1x  ,y+1,z+1) + $2*xp*ym*zm/n_avg
+         $1x+1,y  ,z+1)=$1x+1,y  ,z+1) + $2*xm*yp*zm/n_avg
+         $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xm*ym*zp/n_avg
+         $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xm*ym*zm/n_avg'
+      `#'endif
+    `#'endif
+)
 
 ! Template for calculating the fields at a particle from the values at
 ! the surrounding grid vertices.
 define(FROMGRIDTEMPLATE,&
-	 ($1(x  ,y  ,z  )*xp*yp*zp + $1(x  ,y  ,z+1)*xp*yp*zm + &
-          $1(x+1,y  ,z  )*xm*yp*zp + $1(x+1,y  ,z+1)*xm*yp*zm + &
-          $1(x  ,y+1,z  )*xp*ym*zp + $1(x  ,y+1,z+1)*xp*ym*zm + &
-          $1(x+1,y+1,z  )*xm*ym*zp + $1(x+1,y+1,z+1)*xm*ym*zm) )
+    `#'ifdef qspline
+      `#'if (nz ==1 && pez ==1)
+        ($1(x  ,y  ,z  )*xp *yp  + &
+         $1(x+1,y  ,z  )*xpr*yp  + &
+         $1(x-1,y  ,z  )*xpl*yp  + &
+         $1(x  ,y+1,z  )*xp *ypr + &
+         $1(x+1,y+1,z  )*xpr*ypr + &
+         $1(x-1,y+1,z  )*xpl*ypr + &
+         $1(x  ,y-1,z  )*xp *ypl + &
+         $1(x+1,y-1,z  )*xpr*ypl + &
+         $1(x-1,y-1,z  )*xpl*ypl)
+      `#'else
+        ($1(x  ,y  ,z  )*xp *yp *zp  + &
+         $1(x+1,y  ,z  )*xpr*yp *zp  + &
+         $1(x-1,y  ,z  )*xpl*yp *zp  + &
+         $1(x  ,y+1,z  )*xp *ypr*zp  + &
+         $1(x+1,y+1,z  )*xpr*ypr*zp  + &
+         $1(x-1,y+1,z  )*xpl*ypr*zp  + &
+         $1(x  ,y-1,z  )*xp *ypl*zp  + &
+         $1(x+1,y-1,z  )*xpr*ypl*zp  + &
+         $1(x-1,y-1,z  )*xpl*ypl*zp  + &
+         $1(x  ,y  ,z+1)*xp *yp *zpr + &
+         $1(x+1,y  ,z+1)*xpr*yp *zpr + &
+         $1(x-1,y  ,z+1)*xpl*yp *zpr + &
+         $1(x  ,y+1,z+1)*xp *ypr*zpr + &
+         $1(x+1,y+1,z+1)*xpr*ypr*zpr + &
+         $1(x-1,y+1,z+1)*xpl*ypr*zpr + &
+         $1(x  ,y-1,z+1)*xp *ypl*zpr + &
+         $1(x+1,y-1,z+1)*xpr*ypl*zpr + &
+         $1(x-1,y-1,z+1)*xpl*ypl*zpr + &
+         $1(x  ,y  ,z-1)*xp *yp *zpl + &
+         $1(x+1,y  ,z-1)*xpr*yp *zpl + &
+         $1(x-1,y  ,z-1)*xpl*yp *zpl + &
+         $1(x  ,y+1,z-1)*xp *ypr*zpl + &
+         $1(x+1,y+1,z-1)*xpr*ypr*zpl + &
+         $1(x-1,y+1,z-1)*xpl*ypr*zpl + &
+         $1(x  ,y-1,z-1)*xp *ypl*zpl + &
+         $1(x+1,y-1,z-1)*xpr*ypl*zpl + &
+         $1(x-1,y-1,z-1)*xpl*ypl*zpl)
+      `#'endif
+    `#'else
+      `#'if (nz ==1 && pez ==1)
+        ($1(x  ,y  ,z  )*xp*yp*zp + $1(x  ,y  ,z+1)*xp*yp*zm + &
+         $1(x+1,y  ,z  )*xm*yp*zp + $1(x+1,y  ,z+1)*xm*yp*zm + &
+         $1(x  ,y+1,z  )*xp*ym*zp + $1(x  ,y+1,z+1)*xp*ym*zm + &
+         $1(x+1,y+1,z  )*xm*ym*zp + $1(x+1,y+1,z+1)*xm*ym*zm) 
+      `#'else
+        ($1(x  ,y  ,z  )*xp*yp*zp + $1(x  ,y  ,z+1)*xp*yp*zm + &
+         $1(x+1,y  ,z  )*xm*yp*zp + $1(x+1,y  ,z+1)*xm*yp*zm + &
+         $1(x  ,y+1,z  )*xp*ym*zp + $1(x  ,y+1,z+1)*xp*ym*zm + &
+         $1(x+1,y+1,z  )*xm*ym*zp + $1(x+1,y+1,z+1)*xm*ym*zm)   
+      `#'endif
+    `#'endif
+)
+
 
 !-----------------------------------------------------------------------------
 !                      step particles: positions
@@ -97,11 +238,11 @@ Subroutine stepx(rv,np,printtag)
     if(rv%inf(3,i)<0. .or. rv%inf(3,i)>=lz) &
     		      rv%inf(3,i)=mod(rv%inf(3,i)+lz,real(lz,prk))
 #else
-    do while(rv%inf(2,i) .lt. epsilon*ly .or. rv%inf(2,i) .gt. (1-epsilon)*ly)
-      if (rv%inf(2,i) .le. epsilon*ly) then
-        rv%inf(2,i)=2*epsilon*ly-rv%inf(2,i)
+    do while(rv%inf(2,i) .lt. epsilon .or. rv%inf(2,i) .gt. (ly-epsilon))
+      if (rv%inf(2,i) .lt. epsilon) then
+        rv%inf(2,i)=2*epsilon-rv%inf(2,i)
       else
-        rv%inf(2,i)=2*(1-epsilon)*ly-rv%inf(2,i)
+        rv%inf(2,i)=2*(ly-epsilon)-rv%inf(2,i)
       endif
       rv%inf(4,i)=ix*rv%inf(4,i)
       rv%inf(5,i)=iy*rv%inf(5,i)
@@ -147,7 +288,7 @@ Subroutine stepv(rv,np,charge_sign)
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
   Integer :: np,i,x,y,z,m,n
-  Real(kind=drk) :: ex,ey,ez,bx,by,bz,xp,yp,zp,xm,ym,zm,a,gamma
+  Real(kind=drk) :: ex,ey,ez,bx,by,bz,xp,yp,zp,xm,ym,zm,a,gamma,xpr,xpl,ypr,ypl,zpr,zpl
   Real(kind=drk), Dimension(3) :: tmp
   Integer :: charge_sign
   Real(kind=drk) :: charge,mass,basecharge,basemass
@@ -177,7 +318,6 @@ Subroutine stepv(rv,np,charge_sign)
     y = GRIDY
     z = GRIDZ
 
-
 ! Unlike moment routines (calc_rho, calc_j, calc_p) we do not need to
 ! differentiate between particle types.  They all need to be advanced
 ! in velocity.  Hence no if statement here.
@@ -186,12 +326,18 @@ Subroutine stepv(rv,np,charge_sign)
     mass = basemass*ibits(charge_sign*rv%tag(i),56,8)
 #endif
 
-    ex = FROMGRIDTEMPLATE(esx)*(dt)/(2*mass)*charge
-    ey = FROMGRIDTEMPLATE(esy)*(dt)/(2*mass)*charge
-    ez = FROMGRIDTEMPLATE(esz)*(dt)/(2*mass)*charge
-    bx = FROMGRIDTEMPLATE(b1x)*(dt)/(2*mass)*charge
-    by = FROMGRIDTEMPLATE(b1y)*(dt)/(2*mass)*charge
-    bz = FROMGRIDTEMPLATE(b1z)*(dt)/(2*mass)*charge
+    ex = FROMGRIDTEMPLATE(esx)!*(dt)/(2*mass)*charge
+    ex = ex*(dt)/(2*mass)*charge
+    ey = FROMGRIDTEMPLATE(esy)!*(dt)/(2*mass)*charge
+    ey = ey*(dt)/(2*mass)*charge
+    ez = FROMGRIDTEMPLATE(esz)!*(dt)/(2*mass)*charge
+    ez = ez*(dt)/(2*mass)*charge
+    bx = FROMGRIDTEMPLATE(b1x)!*(dt)/(2*mass)*charge
+    bx = bx*(dt)/(2*mass)*charge
+    by = FROMGRIDTEMPLATE(b1y)!*(dt)/(2*mass)*charge
+    by = by*(dt)/(2*mass)*charge
+    bz = FROMGRIDTEMPLATE(b1z)!*(dt)/(2*mass)*charge
+    bz = bz*(dt)/(2*mass)*charge
 
 ! first half of electric impulse
 ! relativistic case: convert velocity into relativistic momentum
@@ -254,7 +400,7 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
   Implicit none
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
-  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, xpr, xpl, ypr, ypl, zpr, zpl
   Integer :: np,i,x,y,z,mc
   Logical :: reset
   Integer :: charge,mass
@@ -308,7 +454,6 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
 #endif
 
   enddo
-
 ! transfer charge in boundary layer to adjacent PEs
   call bound_rho_j(rho)
   call stop_timer(t_calc_rho,n_calc_rho)
@@ -333,7 +478,7 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   Implicit none
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
-  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, xpr, xpl, ypr, ypl, zpr, zpl
   Integer :: np,i,x,y,z,mcx,mcy,mcz
   Logical :: reset
   Real(kind=drk), Dimension(3) :: aux
@@ -447,7 +592,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: vel2
 #endif
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
-  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, gamma, mass
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, gamma, mass, xpr, xpl, ypr, ypl, zpr, zpl
   Integer :: np,i,x,y,z,mpx,mpy,mpz
   Logical :: reset,stress_tensor
   Real(kind=drk), Dimension(6) :: aux
