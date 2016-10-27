@@ -28,9 +28,11 @@
 #BSUB -q small
 #BSUB -W 00:10
 #BSUB -n 128
+#BSUB -J gemrun
 #BSUB -o myjob.%J.out
 #BSUB -e myjob.%J.err
-#BSUB -J gemrun
+#BSUB -B
+
 
 # Options
   set INIT=1
