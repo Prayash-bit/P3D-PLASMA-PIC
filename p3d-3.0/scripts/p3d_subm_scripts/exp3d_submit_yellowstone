@@ -30,6 +30,7 @@
 #BSUB -n 128
 #BSUB -o myjob.%J.out
 #BSUB -e myjob.%J.err
+#BSUB -J gemrun
 
 # Options
   set INIT=1
