@@ -46,8 +46,8 @@
 
   set RESTART_LOCALDIR = 
   set DMPDIR = 
-  set SAVDIR = 
-  set HPSSSERVER = archive
+  set SAVDIR = p3d/run044
+  set HPSSSERVER =
 
 # INIT determines whether the code initializes.  If = 1, it does. The
 # initialization produces the initial dump files (*.000) and the
@@ -106,6 +106,8 @@
 # HPSSSERVER is the name of the high performance storage system on which
 # the files are stored/to be stored.  The default choice should be
 # archive, but older files and/or older users may still be using hpss.
+#    YELLOWSTONE USERS: This flag does nothing on yellowstone, as
+#    there is only one hpss server. 
 
 ###################################################################
 
@@ -129,7 +131,7 @@ endif
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
 
 echo "Running on yellowstone."
-set RUNROOT=/glade/scratch/$USER/
+set RUNROOT=/glade/scratch/$USER
 set MACH=yellowstone
 set MAKEFILE=makefile-yellowstone
 setenv LD_LIBRARY_PATH /glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib:${LD_LIBRARY_PATH}
@@ -447,6 +449,8 @@ endif
 ##### END PART 2 #####
 ##### BEGIN PART 3 #####
 
+# SHAYNOTES: 10/27: First thing to do. Try just putting in a flag to save 
+
 # If we're not doing a batch job and the run has completed or crashed,
 # run this part to save data to HPSS.
 # if NERSC
@@ -485,7 +489,7 @@ if (!($?LSB_BATCH_JID)) then
 # Despite what this command implies, hsi doesn't like writing to
 # STATUSFILE for some reason.  The output goes to standard error
 # instead.
-    hsi -s $HPSSSERVER <<+ >> ../$STATUSFILE
+    hsi <<+ >> ../$STATUSFILE
       mkdir -p $SAVDIR
       quit
 +
@@ -495,8 +499,8 @@ if (!($?LSB_BATCH_JID)) then
     set TEMPVAR = `ls -I 'p3d-???.*' `
 
 # Put the dump files in one tar and everything else in another
-    htar -Hserver=$HPSSSERVER -cf $SAVDIR/allbutdump.tar $TEMPVAR
-    htar -Hserver=$HPSSSERVER -cf $SAVDIR/dump.tar p3d-???.* param* p3d
+    htar -cf $SAVDIR/allbutdump.tar $TEMPVAR
+    htar -cf $SAVDIR/dump.tar p3d-???.* param* p3d
 
   endif
 endif 
