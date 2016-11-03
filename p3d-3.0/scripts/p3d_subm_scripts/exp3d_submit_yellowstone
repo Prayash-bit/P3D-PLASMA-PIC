@@ -449,8 +449,6 @@ endif
 ##### END PART 2 #####
 ##### BEGIN PART 3 #####
 
-# SHAYNOTES: 10/27: First thing to do. Try just putting in a flag to save 
-
 # If we're not doing a batch job and the run has completed or crashed,
 # run this part to save data to HPSS.
 # if NERSC
