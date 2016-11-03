@@ -24,11 +24,11 @@
 
 #BSUB -R "span[ptile=16]"
 #BSUB -L csh
-#BSUB -P P35751011
-#BSUB -q regular
-#BSUB -W 09:00
-#BSUB -n 4096
-#BSUB -J run044
+#BSUB -P UDEL0002
+#BSUB -q small
+#BSUB -W 00:10
+#BSUB -n 128
+#BSUB -J gemrun
 #BSUB -o myjob.%J.out
 #BSUB -e myjob.%J.err
 #BSUB -B
@@ -39,14 +39,14 @@
   set RECOMPILE=1
   set RESTART_LOCAL=0
 
-  set RUN=asym044
-  set NSTEPS=8750
-  set NRUNS=1
+  set RUN=gem
+  set NSTEPS=250
+  set NRUNS=0
   set FILENO=
 
   set RESTART_LOCALDIR = 
   set DMPDIR = 
-  set SAVDIR = p3d/run044
+  set SAVDIR = p3d/run-gem
   set HPSSSERVER =
 
 # INIT determines whether the code initializes.  If = 1, it does. The
