@@ -496,9 +496,15 @@ if (!($?LSB_BATCH_JID)) then
 # Variable containing a list of all files but the dump files.
     set TEMPVAR = `ls -I 'p3d-???.*' `
 
+# Variable containing a list of all the dump files and other files that will be saved
+#    into dumpfile tarball
+    set TEMPDUMPVAR = `ls p3d-???.* param* p3d`
+    
 # Put the dump files in one tar and everything else in another
-    htar -cf $SAVDIR/allbutdump.tar $TEMPVAR
-    htar -cf $SAVDIR/dump.tar p3d-???.* param* p3d
+# For very large runs, the htar processes are killed because they run too long.
+#     Submit the htar commands in a separate batch job with a long time limit
+    bsub -n 1 -q hpss -W 6:00 -o logsave1.$$.out -e logsavebatch.$RUN -o logsavebatch.$RUN -P P35751011 "htar -vcf $SAVDIR/allbutdump.tar $TEMPVAR ; htar -vcf $SAVDIR/dump.tar $TEMPDUMPVAR"
+
 
   endif
 endif 
