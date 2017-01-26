@@ -72,6 +72,7 @@ Subroutine output(count,verbose)
     write(filename,"(a,'-xxx.',i3.3)") head, count
     write(6,*) 'time t=',t,'   output (kind=',prk,') to ', filename
   endif
+
 ! assign output channels to PEs and open files
   do ch=1,nchannels
 
@@ -80,7 +81,6 @@ Subroutine output(count,verbose)
 #else
     pe(ch)=mod(ch-1,n_pes)
 #endif
-
     unit(ch)=30+ch
     if (myproc == pe(ch)) then
       write(filename,"(a,'-',i3.3,'.',i3.3)") head, ch, count
@@ -194,11 +194,10 @@ Subroutine writefield(f)
       enddo
     endif
   enddo
+#endif
 
 ! MS: Not, I believe, necessary.
   call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
-#endif
-
   return
 End Subroutine writefield
 
@@ -223,9 +222,8 @@ Subroutine writeparticles(rv,np)
   Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
   Integer :: mpi_err
 
-  do i=np+1,maxparticles; do j=1,6
-    rv%inf(j,i)=0.
-  enddo; enddo
+  rv%inf(1:6,np+1:maxparticles)=0.
+
   do ch=1,nchannels
     if (myproc == pe(ch)) write(unit(ch)) n_pes
   enddo
@@ -261,20 +259,19 @@ Subroutine writeparticles(rv,np)
       pos=0
       do while (pos<npp)
         if(ppe /= myproc) then
-          call MPI_Recv(buffer%inf,6*bufsize,mpi_prk,ppe,456,&
+          call MPI_Recv(buffer%inf,6*bufsize,mpi_prk     ,ppe,457,&
 	                MPI_COMM_WORLD,mpi_status,mpi_err)
-          call MPI_Recv(buffer%tag,  bufsize,mpi_integer8,ppe,457,&
-                        MPI_COMM_WORLD, mpi_status, mpi_err)
+          call MPI_Recv(buffer%tag,  bufsize,mpi_integer8,ppe,458,&
+                        MPI_COMM_WORLD,mpi_status,mpi_err)
         else
           buffer%inf(:,:) = rv%inf(:,pos+1:pos+bufsize)
-          buffer%tag(:)=rv%tag(pos+1:pos+bufsize)
+          buffer%tag(:) =   rv%tag(  pos+1:pos+bufsize)
         endif
         write(unit(ch)) buffer%inf
         write(unit(ch)) buffer%tag
         pos=pos+bufsize
       enddo
     enddo
-
   else
     ! We have to send our stuff to PE mod(myproc,nchannels)
     ! Use MPI_Ssend here to avoid congestion on the receiving side
@@ -292,15 +289,15 @@ Subroutine writeparticles(rv,np)
 #ifdef USE_IO_V2
       call MPI_Ssend(rv%inf(1,pos+1),6*bufsize,mpi_prk,&
 	   myproc-minval(myproc-pe,mask=(myproc-pe) .gt. 0),&
-	   456,MPI_COMM_WORLD,mpi_err)
+	   457,MPI_COMM_WORLD,mpi_err)
       call MPI_Ssend(rv%tag(pos+1), bufsize, mpi_integer8,&
       	   myproc-minval(myproc-pe,mask=(myproc-pe) .gt. 0),&
-	   457,MPI_COMM_WORLD,mpi_err)
+	   458,MPI_COMM_WORLD,mpi_err)
 #else
       call MPI_Ssend(rv%inf(1,pos+1),6*bufsize,mpi_prk,mod(myproc,nchannels), &
-                     456,MPI_COMM_WORLD,mpi_err)
+                     457,MPI_COMM_WORLD,mpi_err)
       call MPI_Ssend(rv%tag(pos+1), bufsize, mpi_integer8, mod(myproc,nchannels), &
-                     457, MPI_COMM_WORLD, mpi_err)
+                     458, MPI_COMM_WORLD, mpi_err)
 #endif
 
       pos=pos+bufsize
@@ -360,6 +357,7 @@ Subroutine input(count,verbose)
       endif
     endif
   enddo
+
   call MPI_Bcast(t,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
   call MPI_Bcast(n_avg,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
 ! read data
@@ -468,13 +466,11 @@ Subroutine readfield(f)
   enddo
 
 ! All PEs have to wait until all requests are completed
-
   call MPI_Waitall(nz,mpi_request,mpi_status,mpi_err)
 
 ! MS: Not, I believe, necessary.
   call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
 #endif
-
 
   return
 End Subroutine readfield
@@ -507,7 +503,6 @@ Subroutine readparticles(rv,np)
   enddo
 
 ! We use the fact that:  pe(ch)=mod(ch-1,n_pes)
-
   call MPI_Bcast(n_pes_in,1,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_err)
   do ppe=0,n_pes_in-1
 
@@ -539,7 +534,8 @@ Subroutine readparticles(rv,np)
         call MPI_Ssend(npp,1,MPI_INTEGER,dest_pe,1234,MPI_COMM_WORLD,mpi_err)
       else
         if(np+npp .gt. maxparticles) then
-          write(6,*) '***** input: particle buffer overflow *****'
+          write(6,*) '***** input: particle buffer overflow, A *****'
+          write(6,*) myproc,np,npp,maxparticles,ch,unit(ch)
           call exitallpes()
         endif
       endif
@@ -550,8 +546,8 @@ Subroutine readparticles(rv,np)
         read(unit(ch)) buffer%tag
         num = min(bufsize,npp-pos)
         if(myproc /= dest_pe) then
-          call MPI_Ssend(buffer%inf,6*num,mpi_prk,dest_pe,5678,MPI_COMM_WORLD,mpi_err)
-          call MPI_Ssend(buffer%tag, num, mpi_integer8, dest_pe, 5679, MPI_COMM_WORLD, mpi_err)
+          call MPI_Ssend(buffer%inf,6*num,mpi_prk,     dest_pe,5678,MPI_COMM_WORLD,mpi_err)
+          call MPI_Ssend(buffer%tag,  num,mpi_integer8,dest_pe,5679,MPI_COMM_WORLD,mpi_err)
         else
           rv%inf(:,np+pos+1:np+pos+num) = buffer%inf(:,:)
           rv%tag(np+pos+1:np+pos+num) = buffer%tag(:)
@@ -559,19 +555,19 @@ Subroutine readparticles(rv,np)
         pos=pos+bufsize
       enddo
       if(myproc == dest_pe) np=np+npp
-
     elseif(myproc == dest_pe) then
       call MPI_Recv(npp,1,MPI_INTEGER,pe(ch),1234,MPI_COMM_WORLD,mpi_status,mpi_err)
       if(np+npp .gt. maxparticles) then
-        write(6,*) '***** input: particle buffer overflow *****'
+        write(6,*) '***** input: particle buffer overflow, B *****'
+        write(6,*) myproc,dest_pe,np,npp,maxparticles
         call exitallpes()
       endif
       pos=0
       do while (pos<npp)
         num = min(bufsize,npp-pos)
-        call MPI_Recv(rv%inf(1,np+pos+1),6*num,mpi_prk,pe(ch),5678,MPI_COMM_WORLD, &
+        call MPI_Recv(rv%inf(1,np+pos+1),6*num,mpi_prk,     pe(ch),5678,MPI_COMM_WORLD, &
                       mpi_status,mpi_err)
-        call MPI_Recv(rv%tag(np+pos+1),    num,mpi_integer8,pe(ch),5679,MPI_COMM_WORLD, &
+        call MPI_Recv(rv%tag(np+pos+1)  ,  num,mpi_integer8,pe(ch),5679,MPI_COMM_WORLD, &
 	              mpi_status,mpi_err)
         pos=pos+bufsize
       enddo
