@@ -2,8 +2,17 @@
 #                  3D particle code: makefile for NERSC's edison
 #******************************************************************************
 
-OPTIMIZE    = -fast -no-ipo
+
+OPTIMIZE = -fast -diag-disable 11021 
+# -diag-disable option eliminates many annoying warning messages from
+#  darshan that have no actual effect.
+# -check / -check bounds
 CF90FLAGS   = -free $(OPTIMIZE)
+
+# Cray Options
+# OPTIMIZE = -O3 -O aggress
+# CF90FLAGS   = -f free $(OPTIMIZE)
+
 CF          = ftn $(CF90FLAGS)
 SER_F       = ftn
 
