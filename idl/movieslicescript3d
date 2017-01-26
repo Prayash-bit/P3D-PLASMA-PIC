@@ -1,0 +1,49 @@
+print,'******************************************'
+print,'In which plane would you like to see a movie?'
+print,'(1 for xy, 2 for yz, 3 for xz)'
+read,planetype
+planetype=fix(planetype)
+
+; Determine the size of the region being displayed.
+CASE planetype OF
+  1: BEGIN
+    n1tot=nx2-nx1+1
+    n2tot=ny2-ny1+1
+  END
+  2: BEGIN
+    n1tot=ny2-ny1+1
+    n2tot=nz2-nz1+1
+  END
+  3: BEGIN
+    n1tot=nx2-nx1+1
+    n2tot=nz2-nz1+1
+  END
+  ELSE: BEGIN
+    PRINT,'Invalid plane.  Please rotate your coordinates and try again.'
+    stop
+  END
+ENDCASE
+
+print,'******************************************'
+print,'Please enter data value at which to take the slice.'
+CASE planetype OF
+  1: BEGIN
+    PRINT,'Value must lie between min_z and max_z.'
+    read,zval
+    cutpoint = fix(moviefval(zv,zval))
+  END
+  2: BEGIN
+    PRINT,'Value must lie between min_x and max_x.'
+    read,xval
+    cutpoint = fix(moviefval(xv,xval))
+  END
+  3: BEGIN
+    PRINT,'Value must lie between min_y and max_y.
+       read,yval
+       cutpoint = fix(moviefval(yv,yval))
+   END
+   ELSE: BEGIN
+    PRINT,'Danger, Will Robinson.  Danger.'
+    stop
+  END
+ENDCASE  
