@@ -176,9 +176,9 @@ Program p3d
 ! Determine if particles are being tracked.  If they are, put their
 ! tags in the array poi.  If not, set poi=0.
   call track_pois()
-
 ! read start-up file
   call input(filecount,.true.)
+
 ! MS: Initial time should be read from dump files, but if the variable
 ! T (e.g., for temperature) was set in the init routine there is the
 ! potential for confusion.
@@ -219,7 +219,6 @@ Program p3d
 #ifdef smooth_e_j_rho
   call smooth_rho(rho,rho)
 #endif
-
 #ifndef electrostatic
   call calc_j(rvi,np_i,1,1,.true.)
 #ifdef mult_species
@@ -269,6 +268,9 @@ Program p3d
 #ifndef electrostatic
     do i=1,substeps 
       call stepfield()
+! MS: See maxwell.M for the code.  The alt version is conceptually simpler,
+! but has less of a track record.
+!      call stepfieldalt_1()
     enddo
 #endif
 
@@ -319,6 +321,9 @@ Program p3d
   #endif
     do i=1,substeps 
      call stepfield()
+! MS: See maxwell.M for the code.  The alt version is conceptually simpler,
+! but has less of a track record.
+!     call stepfieldalt_2()
     enddo
 #endif
 
