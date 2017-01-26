@@ -180,8 +180,10 @@ if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
   if ($RESTART_LOCAL == 0) then
     mkdir -p $RUNDIR
 # This is a shortcut for Lustre file striping on NERSC.  "small" may
-# be more appropriate for smaller runs.
-    stripe_medium $RUNDIR
+# be more appropriate for smaller runs.  MS: For now it has been
+# commented since it can lead to crashes on edison after the
+# reformatting of the scratch directory in late 2016.
+#    stripe_medium $RUNDIR
   endif
   cd $RUNDIR
   cp -f $ROOT/runtime/$0 .
