@@ -11,7 +11,8 @@
 ! assign unique number to each set of boundary conditions
 ! MS: For now only periodic is used below.
 #define periodic 0
-
+#define gem_reconnection 1
+#define gem_3d 2
 
 ! Calculate the grid point below/to the left of a particle.
 define(GRIDX,&
