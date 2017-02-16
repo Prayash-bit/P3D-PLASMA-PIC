@@ -72,7 +72,7 @@ Subroutine energy()
     gamma=1/sqrt(1-(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
 #ifdef mult_species
-    ionmass = ibits(rvi%tag(i),56,8)
+    ionmass = ibits(rvi%tag(i),56,4)
 #endif
     ekin=ekin+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
   enddo
@@ -110,7 +110,7 @@ Subroutine energy()
   ionmass = 1
   do i=1,np_i
 #ifdef mult_species
-    ionmass = ibits(rvi%tag(i),56,8)
+    ionmass = ibits(rvi%tag(i),56,4)
 #endif
     ekin=ekin+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
   enddo

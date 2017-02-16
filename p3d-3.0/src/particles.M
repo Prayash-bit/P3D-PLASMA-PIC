@@ -306,10 +306,11 @@ Subroutine stepv(rv,np,charge_sign)
   call bound_b(b1x,b1y,b1z) 
 
 ! Negative charged particles have mass normalized to m_e
-  charge = real(charge_sign,kind=drk)
+  charge = real(1,kind=drk)
   mass = real(1,kind=drk)
   if (charge_sign .lt. 0) then
     mass = m_e*mass
+    charge = -1*charge
   endif
   basecharge = charge
   basemass = mass
@@ -323,8 +324,8 @@ Subroutine stepv(rv,np,charge_sign)
 ! differentiate between particle types.  They all need to be advanced
 ! in velocity.  Hence no if statement here.
 #ifdef mult_species
-    charge = basecharge*ibits(charge_sign*rv%tag(i),48,8)
-    mass = basemass*ibits(charge_sign*rv%tag(i),56,8)
+    charge = basecharge*ibits(rv%tag(i),60,3)
+    mass = basemass*ibits(rv%tag(i),56,4)
 #endif
 
     ex = FROMGRIDTEMPLATE(esx)!*(dt)/(2*mass)*charge
@@ -435,8 +436,8 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (abs(charge) .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
 
     TOGRIDTEMPLATE(`rho(',charge)
@@ -514,8 +515,8 @@ Subroutine calc_j(rv,np,charge,mass,reset)
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (abs(charge) .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
@@ -656,8 +657,8 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! include every particle.  Note that the endif associated with this
 ! statement is 30 lines down.
 #ifdef mult_species 
-    if (abs(charge)    .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass_in        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
 
 ! For relativistically correct pressure, add a gamma here

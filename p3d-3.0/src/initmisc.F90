@@ -657,6 +657,11 @@ Subroutine assigntag(rv,np,speciesmult)
   Integer :: number(nprocs), num(nprocs)
   Integer(kind=8) :: totalpart(-1:nprocs)
 
+  if (speciesmult .lt. 0) then
+    rv%tag(:) = ishft(int(1,8),63)
+  endif 
+
+
 ! Define array to store number of particles in each processor
   number(:) = 0
   number(myproc+1)=np
@@ -693,7 +698,7 @@ Subroutine assigntag(rv,np,speciesmult)
 ! are 0. 
 
   do i=1,np
-    rv%tag(i)=speciesmult*(rv%tag(i) + i + totalpart(myproc-1))
+    rv%tag(i) = rv%tag(i) + i + totalpart(myproc-1)
   enddo
   do i=np+1,maxparticles
     rv%tag(i)=0    ! May be overwritten by later calls of assigntag

@@ -149,7 +149,7 @@ Subroutine initialize()
 	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
 
-    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+    rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
   enddo
 
 ! Second species.  Note that it does not help balance the current
@@ -165,7 +165,7 @@ Subroutine initialize()
     call maxwellian(real(T_i,drk), real(massi2,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
-    rvi%tag(np_i) = ishft(ishft(int(massi2,8),8)+int(abs(qi2),8),48)
+    rvi%tag(np_i) = ishft(ishft(int(massi2,8),4)+int(abs(qi2),8),56)
   enddo
 
 ! Note added electrons to keep charge neutrality
@@ -190,7 +190,7 @@ Subroutine initialize()
       -T_e/(T_i+T_e)*(inter_jz-j(real(rve%inf(2,np_e),drk))) / &
                 (n_0*(1+pop2*qi2)) )
 
-    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
+    rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
   enddo
 
 #endif
@@ -214,7 +214,7 @@ Subroutine initialize()
         real(0.,drk),real(0.,drk), T_i/(T_i+T_e)* &
         j(real(rvi%inf(2,np_i),drk))/n(real(rvi%inf(2,np_i),drk)))
 
-      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
     endif
   enddo
 
@@ -237,7 +237,7 @@ Subroutine initialize()
         real(0.,drk), real(0.,drk), -T_e/(T_i+T_e)*&
         j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)))
 
-      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
     endif
   enddo
 
