@@ -165,7 +165,7 @@ Subroutine initialize()
     call maxwellian(real(T_i,drk), real(massi2,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
-    rvi%tag(np_i) = ishft(ishft(int(massi2,8),4)+int(abs(qi2),8),56)
+    rvi%tag(np_i) = ishft(ishft(int(abs(qi2),8),4)+int(massi2,8),56)
   enddo
 
 ! Note added electrons to keep charge neutrality

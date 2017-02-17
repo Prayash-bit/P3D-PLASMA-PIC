@@ -303,10 +303,10 @@ Program p3d
     if (mod(n,steps_per_tagout)== 0) printtag = .true.
 
 #ifndef stat_ions
-    call stepv(rvi,np_i,1)
+    call stepv(rvi,np_i)
     call stepx(rvi,np_i,printtag)
 #endif
-    call stepv(rve,np_e,-1)
+    call stepv(rve,np_e)
     call stepx(rve,np_e,printtag)
 
 #ifndef electrostatic

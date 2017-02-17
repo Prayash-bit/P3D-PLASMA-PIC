@@ -657,10 +657,10 @@ Subroutine assigntag(rv,np,speciesmult)
   Integer :: number(nprocs), num(nprocs)
   Integer(kind=8) :: totalpart(-1:nprocs)
 
+! Set the charge bit (the leftmost) to be negative if necessary.
   if (speciesmult .lt. 0) then
-    rv%tag(:) = ishft(int(1,8),63)
+    rv%tag(1:np) = ibset(rv%tag(1:np),63)
   endif 
-
 
 ! Define array to store number of particles in each processor
   number(:) = 0

@@ -276,7 +276,7 @@ End Subroutine stepx
 !                      step particles: velocities
 !-----------------------------------------------------------------------------
 
-Subroutine stepv(rv,np,charge_sign)
+Subroutine stepv(rv,np)
 ! steps particle velocities by dt 
 ! rv vector with positions and velocities, np number of particles on PE
 ! with charge_in and mass_in.  Note that negatively charged particles
@@ -305,15 +305,24 @@ Subroutine stepv(rv,np,charge_sign)
   call bound_e(esx,esy,esz)
   call bound_b(b1x,b1y,b1z) 
 
+! All particles in same rv have same charge sign.  Extract charge sign
+! bit here and convert to +1 or -1.
+  charge_sign = -2*ibits(rv%tag(1),63,1) + 1
+
 ! Negative charged particles have mass normalized to m_e
-  charge = real(1,kind=drk)
-  mass = real(1,kind=drk)
-  if (charge_sign .lt. 0) then
-    mass = m_e*mass
-    charge = -1*charge
+  if (charge_sign .eq. -1) then
+    mass = real(m_e,kind=drk)
+    charge = real(-1,kind=drk)
+  else if (charge_sign .eq. 1) then
+    mass = real(1,kind=drk)
+    charge = real(1,kind=drk)
+  else
+    print *, 'We should not be here (stepv)',charge_sign
   endif
+! basecharge and basemass are only used if mult_species is set
   basecharge = charge
   basemass = mass
+
 
   do i=1, np
     x = GRIDX
