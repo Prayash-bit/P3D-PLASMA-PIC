@@ -416,6 +416,7 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
   Logical :: reset
   Integer :: charge,mass
   Integer :: tag_fact
+  Real(kind=drk) :: weight
 
   call start_timer()
 
@@ -448,14 +449,15 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
+    weight = (ibits(rv%tag(i),48,8)+1)/256.d0
 
-    TOGRIDTEMPLATE(`rho(',charge)
+    TOGRIDTEMPLATE(`rho(',charge*weight)
 
 ! Include surface charges in rho.
     if (mc .ne. 0) then
       if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
         tmp=yp; yp=ym; ym=tmp
-	TOGRIDTEMPLATE(`rho(',charge*mc)
+	TOGRIDTEMPLATE(`rho(',charge*weight*mc)
       endif
     endif
 
@@ -495,6 +497,7 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   Real(kind=drk), Dimension(3) :: aux
   Integer :: charge,mass
   Integer :: tag_fact
+  Real(kind=drk) :: weight
   
   call start_timer()
 ! reset arrays for current density
@@ -528,14 +531,15 @@ Subroutine calc_j(rv,np,charge,mass,reset)
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
-    TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
+    weight = (ibits(rv%tag(i),48,8)+1)/256.d0
+    TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
 
 ! Include surface currents in J.
     if ((mcx.ne.0) .or. (mcy.ne.0) .or. (mcz.ne.0)) then
       if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
         tmp=yp; yp=ym; ym=tmp
         aux = aux*(/ mcx,mcy,mcz/)
-	TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
+	TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
       endif
     endif
 #ifdef mult_species
@@ -610,6 +614,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   Real(kind=drk), Dimension(3) :: aux2,aux3
   Integer :: mass_in,charge
   Integer :: tag_fact
+  Real(kind=drk) :: weight
   
   call start_timer()
 
@@ -669,6 +674,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
+    weight = (ibits(rv%tag(i),48,8)+1)/256.d0
 
 ! For relativistically correct pressure, add a gamma here
 #ifdef relativistic
@@ -680,18 +686,18 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
              rv%inf(6,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(5,i),&
 	     rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
 
-    TOGRIDTEMPLATE(`pressure(:,',mass*gamma*aux(:))
+    TOGRIDTEMPLATE(`pressure(:,',mass*weight*gamma*aux(:))
 
 ! This is the directed momentum; it will be subtracted off below
     aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     
-    TOGRIDTEMPLATE(`momentum(:,',mass*gamma*aux2(:))
-    TOGRIDTEMPLATE(`velocity(:,',aux2(:))
-    TOGRIDTEMPLATE(`density(',1.)
+    TOGRIDTEMPLATE(`momentum(:,',mass*weight*gamma*aux2(:))
+    TOGRIDTEMPLATE(`velocity(:,',weight*aux2(:))
+    TOGRIDTEMPLATE(`density(',weight*1.)
 
 #ifdef heatfluxmovies
     aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
-    TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*aux3(:))
+    TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*weight*aux3(:))
 #endif
 
 ! MS: I cannot think of any reason why we would fall into this case
