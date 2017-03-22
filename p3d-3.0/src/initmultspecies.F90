@@ -150,7 +150,7 @@ Subroutine initialize()
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
 
     rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
-    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(255,8),48)
+    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250,8),48)
   enddo
 
 ! Second species.  Note that it does not help balance the current
@@ -168,7 +168,7 @@ Subroutine initialize()
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
     rvi%tag(np_i) = ishft(ishft(int(abs(qi2),8),4)+int(massi2,8),56)
-!    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(255,8),48)
+!    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250,8),48)
     rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(2,8),48)
   enddo
 
@@ -195,7 +195,7 @@ Subroutine initialize()
                 (n_0*(1+pop2*qi2)) )
 
     rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
-    rve%tag(np_e) = rve%tag(np_e) + ishft(int(255,8),48)
+    rve%tag(np_e) = rve%tag(np_e) + ishft(int(250,8),48)
   enddo
 
 #endif
@@ -220,7 +220,7 @@ Subroutine initialize()
         j(real(rvi%inf(2,np_i),drk))/n(real(rvi%inf(2,np_i),drk)))
 
       rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
-      rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(255,8),48)
+      rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250,8),48)
     endif
   enddo
 
@@ -244,7 +244,7 @@ Subroutine initialize()
         j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)))
 
       rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
-      rve%tag(np_e) = rve%tag(np_e) + ishft(int(255,8),48)
+      rve%tag(np_e) = rve%tag(np_e) + ishft(int(250,8),48)
     endif
   enddo
 
