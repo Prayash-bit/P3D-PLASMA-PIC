@@ -67,7 +67,7 @@ Subroutine energy()
   ionmass = 1
 
   do i=1,np_i
-    weight = (ibits(rvi%tag(i),48,8)+1)/250.d0
+    weight = ibits(rvi%tag(i),48,8)/250.d0
 
 #ifdef mult_species
     ionmass = ibits(rvi%tag(i),56,4)
@@ -86,7 +86,7 @@ Subroutine energy()
 
 
   do i=1,np_e
-    weight = (ibits(rve%tag(i),48,8)+1)/250.d0
+    weight = ibits(rve%tag(i),48,8)/250.d0
 
 #ifdef relativistic
     gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
