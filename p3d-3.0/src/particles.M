@@ -449,7 +449,7 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
-    weight = (ibits(rv%tag(i),48,8)+1)/250.d0
+    weight = ibits(rv%tag(i),48,8)/250.d0
 
     TOGRIDTEMPLATE(`rho(',charge*weight)
 
@@ -531,7 +531,7 @@ Subroutine calc_j(rv,np,charge,mass,reset)
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
-    weight = (ibits(rv%tag(i),48,8)+1)/250.d0
+    weight = ibits(rv%tag(i),48,8)/250.d0
     TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
 
 ! Include surface currents in J.
@@ -674,7 +674,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
-    weight = (ibits(rv%tag(i),48,8)+1)/250.d0
+    weight = ibits(rv%tag(i),48,8)/250.d0
 
 ! For relativistically correct pressure, add a gamma here
 #ifdef relativistic
