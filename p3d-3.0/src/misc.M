@@ -13,6 +13,9 @@
 #define fullparticle
 #endif
 #endif
+#ifndef useweights
+#define weight 1
+#endif
 
 define(DX,`(&
   ($1(x+1,y,z)-$1(x-1,y,z))/(2*dx)&
@@ -39,13 +42,16 @@ Subroutine energy()
   Implicit none
 
   Integer :: i,x,y,z
-  Real(kind=drk) :: eem, ekin, eges, gamma, fact, weight
+  Real(kind=drk) :: eem, ekin, eges, gamma, fact
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
 #ifdef twofluid
   Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1) :: jtx,jty,jtz
 #endif
 #ifndef twofluid
   Integer :: ionmass
+#endif
+#ifdef useweights
+  Real(kind=drk) :: weight
 #endif
 
   Real(kind=drk) :: rhosum,intersum,totrho,residsum
@@ -67,7 +73,9 @@ Subroutine energy()
   ionmass = 1
 
   do i=1,np_i
-    weight = ibits(rvi%tag(i),48,8)/250.d0
+#ifdef useweights
+    weight = 1 - ibits(rvi%tag(i),48,8)/250.d0
+#endif
 
 #ifdef mult_species
     ionmass = ibits(rvi%tag(i),56,4)
@@ -86,7 +94,9 @@ Subroutine energy()
 
 
   do i=1,np_e
-    weight = ibits(rve%tag(i),48,8)/250.d0
+#ifdef useweights
+    weight = 1 - ibits(rve%tag(i),48,8)/250.d0
+#endif
 
 #ifdef relativistic
     gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)

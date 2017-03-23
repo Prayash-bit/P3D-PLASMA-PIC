@@ -122,7 +122,6 @@ Subroutine initialize()
   call bound_j(curl_x,curl_y,curl_z)
 
 
-
   np_i=0; np_e=0
 ! load particles, background density.  Note that the perturbation is
 ! made in the background density.  If there is no such thing, J will not
@@ -150,13 +149,11 @@ Subroutine initialize()
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
 
     rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
-    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250,8),48)
   enddo
 
 ! Second species.  Note that it does not help balance the current
 ! density.
-!  do i=nx*ny*nz*ppg+1,nx*ny*nz*ppg*(1+pop2)
-  do i=nx*ny*nz*ppg+1,nx*ny*nz*ppg*2
+  do i=nx*ny*nz*ppg+1,nx*ny*nz*ppg*(1+pop2/n_0/(weight2))
     np_i=np_i+1
     if (np_i .gt. maxparticles) then
       write(6,*) '***** init: particle buffer overflow *****'
@@ -168,12 +165,11 @@ Subroutine initialize()
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
     rvi%tag(np_i) = ishft(ishft(int(abs(qi2),8),4)+int(massi2,8),56)
-!    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250,8),48)
-    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(2,8),48)
+    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250*(1-weight2),8),48)
   enddo
 
 ! Note added electrons to keep charge neutrality
-  do i=1,nx*ny*nz*ppg*(1+pop2*qi2)
+  do i=1,nx*ny*nz*ppg*(1+pop2*qi2/n_0/weight2)
     np_e=np_e+1
     if (np_e .gt. maxparticles) then
       write(6,*) '***** init: particle buffer overflow *****'
@@ -195,7 +191,6 @@ Subroutine initialize()
                 (n_0*(1+pop2*qi2)) )
 
     rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
-    rve%tag(np_e) = rve%tag(np_e) + ishft(int(250,8),48)
   enddo
 
 #endif
@@ -220,7 +215,6 @@ Subroutine initialize()
         j(real(rvi%inf(2,np_i),drk))/n(real(rvi%inf(2,np_i),drk)))
 
       rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
-      rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250,8),48)
     endif
   enddo
 
@@ -244,11 +238,13 @@ Subroutine initialize()
         j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)))
 
       rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
-      rve%tag(np_e) = rve%tag(np_e) + ishft(int(250,8),48)
     endif
   enddo
 
+! n_avg is the number of particles corresponding to a density of 1.
   n_avg=ppg/n_0
+
+
 
 ! Forcing global charge neutrality is harder since particles can have
 ! different charges.  Uncomment and fix this up if deemed necessary.

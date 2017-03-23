@@ -7,6 +7,9 @@
 !*****************************************************************************
 
 #include "param"
+#ifndef useweights
+#define weight 1
+#endif
 
 ! assign unique number to each set of boundary conditions
 ! MS: For now only periodic is used below.
@@ -416,7 +419,9 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
   Logical :: reset
   Integer :: charge,mass
   Integer :: tag_fact
+#ifdef useweights
   Real(kind=drk) :: weight
+#endif
 
   call start_timer()
 
@@ -449,7 +454,9 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
-    weight = ibits(rv%tag(i),48,8)/250.d0
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#endif
 
     TOGRIDTEMPLATE(`rho(',charge*weight)
 
@@ -497,7 +504,9 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   Real(kind=drk), Dimension(3) :: aux
   Integer :: charge,mass
   Integer :: tag_fact
+#ifdef useweights
   Real(kind=drk) :: weight
+#endif
   
   call start_timer()
 ! reset arrays for current density
@@ -531,7 +540,9 @@ Subroutine calc_j(rv,np,charge,mass,reset)
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
-    weight = ibits(rv%tag(i),48,8)/250.d0
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#endif
     TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
 
 ! Include surface currents in J.
@@ -614,8 +625,10 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   Real(kind=drk), Dimension(3) :: aux2,aux3
   Integer :: mass_in,charge
   Integer :: tag_fact
+#ifdef useweights
   Real(kind=drk) :: weight
-  
+#endif  
+
   call start_timer()
 
   if (myproc .eq. 0 .and. stress_tensor) &
@@ -674,7 +687,9 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
-    weight = ibits(rv%tag(i),48,8)/250.d0
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#endif
 
 ! For relativistically correct pressure, add a gamma here
 #ifdef relativistic
