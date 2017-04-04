@@ -169,7 +169,7 @@ Subroutine initialize()
   enddo
 
 ! Note added electrons to keep charge neutrality
-  do i=1,nx*ny*nz*ppg*(1+pop2*qi2/n_0/weight2)
+  do i=1,nx*ny*nz*ppg*(1+pop2*qi2/n_0)
     np_e=np_e+1
     if (np_e .gt. maxparticles) then
       write(6,*) '***** init: particle buffer overflow *****'
@@ -192,7 +192,6 @@ Subroutine initialize()
 
     rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
   enddo
-
 #endif
 
 ! load ions in current sheets
