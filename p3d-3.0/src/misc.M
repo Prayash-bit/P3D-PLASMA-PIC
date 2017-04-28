@@ -101,7 +101,7 @@ Subroutine energy()
 #ifdef relativistic
     gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
-    ekin=ekin+(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg*m_e
+    ekin=ekin+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg
 #else
     ekin = m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
 #endif
