@@ -137,7 +137,7 @@ Subroutine initialize()
        rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
     rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
-    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(ceiling(250*n_0/nsup),8),48)
+    rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(ceiling(250*(1.d0-n_0/nsup)),8),48)
 !int(250*(1-weight2),8)
 !,48)
 
@@ -149,7 +149,7 @@ Subroutine initialize()
        rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
 
     rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
-    rve%tag(np_e) = rve%tag(np_e) + ishft(int(ceiling(250*n_0/nsup),8),48)
+    rve%tag(np_e) = rve%tag(np_e) + ishft(int(ceiling(250*(1.d0-n_0/nsup)),8),48)
 
   enddo
 #endif
@@ -164,15 +164,16 @@ Subroutine initialize()
     endif
 !        accept or reject particle according to local density
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
-    if (rand_num()*nsup .ge. n(real(rvi%inf(2,np_i),drk))) then
-      np_i=np_i-1
-      np_e=np_e-1
-    else
+!    if (rand_num()*nsup .ge. n(real(rvi%inf(2,np_i),drk))) then
+!      np_i=np_i-1
+!      np_e=np_e-1
+!    else
       call maxwellian2(real(T_i,drk),real(1.,drk),real(0.,drk), &
         real(0.,drk), real(-2*T_i/w0,drk),&
         rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
       rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
+      rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(ceiling(250*(1.d0-n(real(rvi%inf(2,np_i),drk))/nsup)),8),48)
 
       rve%inf(1:3,np_e) = rvi%inf(1:3,np_i)
       call maxwellian2(real(T_e,drk),real(m_e,drk),real(0.,drk), &
@@ -180,7 +181,10 @@ Subroutine initialize()
         rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
 
       rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
-    endif
+      rve%tag(np_e) = rve%tag(np_e) + ishft(int(ceiling(250*(1.d0-n(real(rve%inf(2,np_e),drk))/nsup)),8),48)
+!      rve%tag(np_e) = rve%tag(np_e) + ishft(int(ceiling(250*(1.d0-n_0/nsup)),8),48)
+
+!    endif
   enddo
 
   n_avg=ppg!/n_0
