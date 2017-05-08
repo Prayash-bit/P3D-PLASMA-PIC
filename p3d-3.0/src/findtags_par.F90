@@ -174,6 +174,7 @@ Subroutine diagparticles(inchannel,elow,mass,charge)
           stop
         endif
     enddo
+
 ! analyse particle buffer
     do i=1,np
       if (rv%inf(1,i) .ge. xmin*lx .and. rv%inf(1,i) .le. xmax*lx .and. &
@@ -189,18 +190,12 @@ Subroutine diagparticles(inchannel,elow,mass,charge)
 #else
         kin_en = vbyc_sq/2.
 #endif
+
 	if (kin_en .gt. elow) then
-	  if (rv%tag(i) .gt. 0) then
- 	    massp=ishft(rv%tag(i),-56)
-	    chargep=ishft(ishft(rv%tag(i),8),-56)
-	  else
-	    rv%tag(i)=-1*rv%tag(i)
-	    massp=ishft(rv%tag(i),-56)
-	    chargep=ishft(ishft(rv%tag(i),8),-56)
-	    rv%tag(i)=-1*rv%tag(i)
-	  endif
-! MS: Add mass contribution here.
+          chargep = ibits(rv%tag(i),48,8)
+          massp = ibits(rv%tag(i),56,7)
           kin_en = kin_en * massp
+          if (rv%tag(i) .lt. 0) kin_en = kin_en*m_e
 	  if (massp .eq. mass .and. chargep .eq. charge) then
 	    write(chkk,"(I20,2I,7G14.6)") &
   	      rv%tag(i),massp,chargep,kin_en,rv%inf(1:6,i)
