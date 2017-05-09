@@ -293,6 +293,7 @@ Subroutine stepv(rv,np,charge_sign)
   Real(kind=drk), Dimension(3) :: tmp
   Integer :: charge_sign
   Real(kind=drk) :: charge,mass,basecharge,basemass
+  Real(kind=prk), Dimension(np) :: g2
 
   call start_timer()
 ! smooth electric field, update boundary layers
@@ -347,9 +348,11 @@ Subroutine stepv(rv,np,charge_sign)
 #else
     gamma=1.
 #endif
+
     rv%inf(4,i) = rv%inf(4,i)*gamma+ex
     rv%inf(5,i) = rv%inf(5,i)*gamma+ey
     rv%inf(6,i) = rv%inf(6,i)*gamma+ez
+
 ! magnetic rotation, matrix A: transpose a1, inverse a2/a
 #ifdef relativistic
 ! reduce rotation angle by factor gamma
@@ -372,7 +375,6 @@ Subroutine stepv(rv,np,charge_sign)
     rv%inf(4,i) = rv%inf(4,i)+ex
     rv%inf(5,i) = rv%inf(5,i)+ey
     rv%inf(6,i) = rv%inf(6,i)+ez
-!enddo
 
 #ifdef relativistic
 ! convert relativistic momentum into velocity
@@ -381,6 +383,7 @@ Subroutine stepv(rv,np,charge_sign)
 #endif
 
   enddo
+
   call stop_timer(t_stepv,n_stepv)
 End Subroutine stepv
 
