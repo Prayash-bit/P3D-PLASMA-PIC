@@ -23,7 +23,7 @@
 ; This script strips information from the parameter file, figures out
 ; which frames of the movie to view.  Very stable, same for 2D and 3D,
 ; and probably does not need to be changed.
-@~/idlcodes/moviesetupscript
+@moviesetupscript
 
 ; Sanity check
 IF (nz*pez eq 1) THEN BEGIN
@@ -35,7 +35,7 @@ ENDIF
 
 ; Setting the sub-region of a frame to be read (default is the
 ; entire frame).
-@~/idlcodes/movieregionscript
+@movieregionscript
 
 n1tot=nx2-nx1+1
 n2tot=ny2-ny1+1
@@ -75,7 +75,7 @@ FOR filecount = 0,n_elements(filearr)-1 DO BEGIN
 
 ; Standard code for reading log files and normalizing movies.  Now all
 ; in one place for ease of updating. Should work for 2D and 3D.
-@~/idlcodes/movienormalizescript
+@movienormalizescript
 ENDFOR
 
 ; No display window or movie options here.  Use movie3d.pro for those.
