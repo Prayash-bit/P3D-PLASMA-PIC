@@ -51,7 +51,7 @@ endsw
 set REUSE=0
 set XMIN=0.
 set XMAX=1.
-set YMIN=0
+set YMIN=0.
 set YMAX=1.
 set ZMIN=0.
 set ZMAX=1.
@@ -62,7 +62,7 @@ set MASSE=1
 set CHARGEI=1
 set CHARGEE=1
 
-set RUN=1024
+set RUN=gem
 set FILE=001
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
