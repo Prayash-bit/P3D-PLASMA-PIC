@@ -7,6 +7,9 @@
 !*****************************************************************************
 
 #include "param"
+#ifndef useweights
+#define weight 1
+#endif
 
 ! assign unique number to each set of boundary conditions
 ! MS: For now only periodic is used below.
@@ -276,7 +279,7 @@ End Subroutine stepx
 !                      step particles: velocities
 !-----------------------------------------------------------------------------
 
-Subroutine stepv(rv,np,charge_sign)
+Subroutine stepv(rv,np)
 ! steps particle velocities by dt 
 ! rv vector with positions and velocities, np number of particles on PE
 ! with charge_in and mass_in.  Note that negatively charged particles
@@ -305,14 +308,24 @@ Subroutine stepv(rv,np,charge_sign)
   call bound_e(esx,esy,esz)
   call bound_b(b1x,b1y,b1z) 
 
+! All particles in same rv have same charge sign.  Extract charge sign
+! bit here and convert to +1 or -1.
+  charge_sign = -2*ibits(rv%tag(1),63,1) + 1
+
 ! Negative charged particles have mass normalized to m_e
-  charge = real(charge_sign,kind=drk)
-  mass = real(1,kind=drk)
-  if (charge_sign .lt. 0) then
-    mass = m_e*mass
+  if (charge_sign .eq. -1) then
+    mass = real(m_e,kind=drk)
+    charge = real(-1,kind=drk)
+  else if (charge_sign .eq. 1) then
+    mass = real(1,kind=drk)
+    charge = real(1,kind=drk)
+  else
+    print *, 'We should not be here (stepv)',charge_sign
   endif
+! basecharge and basemass are only used if mult_species is set
   basecharge = charge
   basemass = mass
+
 
   do i=1, np
     x = GRIDX
@@ -323,8 +336,8 @@ Subroutine stepv(rv,np,charge_sign)
 ! differentiate between particle types.  They all need to be advanced
 ! in velocity.  Hence no if statement here.
 #ifdef mult_species
-    charge = basecharge*ibits(charge_sign*rv%tag(i),48,8)
-    mass = basemass*ibits(charge_sign*rv%tag(i),56,8)
+    charge = basecharge*ibits(rv%tag(i),60,3)
+    mass = basemass*ibits(rv%tag(i),56,4)
 #endif
 
     ex = FROMGRIDTEMPLATE(esx)!*(dt)/(2*mass)*charge
@@ -408,6 +421,9 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
   Logical :: reset
   Integer :: charge,mass
   Integer :: tag_fact
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif
 
   call start_timer()
 
@@ -437,17 +453,20 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (abs(charge) .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
+#endif
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
 #endif
 
-    TOGRIDTEMPLATE(`rho(',charge)
+    TOGRIDTEMPLATE(`rho(',charge*weight)
 
 ! Include surface charges in rho.
     if (mc .ne. 0) then
       if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
         tmp=yp; yp=ym; ym=tmp
-	TOGRIDTEMPLATE(`rho(',charge*mc)
+	TOGRIDTEMPLATE(`rho(',charge*weight*mc)
       endif
     endif
 
@@ -487,6 +506,9 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   Real(kind=drk), Dimension(3) :: aux
   Integer :: charge,mass
   Integer :: tag_fact
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif
   
   call start_timer()
 ! reset arrays for current density
@@ -516,18 +538,21 @@ Subroutine calc_j(rv,np,charge,mass,reset)
 ! include every particle.  Note that the endif associated with this
 ! statement is 10 lines down.
 #ifdef mult_species 
-    if (abs(charge) .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
     aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
-    TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#endif
+    TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
 
 ! Include surface currents in J.
     if ((mcx.ne.0) .or. (mcy.ne.0) .or. (mcz.ne.0)) then
       if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
         tmp=yp; yp=ym; ym=tmp
         aux = aux*(/ mcx,mcy,mcz/)
-	TOGRIDTEMPLATE(`curden(:,',charge*aux(:))
+	TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
       endif
     endif
 #ifdef mult_species
@@ -602,7 +627,10 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   Real(kind=drk), Dimension(3) :: aux2,aux3
   Integer :: mass_in,charge
   Integer :: tag_fact
-  
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif  
+
   call start_timer()
 
   if (myproc .eq. 0 .and. stress_tensor) &
@@ -658,8 +686,11 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! include every particle.  Note that the endif associated with this
 ! statement is 30 lines down.
 #ifdef mult_species 
-    if (abs(charge)    .eq. ibits(tag_fact*rv%tag(i),48,8) .and. &
-        mass_in        .eq. ibits(tag_fact*rv%tag(i),56,8)) then
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
+#endif
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
 #endif
 
 ! For relativistically correct pressure, add a gamma here
@@ -672,18 +703,18 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
              rv%inf(6,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(5,i),&
 	     rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
 
-    TOGRIDTEMPLATE(`pressure(:,',mass*gamma*aux(:))
+    TOGRIDTEMPLATE(`pressure(:,',mass*weight*gamma*aux(:))
 
 ! This is the directed momentum; it will be subtracted off below
     aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     
-    TOGRIDTEMPLATE(`momentum(:,',mass*gamma*aux2(:))
-    TOGRIDTEMPLATE(`velocity(:,',aux2(:))
-    TOGRIDTEMPLATE(`density(',1.)
+    TOGRIDTEMPLATE(`momentum(:,',mass*weight*gamma*aux2(:))
+    TOGRIDTEMPLATE(`velocity(:,',weight*aux2(:))
+    TOGRIDTEMPLATE(`density(',weight*1.)
 
 #ifdef heatfluxmovies
     aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
-    TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*aux3(:))
+    TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*weight*aux3(:))
 #endif
 
 ! MS: I cannot think of any reason why we would fall into this case

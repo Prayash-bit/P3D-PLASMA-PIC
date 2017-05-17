@@ -13,6 +13,9 @@
 #define fullparticle
 #endif
 #endif
+#ifndef useweights
+#define weight 1
+#endif
 
 define(DX,`(&
   ($1(x+1,y,z)-$1(x-1,y,z))/(2*dx)&
@@ -47,6 +50,9 @@ Subroutine energy()
 #ifndef twofluid
   Integer :: ionmass
 #endif
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif
 
   Real(kind=drk) :: rhosum,intersum,totrho,residsum
 
@@ -65,25 +71,42 @@ Subroutine energy()
 ! in the (usual) movies.
   ekin=0.
   ionmass = 1
-#ifdef relativistic
+
   do i=1,np_i
+#ifdef useweights
+    weight = 1 - ibits(rvi%tag(i),48,8)/250.d0
+#endif
+
+#ifdef mult_species
+    ionmass = ibits(rvi%tag(i),56,4)
+#endif
+
+#ifdef relativistic
 ! MS: gamma and fact are prone to round-off error (especially for
 ! ions).  But they are still better than KE = (gamma-1)mc^2.
     gamma=1/sqrt(1-(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
-#ifdef mult_species
-    ionmass = ibits(rvi%tag(i),56,8)
+    ekin=ekin+ionmass*weight*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
+#else
+    ekin=ekin+ionmass*weight*sum(rvi%inf(4:6,i)**2)/(2*n_avg)
 #endif
-    ekin=ekin+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
   enddo
+
+
   do i=1,np_e
+#ifdef useweights
+    weight = 1 - ibits(rve%tag(i),48,8)/250.d0
+#endif
+
+#ifdef relativistic
     gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
-    ekin=ekin+(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg*m_e
-  enddo
+    ekin=ekin+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg
 #else
-  ekin = (sum(rvi%inf(4:6,1:np_i)**2) + m_e*sum(rve%inf(4:6,1:np_e)**2))/(2*n_avg)
+    ekin = m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
 #endif
+  enddo
+
 ! total energy density
   eem=totalsum(eem)*(dx*dy*dz)/(lx*ly*lz) 
   ekin=totalsum(ekin)*(dx*dy*dz)/(lx*ly*lz) 
@@ -110,7 +133,7 @@ Subroutine energy()
   ionmass = 1
   do i=1,np_i
 #ifdef mult_species
-    ionmass = ibits(rvi%tag(i),56,8)
+    ionmass = ibits(rvi%tag(i),56,4)
 #endif
     ekin=ekin+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
   enddo
