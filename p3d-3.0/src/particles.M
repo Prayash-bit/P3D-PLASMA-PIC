@@ -293,7 +293,6 @@ Subroutine stepv(rv,np,charge_sign)
   Real(kind=drk), Dimension(3) :: tmp
   Integer :: charge_sign
   Real(kind=drk) :: charge,mass,basecharge,basemass
-  Real(kind=prk), Dimension(np) :: g2
 
   call start_timer()
 ! smooth electric field, update boundary layers
