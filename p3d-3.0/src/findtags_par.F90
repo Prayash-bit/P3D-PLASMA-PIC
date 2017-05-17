@@ -192,8 +192,8 @@ Subroutine diagparticles(inchannel,elow,mass,charge)
 #endif
 
 	if (kin_en .gt. elow) then
-          chargep = ibits(rv%tag(i),48,8)
-          massp = ibits(rv%tag(i),56,7)
+          chargep = ibits(rv%tag(i),60,3)
+          massp = ibits(rv%tag(i),56,4)
           kin_en = kin_en * massp
           if (rv%tag(i) .lt. 0) kin_en = kin_en*m_e
 	  if (massp .eq. mass .and. chargep .eq. charge) then
