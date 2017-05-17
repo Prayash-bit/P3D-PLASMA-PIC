@@ -49,7 +49,7 @@ Subroutine volume_z(f,fh,unit2,offset)
   enddo; enddo; enddo
   lmax=totalmax(lmax); lmin=totalmin(lmin)
 
-  if (abs(lmin-lmax) .lt. eps) then
+  if (abs(lmin-lmax) .lt. spacing(lmin)) then
 #ifdef double_byte
     char_f = int(0,2)
 #elif defined four_byte

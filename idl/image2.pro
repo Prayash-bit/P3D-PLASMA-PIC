@@ -12,7 +12,7 @@ pro image2, a, x, y,$
     NOASPECT = noaspect, INTERP = interp, CUBIC=cubic, title=title, $
     xtitle=xtitle,ytitle=ytitle,subtitle=subtitle,minvalue=minvalue,$
     maxvalue=maxvalue,xmargin=xmargin,ymargin=ymargin,nofft=nofft,$
-   _EXTRA=extra
+    mirror=mirror,position=position,noerase=noerase,_EXTRA=extra
   
 ; CALLING SEQUENCE:
 ;	IMAGE2, A
@@ -84,8 +84,11 @@ pro image2, a, x, y,$
 ;       directions.  This makes small arrays, e.g., [[0,1],[2,3]]
 ;       display correctly. (5) Change the code for setting defaults to
 ;       be simpler. (6) Add NOFFT keyword
-;-
-  
+;    M. Swisdak: Added mirror keyword to make max and min values have
+;       same absolute value.  (Idea based on Joel Dahlin). March 2016.
+;    M. Swisdak: Add position and noerase keyword functionality.  Not
+;       fully tested, but seems to work properly.  April 2017.  
+   
 ; Return to caller if an error occurs  
   on_error,2
 
@@ -170,6 +173,13 @@ pro image2, a, x, y,$
   if size(a,/type) eq 1 then begin 
     ba = bytscl(a,top=ncol-1)
   endif else begin
+    if n_elements(mirror) ne 0 then begin
+      maxvalue = max(abs([maxvalue,minvalue]))
+      minvalue = -maxvalue
+; Since the min and max used to make the color table is not the same
+; as the min and max printed in the title, print these to screen.
+      print,'Min and max used for color table:',minvalue,maxvalue
+    endif
     if maxvalue eq minvalue then ba = 0*ba+minvalue $
     else $
 ; As pointed out by Joel Dahlin, this is needed for minvalue and
@@ -182,9 +192,17 @@ pro image2, a, x, y,$
 ;Set window size. Even though nothing is plotted, this needs to be
 ;here to define the plot window plus the xmargin and ymargin keywords.
 ;Otherwise tv gets its knickers in a wad.
-  plot,[[0,0],[1,1]],/nodata,xstyle=4,ystyle=4,$
-    xmargin=xmargin,ymargin=ymargin
-  
+
+; MS: Add position keyword functionality.  This seems to work, but its
+; interactions with other keywords has not been fully tested.
+  if (n_elements(position) eq 0) then begin
+    plot,[[0,0],[1,1]],/nodata,xstyle=4,ystyle=4,$
+      xmargin=xmargin,ymargin=ymargin,noerase=noerase
+  endif else begin
+    plot,[[0,0],[1,1]],/nodata,xstyle=4,ystyle=4,$
+      position=position,noerase=noerase
+  endelse
+
 ; Get size of window in device units  
   px = !x.window * !d.x_vsize
   py = !y.window * !d.y_vsize

@@ -39,7 +39,7 @@ Program vdistgyro_par
   Use Bfields
   Implicit None
   Character*16 :: filename, argbuf
-  Integer :: count,n1,n2,n3,n4,n5,ch,i
+  Integer :: count,nn1,nn2,n3,n4,n5,ch,i
   Real(kind=drk), Dimension(-vbin:vbin) :: vipar,vepar
   Real(kind=drk), Dimension(-vbin:vbin) :: pipar,pepar
   Real(kind=drk), Dimension(0:vbin) :: viperp,veperp
@@ -119,11 +119,11 @@ Program vdistgyro_par
     unit(ch)=30+ch
     write(filename,"(a,'-',i3.3,'.',i3.3)") head, ch, count
     open(unit=unit(ch),file=filename,action='read',form='unformatted')
-    read(unit(ch)) t,n_avg,n1,n2,n3,n4,n5
-    if (n1 .ne. nx*pex .or. n2 .ne. ny*pey .or. n3 .ne. nz*pez &
+    read(unit(ch)) t,n_avg,nn1,nn2,n3,n4,n5
+    if (nn1 .ne. nx*pex .or. nn2 .ne. ny*pey .or. n3 .ne. nz*pez &
                      .or. n4 .ne. bufsize .or. n5 .ne. nchannels) then
       write(6,*) '***** vdistgyro_par: input-file incompatible *****'
-      write(6,*) n1,nx,pex,n2,ny,pey,n3,nz,pez,n4,bufsize,n5,nchannels
+      write(6,*) nn1,nx,pex,nn2,ny,pey,n3,nz,pez,n4,bufsize,n5,nchannels
       call MPI_Finalize(mpi_err)
       stop
     endif

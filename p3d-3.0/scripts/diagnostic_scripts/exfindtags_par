@@ -45,9 +45,10 @@ endsw
 
 # MASSI and CHARGEI are both 1 for protons and are to be used for
 # postively-charged particles.  MASSE and CHARGEE are both 1 for
-# electrons and are used for negatively charge particles.
-# EMINI and EMINE are normalized to mc^2, where m is either the proton
-# or electron mass and c is from the param file.
+# electrons and are used for negatively charge particles.  EMINI and
+# EMINE are normalized in this routine to gamma*c^2 = 0.5*v^2.  The
+# kinetic energy printed in the output file will have the correct mass
+# included.
 set REUSE=0
 set XMIN=0.
 set XMAX=1.
@@ -55,8 +56,8 @@ set YMIN=0.
 set YMAX=1.
 set ZMIN=0.
 set ZMAX=1.
-set EMINI=1.
-set EMINE=3.
+set EMINI=0.1
+set EMINE=1.
 set MASSI=1
 set MASSE=1
 set CHARGEI=1

@@ -267,4 +267,17 @@ Program consistency_check
   #endif
 #endif
 
+! MS: huge returns a large number of the same type as the input.  The
+! +10 is enough to prevent reals or doubles from equaling zero.
+if ( (lx+10)/huge(lx) .eq. 0 .or. (ly+10)/huge(ly) .eq. 0 &
+   .or. (lz+10)/huge(lz) .eq. 0) then
+      write(6,*)
+      write(6,*) '*************************************************'
+      write(6,*) '       lx, ly, and/or lz may be an integer.      '
+      write(6,*) '    This will probably cause the code to crash.  '
+      write(6,*) '*************************************************'
+      write(6,*)
+endif
+
+
 End Program consistency_check
