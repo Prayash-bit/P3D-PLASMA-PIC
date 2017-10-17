@@ -103,11 +103,12 @@ Subroutine unisph(v,vx,vy,vz)
 
 ! Output is single precision to agree with particle array.
 
-! This method comes from Knop (CACM 13, 326 (1970)) and Knuth, The Art
-! of Scientific Computing, vol. 2, 3rd ed., p. 136.  It generates a
-! direction vector distributed uniformly over the unit sphere and, as
-! a bonus, uses fewer compares and calls to rand_num than previous
-! methods.
+! This method comes from Knop (CACM 13, 326 (1970)) and the
+! improvement noted in Knuth, The Art of Scientific Computing, vol. 2,
+! 3rd ed., p. 136, the latter of which references Schrack (CACM, 15,
+! 468 (1972)).  It generates a direction vector distributed uniformly
+! over the unit sphere and, as a bonus, uses fewer compares and calls
+! to rand_num than previous methods.
 
   reject =.true.
   do while (reject) 
@@ -164,7 +165,15 @@ Contains
     endif
     gammau = 1./sqrt(1-magu**2)
     pu = magu*gammau
-    Agam = A*gammau
+
+! MS: If one follows the definitions of the relativistic Maxwellian
+!    and evaluation of the pressure in Wright and Hadley, then the
+!    lab-frame temperature (the temperature one would normally put
+!    into maxwellian2) needs to be raised by a factor of gammau to
+!    give the correct results.  Rather than expect the user to realize
+!    this, take care of it here.  It has the nice side benefit of
+!    making Agam = A Agam = A*gammau
+    Agam = A
 
 ! Newton-Raphson tolerance
     tol = 1.d-12
@@ -346,7 +355,7 @@ Contains
     ! Swisdak) since it is just a multiplicative constant.
 
     ! Because of sneakery, the above is not quite true.  This routine
-    ! actually returns log(f) - (log(pm) - 1) and the derivative,
+    ! actually returns log(f) - (log(f(pm)) - 1) and the derivative,
     ! where pm is the mode of the stationary relativistic Maxwellian.
     ! Doing so allows the use of this function in multiple places
     ! rather than defining multiple copies that only differ in the
