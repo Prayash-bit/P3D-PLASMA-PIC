@@ -1,0 +1,75 @@
+! choose two-fluid mode
+#define twofluid
+
+! Precision of Real Numbers
+! default:
+#define drk 8
+! Particles:
+#define prk 4
+
+! box dimensions
+! processors in each space directions
+#define pex 8
+#define pey 4
+#define pez 1
+! grid points per processor (power of two in each direction highly recommended)
+! nz must be power of two, nx and should be powers of two for multigrid
+! if nz=1 set pez=1 (2D case)
+#define nx 64
+#define ny 128
+#define nz 1
+! box dimensions
+#define lx 25.6
+#define ly 25.6
+#define lz 1.
+
+! physical and numerical parameters
+#define d_e2 0.04
+#define gam_e 5./3
+#define gam_i 5./3
+#define dt 0.001
+#define boundary_condition periodic
+#define D_b 3.e-5
+#define D_j 3.e-5
+#define D_n 3.e-5
+#define D_pe 3.e-5
+#define D_pi 3.e-5
+#define n_base 0.05
+
+! initialization parameters
+#define init_scheme initharris-f
+#define T_e 1./12
+#define T_i 5./12
+#define w0 0.5
+#define psi0 0.1
+#define n_0 0.5
+
+! movie diagnostics
+#define movie_header "movie_twofluid3.0.h" 
+!#define movieout 0.2
+#define n_movieout 500
+#define double_byte
+
+! other definitions: diagnostic and miscellaneous
+#define head 'p3d'
+#define bufsize 5000
+#define nchannels 4
+#define maxruntime 5000
+#define diagout 0.02
+#define USE_IO_V2
+
+! multigrid parameters
+#define nu1 2
+#define nu2 2
+#define nu3 2
+#define maxiter 1000
+#define eps 1e-5
+#define norm_res
+#define mgverbose
+!define mgverbose2
+#define alt_restrict_prolong
+#define miniter 3
+#define fixiter 2
+#define fixedsteps 5
+#define GS_LEX
+!define WCYCLE
