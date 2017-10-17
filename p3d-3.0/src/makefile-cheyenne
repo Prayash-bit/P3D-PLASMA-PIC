@@ -11,10 +11,10 @@ CF90FLAGS   = $(OPTIMIZE)
 CF          = mpif90 $(CF90FLAGS)
 SER_F       = ifort
 
-OBJS_INIT_BASE = nraux.o ran_num.o modules.o inout.o misc.o multigrid.o boundary.o initmisc.o $(initfile).o 
+OBJS_INIT_BASE = nraux.o ran_num.o modules.o inout.o misc.o multigrid.o boundary.o $(initfile).o 
 OBJS_INIT_FLUID = $(OBJS_INIT_BASE) init-twofluid.o initharris-f.o
-OBJS_INIT_HYB = $(OBJS_INIT_BASE) particles.o init-hybrid.o initharris-h.o 
-OBJS_INIT_PART = $(OBJS_INIT_BASE) particles.o maxwell.o init.o
+OBJS_INIT_HYB = $(OBJS_INIT_BASE) particles.o init-hybrid.o initharris-h.o initmisc.o
+OBJS_INIT_PART = $(OBJS_INIT_BASE) particles.o maxwell.o init.o initmisc.o
 
 OBJS_BASE = nraux.o ran_num.o modules.o inout.o multigrid.o movie.o misc.o boundary.o 
 OBJS_FLUID = $(OBJS_BASE) twofluid.o p3d-twofluid.o
