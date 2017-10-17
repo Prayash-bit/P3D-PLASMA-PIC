@@ -279,5 +279,4 @@ if ( (lx+10)/huge(lx) .eq. 0 .or. (ly+10)/huge(ly) .eq. 0 &
       write(6,*)
 endif
 
-
 End Program consistency_check

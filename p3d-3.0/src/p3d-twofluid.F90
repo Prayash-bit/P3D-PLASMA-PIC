@@ -167,6 +167,11 @@ Program p3d_twofluid
 
 ! read start-up file
   call input(filecount,.true.)
+
+! MS: Move timer initialization to here (rather than start of main                   
+! loop) to get more accurate measurement. 
+  call init_timer()
+
 ! fix divergence of b
   call divergence(b1x,b1y,b1z)
 ! initialize b2, j2, pe2, pi2, n2
@@ -185,7 +190,6 @@ Program p3d_twofluid
 #undef movie_write
   endif
 ! main loop
-  call init_timer()
   do n=1,nsteps
     call energy()
     call steptwofluid(mod(n,fixedsteps)>0)
@@ -213,13 +217,15 @@ Program p3d_twofluid
 ! write output file
   filecount=filecount+1
   call output(filecount,.true.)
-  call read_timer()
+
 ! close movie-files
-  if (myproc == 0) then
+!  if (myproc == 0) then
 #define movie_close
 #include movie_header
 #undef movie_close
-  endif
+!  endif
+
+  call read_timer()
   call MPI_Finalize(mpi_err)
 End Program p3d_twofluid
 
@@ -245,5 +251,6 @@ Subroutine our_getarg(num,buf)
 #ifdef HITACHI
   call getarg(num+1,buf)
 #endif
+  call getarg(num,buf)
 
 End Subroutine our_getarg

@@ -190,10 +190,10 @@
 #endif
 
 ! Added at the recommendation of NERSCs Jonathan Carter
-  disp = sizes(1)*sizes(2)*sizes(3)
-  do i_movie = 1,nmovies
-    call MPI_FILE_PREALLOCATE(fh(i_movie), disp, mpi_err)
-  end do
+!  disp = sizes(1)*sizes(2)*sizes(3)
+!  do i_movie = 1,nmovies
+!    call MPI_FILE_PREALLOCATE(fh(i_movie), disp, mpi_err)
+!  end do
 
 ! The displacement must be of the type specified in the header.
   disp = 0
