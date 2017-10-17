@@ -84,6 +84,11 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
       junk = fltarr(2,40)
       marker = 'pic'
     ENDCASE
+    'movie_twofluid3.0.h': BEGIN
+      IF (nlines ne 9*ntimes) THEN renorm=0
+      junk = fltarr(2,9)
+      marker = 'twofluid'
+    ENDCASE
     ELSE: BEGIN
       print,'Uh-oh! Unknown type of normalization file.'
       stop
@@ -108,18 +113,32 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
     pos = strpos(file,'.',6)
     varname = strmid(file,6,pos-6)
 
-    CASE varname OF
-      'rho': num = 0
-      'jx': num = 1
-      'jy': num = 2
-      'jz': num = 3
-      'bx': num = 4
-      'by': num = 5
-      'bz': num = 6
-      'ex': num = 7
-      'ey': num = 8
-      'ez': num = 9
-      'ni': BEGIN
+    IF (marker eq 'twofluid') THEN BEGIN
+      CASE varname OF
+        'n': num = 0
+        'jix': num = 1
+        'jiy': num = 2
+        'jiz': num = 3
+        'bx': num = 4
+        'by': num = 5
+        'bz': num = 6
+        'pe': num = 7
+        'pi': num = 8
+       ENDCASE
+    ENDIF ELSE BEGIN
+
+      CASE varname OF
+        'rho': num = 0
+        'jx': num = 1
+        'jy': num = 2
+        'jz': num = 3
+        'bx': num = 4
+        'by': num = 5
+        'bz': num = 6
+        'ex': num = 7
+        'ey': num = 8
+        'ez': num = 9
+        'ni': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 20
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
@@ -131,54 +150,54 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = 10 
                 ENDELSE
-	      print
-	      print
-	      print
-	      print,'***************************************************************'
-              print,'** Warning: Despite name, this variable is |charge density|. **'
-	      print,'***************************************************************'
-	      print
-	      print
-              print
-             END
-      'ne': BEGIN
-      	      IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	        num = 10 ELSE num=11
-	      print
-	      print
-	      print
-	      print,'***************************************************************'
-              print,'** Warning: Despite name, this variable is |charge density|. **'
-	      print,'***************************************************************'
-	      print
-	      print
-	      print
-            END
-      'jex': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	     num = 11 ELSE num=12
-      'jey': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	     num = 12 ELSE num=13
-      'jez': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	     num = 13 ELSE num=14
-      'pexx': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	      num = 14 ELSE num=-1
-      'peyy': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	      num = 15 ELSE num=-1
-      'pezz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	      num = 16 ELSE num=-1
-      'pexy': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	      num = 17 ELSE num=-1
-      'peyz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	      num = 18 ELSE num=-1
-      'pexz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
-      	      num = 19 ELSE num=-1
-      'qex': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 20 ELSE num=-1
-      'qey': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 21 ELSE num=-1
-      'qez': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 22 ELSE num=-1
-      'jix': BEGIN
+	        print
+	        print
+	        print
+	        print,'***************************************************************'
+                print,'** Warning: Despite name, this variable is |charge density|. **'
+	        print,'***************************************************************'
+	        print
+	        print
+                print
+              END
+        'ne': BEGIN
+        	IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+      	          num = 10 ELSE num=11
+  	        print
+  	        print
+	        print
+	        print,'***************************************************************'
+                print,'** Warning: Despite name, this variable is |charge density|. **'
+	        print,'***************************************************************'
+	        print
+	        print
+	        print
+              END
+        'jex': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	     num = 11 ELSE num=12
+        'jey': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	     num = 12 ELSE num=13
+        'jez': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	     num = 13 ELSE num=14
+        'pexx': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	      num = 14 ELSE num=-1
+        'peyy': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	      num = 15 ELSE num=-1
+        'pezz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	      num = 16 ELSE num=-1
+        'pexy': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	      num = 17 ELSE num=-1
+        'peyz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	      num = 18 ELSE num=-1
+        'pexz': IF (marker eq '2dC' or marker eq '2de' or marker eq 'pic') THEN $
+        	      num = 19 ELSE num=-1
+        'qex': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 20 ELSE num=-1
+        'qey': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 21 ELSE num=-1
+        'qez': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 22 ELSE num=-1
+        'jix': BEGIN
                 IF (marker eq '2de') THEN BEGIN 
                    num = 21
                 ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
@@ -188,8 +207,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1
                 ENDELSE
-             END
-      'jiy': BEGIN
+               END
+        'jiy': BEGIN
                 IF (marker eq '2de') THEN BEGIN 
                    num = 22
                 ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
@@ -199,8 +218,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1
                 ENDELSE
-             END
-      'jiz': BEGIN
+               END
+        'jiz': BEGIN
                 IF (marker eq '2de') THEN BEGIN 
                    num = 23
                 ENDIF ELSE IF (marker eq 'pic' and heatfluxmovies eq 0) THEN BEGIN
@@ -210,8 +229,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1
                 ENDELSE
-             END
-      'pixx': BEGIN
+               END
+        'pixx': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 21
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
@@ -223,8 +242,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
-             END
-      'piyy': BEGIN
+               END
+        'piyy': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 22
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
@@ -236,8 +255,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
-             END
-      'pizz': BEGIN
+               END
+        'pizz': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 23
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
@@ -249,9 +268,9 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
-             END
+               END
 ; Check order in movie*.h file for 2de.
-      'pixy': BEGIN
+        'pixy': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 24
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
@@ -263,8 +282,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
-             END
-      'piyz': BEGIN
+               END
+        'piyz': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 25
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
@@ -276,8 +295,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
-             END
-      'pixz': BEGIN
+               END
+        'pixz': BEGIN
                 IF (marker eq '2dC') THEN BEGIN 
                    num = 26
                 ENDIF ELSE IF (marker eq '2de') THEN BEGIN
@@ -289,34 +308,34 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
                 ENDIF ELSE BEGIN
                    num = -1 
                 ENDELSE
-             END
-      'qix': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 33 ELSE num=-1
-      'qiy': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 34 ELSE num=-1
-      'qiz': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 35 ELSE num=-1
+               END
+        'qix': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 33 ELSE num=-1
+        'qiy': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 34 ELSE num=-1
+        'qiz': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 35 ELSE num=-1
 ; Entries for second ion species cheat in that they do not test the
 ; marker variable to see if the quantities are defined for these log
 ; files.  Eventually this should be fixed.
-      'ni2': BEGIN
-            IF (heatfluxmovies eq 0) THEN num = 30 ELSE num = 36
+        'ni2': BEGIN
+              IF (heatfluxmovies eq 0) THEN num = 30 ELSE num = 36
+  	      print
 	      print
-	      print
-	      print
+  	      print
 	      print,'***************************************************************'
               print,'** Warning: Despite name, this variable is |charge density|. **'
 	      print,'***************************************************************'
 	      print
 	      print
 	      print
-            END
-      'jix2': IF (heatfluxmovies eq 0) THEN num = 31 ELSE num = 37
-      'jiy2': IF (heatfluxmovies eq 0) THEN num = 32 ELSE num = 38
-      'jiz2': IF (heatfluxmovies eq 0) THEN num = 33 ELSE num = 39
-      'pixx2': BEGIN
-      	    IF (heatfluxmovies eq 0) THEN num = 34 ELSE num = 40
-	      print
+              END
+        'jix2': IF (heatfluxmovies eq 0) THEN num = 31 ELSE num = 37
+        'jiy2': IF (heatfluxmovies eq 0) THEN num = 32 ELSE num = 38
+        'jiz2': IF (heatfluxmovies eq 0) THEN num = 33 ELSE num = 39
+        'pixx2': BEGIN
+        	    IF (heatfluxmovies eq 0) THEN num = 34 ELSE num = 40
+  	      print
 	      print
 	      print
 	      print,'***************************************************************'
@@ -325,8 +344,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
 	      print
-            END
-      'piyy2': BEGIN
+              END
+        'piyy2': BEGIN
       	    IF (heatfluxmovies eq 0) THEN num = 35 ELSE num = 41
 	      print
 	      print
@@ -337,8 +356,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
 	      print
-            END
-      'pizz2': BEGIN
+              END
+        'pizz2': BEGIN
       	    IF (heatfluxmovies eq 0) THEN num = 36 ELSE num = 42
 	      print
 	      print
@@ -349,8 +368,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
 	      print
-            END
-      'pixy2': BEGIN
+              END
+        'pixy2': BEGIN
       	    IF (heatfluxmovies eq 0) THEN num = 37 ELSE num = 43
 	      print
 	      print
@@ -361,8 +380,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
 	      print
-            END
-      'piyz2': BEGIN
+              END
+        'piyz2': BEGIN
       	    IF (heatfluxmovies eq 0) THEN num = 38 ELSE num = 44
 	      print
 	      print
@@ -373,8 +392,8 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
 	      print
-            END
-      'pixz2': BEGIN
+              END
+        'pixz2': BEGIN
       	    IF (heatfluxmovies eq 0) THEN num = 39 ELSE num = 45
 	      print
 	      print
@@ -385,16 +404,17 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
 	      print
 	      print
-            END
-      'qix2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 46 ELSE num=-1
-      'qiy2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 47 ELSE num=-1
-      'qiz2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
-      	      num = 48 ELSE num=-1
+              END
+        'qix2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 46 ELSE num=-1
+        'qiy2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 47 ELSE num=-1
+        'qiz2': IF (marker eq 'pic' and heatfluxmovies ne 0) THEN $
+        	      num = 48 ELSE num=-1
 
-      ELSE: print,'Variable name is not acceptable. Consult the code.'
-    ENDCASE
+        ELSE: print,'Variable name is not acceptable. Consult the code.'
+      ENDCASE
+    ENDELSE
 
     IF (num eq -1) THEN BEGIN
        print,'That variable is not defined for this .h file'
