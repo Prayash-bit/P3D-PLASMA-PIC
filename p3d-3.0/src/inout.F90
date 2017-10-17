@@ -584,6 +584,7 @@ End Subroutine readparticles
 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+#ifndef twofluid
 Subroutine print_particles
   Use pe_env
   Use partfield
@@ -614,3 +615,4 @@ Subroutine print_particles
   endif
 
 End Subroutine print_particles
+#endif
