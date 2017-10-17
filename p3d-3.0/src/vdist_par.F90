@@ -243,7 +243,7 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
  
-  Real(kind=drk) :: vmax,emax,tot
+  Real(kind=drk) :: vmax,emax,tot,weight
   Integer :: np,pos,n_pes_in,ch,i,j,bin
 
   Real(kind=drk), Dimension(0:vbin) :: energy
@@ -288,12 +288,19 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
       if (rv%inf(1,i) .ge. xmin*lx .and. rv%inf(1,i) .le. xmax*lx .and. &
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
+
+#ifdef useweights
+        weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#else
+        weight = 1.d0
+#endif
+
         bin=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
-        if (bin .ge. -vbin .and. bin .le. vbin) vx(bin)=vx(bin)+1.
+        if (bin .ge. -vbin .and. bin .le. vbin) vx(bin)=vx(bin)+weight
         bin=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
-        if (bin .ge. -vbin .and. bin .le. vbin) vy(bin)=vy(bin)+1.
+        if (bin .ge. -vbin .and. bin .le. vbin) vy(bin)=vy(bin)+weight
         bin=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))
-        if (bin .ge. -vbin .and. bin .le. vbin) vz(bin)=vz(bin)+1.
+        if (bin .ge. -vbin .and. bin .le. vbin) vz(bin)=vz(bin)+weight
 ! Add bit to calculate energy.  Relativistic KE/mc^2 = (gamma-1) = 
 ! gamma^2*beta^2/(gamma+1).
 ! MS: In non-relativistic case, KE (normalized to mc^2) is beta^2/2
@@ -306,7 +313,7 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
            kin_en = vbyc_sq/2.
 	#endif
         bin_en = int(kin_en/emax*vbin+0.5)
-        if (bin_en .le. vbin) energy(bin_en)=energy(bin_en)+1.
+        if (bin_en .le. vbin) energy(bin_en)=energy(bin_en)+weight
       endif
     enddo
   enddo

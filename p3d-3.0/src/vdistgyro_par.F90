@@ -346,7 +346,7 @@ Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
  
-  Real(kind=drk) :: vmax,tot
+  Real(kind=drk) :: vmax,tot,weight
   Real(kind=prk) :: gamma,vbyc_sq
   Integer :: np,pos,n_pes_in,ch,i,j,bin
 
@@ -398,6 +398,12 @@ Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
 
+#ifdef useweights
+        weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#else
+        weight = 1.d0
+#endif
+
 ! interpolate magnetic field
         x=int(rv%inf(1,i)/dx + 0.5)
         y=int(rv%inf(2,i)/dy + 0.5)
@@ -440,15 +446,15 @@ Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
         mutemp = pperptemp**2/2/bmag
 
         bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),vpartemp)
-        if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+1.
+        if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+weight
         bin=int(vperptemp/vmax*vbin+0.5)
-        if (bin .ge. 0 .and. bin .le. vbin) vperp(bin)=vperp(bin)+1.
+        if (bin .ge. 0 .and. bin .le. vbin) vperp(bin)=vperp(bin)+weight
         bin=int(abs(ppartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),ppartemp)
-        if (bin .ge. -vbin .and. bin .le. vbin) ppar(bin)=ppar(bin)+1.
+        if (bin .ge. -vbin .and. bin .le. vbin) ppar(bin)=ppar(bin)+weight
         bin=int(pperptemp/vmax*vbin+0.5)
-        if (bin .ge. 0 .and. bin .le. vbin) pperp(bin)=pperp(bin)+1.
+        if (bin .ge. 0 .and. bin .le. vbin) pperp(bin)=pperp(bin)+weight
         bin=int(mutemp/vmax*vbin+0.5)
-        if (bin .ge. 0 .and. bin .le. vbin) mu(bin)=mu(bin)+1.
+        if (bin .ge. 0 .and. bin .le. vbin) mu(bin)=mu(bin)+weight
       endif
     enddo
   enddo

@@ -280,7 +280,7 @@ Subroutine diagparticles(pparperp,vmax,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
  
-  Real(kind=drk) :: vmax,tot
+  Real(kind=drk) :: vmax,tot,weight
   Real(kind=prk) :: gamma,vbyc_sq
   Integer :: np,pos,n_pes_in,ch,i,j,parbin,perpbin
 
@@ -326,6 +326,12 @@ Subroutine diagparticles(pparperp,vmax,inchannel)
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
 
+#ifdef useweights
+        weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#else
+        weight = 1.d0
+#endif
+
 ! interpolate magnetic field
         x=int(rv%inf(1,i)/dx + 0.5)
         y=int(rv%inf(2,i)/dy + 0.5)
@@ -370,7 +376,7 @@ Subroutine diagparticles(pparperp,vmax,inchannel)
         perpbin=int(pperptemp/vmax*vbin+0.5)
 
         if (abs(parbin) .le. vbin .and. perpbin .le. vbin .and. perpbin .ge. 0) &
-	    pparperp(parbin,perpbin)=pparperp(parbin,perpbin)+1.
+	    pparperp(parbin,perpbin)=pparperp(parbin,perpbin)+weight
       endif
     enddo
   enddo

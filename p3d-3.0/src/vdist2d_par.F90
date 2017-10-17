@@ -354,7 +354,7 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
     Integer(kind=8), Dimension(bufsize) :: tag
   End type bufftype
   Type(bufftype) :: buffer
-  Real(kind=drk) :: vmax,tot,xlen,ylen,zlen
+  Real(kind=drk) :: vmax,tot,xlen,ylen,zlen,weight
   Integer :: np,ppe,pos,n_pes_in,ch,i,j,binx,biny,binz,rbinx,rbiny,rbinz
 
   Integer :: inchannel, fudge
@@ -409,23 +409,30 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
         binx=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
         biny=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
-        binz=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))        
+        binz=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))  
+
+#ifdef useweights
+        weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#else
+        weight = 1.d0
+#endif
+      
         if (abs(binx) .le. vbin .and. abs(biny) .le. vbin) &
-           vxy(binx,biny)=vxy(binx,biny)+1.
+           vxy(binx,biny)=vxy(binx,biny)+weight
         if (abs(biny) .le. vbin .and. abs(binz) .le. vbin) &
-           vyz(biny,binz)=vyz(biny,binz)+1.
+           vyz(biny,binz)=vyz(biny,binz)+weight
         if (abs(binx) .le. vbin .and. abs(binz) .le. vbin) &
-           vxz(binx,binz)=vxz(binx,binz)+1.
+           vxz(binx,binz)=vxz(binx,binz)+weight
 
         rbinx=int((rv%inf(1,i)-xmin*lx)*xbin/xlen+0.5)
         rbiny=int((rv%inf(2,i)-ymin*ly)*ybin/ylen+0.5)
         rbinz=int((rv%inf(3,i)-zmin*lz)*zbin/zlen+0.5)
         if (rbinx .ge. 0 .and. rbinx .le. xbin .and. abs(binx) .le. vbin) &
-           xvx(rbinx,binx)=xvx(rbinx,binx)+1.
+           xvx(rbinx,binx)=xvx(rbinx,binx)+weight
         if (rbiny .ge. 0 .and. rbiny .le. ybin .and. abs(biny) .le. vbin) &
-           yvy(rbiny,biny)=yvy(rbiny,biny)+1.
+           yvy(rbiny,biny)=yvy(rbiny,biny)+weight
         if (rbinz .ge. 0 .and. rbinz .le. zbin .and. abs(binz) .le. vbin) &
-           zvz(rbinz,binz)=zvz(rbinz,binz)+1.
+           zvz(rbinz,binz)=zvz(rbinz,binz)+weight
       endif
     enddo
   enddo
