@@ -405,7 +405,15 @@ if ($?SLURM_JOBID) then
 # to clutter HPSS.
 
   mv p3d-???.??? staging/
-  mv p3d staging/
+  if ( $HYBRID == 0 ) then
+    if ( $TWOFLUID == 0 ) then
+      mv p3d staging/
+    else
+      mv p3d-twofluid staging/
+    endif
+  else
+      mv p3d-hybrid staging/
+  endif
   mv param* staging/
   mv *.data staging/
 
