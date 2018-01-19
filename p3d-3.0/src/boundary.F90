@@ -250,19 +250,14 @@ Subroutine virtual_current(mcx,mcy,mcz)
   mcz =-1
 #elif (boundary_condition == gem_3d)
 ! gem reconnection setup of harris sheet, 3D case with conducting wall
-! See Jackson, problem 5.9.  For a perfect conductor we need Jy to
-! flip sign and Jx and Jz to stay the same sign.  Note, though, that
-! the image charge (see virtual_charge) is actually of opposite sign,
-! so an alternate (and perhaps better) way of thinking of this is a
-! particle with opposite sign with vx and vz flipped and vy the same.
-  mcx = 1                         ! virtual particle: same momentum 
-  mcy =-1                         ! in x and z, opposite momentum in y   
-  mcz = 1
-! MS: Musings about BCs led me to think about the following, but 
-! since it is untested (and probably wrong), keep it commented.
-!  mcx = -1                         ! virtual particle: same momentum 
-!  mcy = -1                         ! in x and z, opposite momentum in y   
-!  mcz = -1
+! See Jackson, problem 5.9.  For a superconductor we need Jy to stay
+! the same sign and Jx and Jz to flip sign.  Note, though, that the
+! image charge (see virtual_charge) is actually of opposite sign, so
+! an alternative (and perhaps better) way of thinking of this is a
+! particle with the same sign with vx and vz the same and vy flipped.
+  mcx =-1                         ! virtual particle: opposite momentum 
+  mcy = 1                         ! in x and z, same momentum in y   
+  mcz =-1
 #else
   we never should get here
 #endif
@@ -290,9 +285,13 @@ Subroutine virtual_pressure(mpx,mpy,mpz)
   mpz = 0
 #elif (boundary_condition == gem_3d)
 ! gem reconnection setup of harris sheet, 3D case with conducting wall
-  mpx = 0
-  mpy = 0
-  mpz = 0
+! MS: This does not really matter since pressure is not a dynamical
+! variable.  However, the idea is that the image charge and image
+! currents for this case determine the velocity of the image
+! particle.  Hence: mpx=mcx/mc, mpy = mcy/mc, etc.
+  mpx = 1
+  mpy = -1
+  mpz = 1
 #else
   we never should get here
 #endif
