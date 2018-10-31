@@ -210,9 +210,6 @@ Subroutine stepx(rv,np,printtag)
   Implicit none
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
-! MS: Having epsilon a constant does not make sense. Instead, make it an 
-! (arbitrary) fraction of the grid scale.
-  Real(kind=prk), Parameter :: epsilon=dx/20.
   Integer :: np,i,ix,iy,iz,j
   Logical :: non_periodic,printtag
 
@@ -229,7 +226,31 @@ Subroutine stepx(rv,np,printtag)
   do i=1, np
     rv%inf(1:3,i)=rv%inf(1:3,i)+(dt)/2.*rv%inf(4:6,i)
 
+					 
+! Deal with the y boundary.  Either wrap particles (if periodic) 
+! or reflect from the walls.  If exactly at ly in latter case, move 
+! slightly away from boundary to prevent particle from being moved
+! to y=0.
 #if (boundary_condition == periodic)
+    if(rv%inf(2,i)<0. .or. rv%inf(2,i)>=ly) &
+    		      rv%inf(2,i)=mod(rv%inf(2,i)+ly,real(ly,prk))
+#else
+    do while(rv%inf(2,i) .lt. 0. .or. rv%inf(2,i) .ge. ly)
+      if (rv%inf(2,i) .lt. 0.) then
+        rv%inf(2,i)=-rv%inf(2,i)
+      else if (rv%inf(2,i) .gt. ly) then
+        rv%inf(2,i)=2*ly-rv%inf(2,i)
+      else
+        rv%inf(2,i) = ly - spacing(real(ly,prk))
+      endif
+
+      rv%inf(4,i)=ix*rv%inf(4,i)
+      rv%inf(5,i)=iy*rv%inf(5,i)
+      rv%inf(6,i)=iz*rv%inf(6,i)
+    enddo
+#endif
+
+! Deal with the x and z boundaries.
 ! Note that the F90 version of mod behaves weirdly for negative
 ! numbers.  Rather than the somewhat inelegant +lx I could use modulo,
 ! but the latter is much slower and prone to round-off problems.
@@ -237,26 +258,10 @@ Subroutine stepx(rv,np,printtag)
 ! slower, presumably because the floors must be done every time.
     if(rv%inf(1,i)<0. .or. rv%inf(1,i)>=lx) &
     		      rv%inf(1,i)=mod(rv%inf(1,i)+lx,real(lx,prk))
-    if(rv%inf(2,i)<0. .or. rv%inf(2,i)>=ly) &
-    		      rv%inf(2,i)=mod(rv%inf(2,i)+ly,real(ly,prk))
     if(rv%inf(3,i)<0. .or. rv%inf(3,i)>=lz) &
     		      rv%inf(3,i)=mod(rv%inf(3,i)+lz,real(lz,prk))
-#else
-    do while(rv%inf(2,i) .lt. epsilon .or. rv%inf(2,i) .gt. (ly-epsilon))
-      if (rv%inf(2,i) .lt. epsilon) then
-        rv%inf(2,i)=2*epsilon-rv%inf(2,i)
-      else
-        rv%inf(2,i)=2*(ly-epsilon)-rv%inf(2,i)
-      endif
-      rv%inf(4,i)=ix*rv%inf(4,i)
-      rv%inf(5,i)=iy*rv%inf(5,i)
-      rv%inf(6,i)=iz*rv%inf(6,i)
-    enddo
-    if(rv%inf(1,i)<0. .or. rv%inf(1,i)>=lx) &
-    		      rv%inf(1,i)=mod(rv%inf(1,i)+lx,real(lx,prk))
-    if(rv%inf(3,i)<0. .or. rv%inf(3,i)>=lz) &
-    		      rv%inf(3,i)=mod(rv%inf(3,i)+lz,real(lz,prk))
-#endif
+
+
 
 ! Record the positions of interesting particles.
     if (printtag) then
@@ -325,7 +330,6 @@ Subroutine stepv(rv,np)
 ! basecharge and basemass are only used if mult_species is set
   basecharge = charge
   basemass = mass
-
 
   do i=1, np
     x = GRIDX
@@ -578,7 +582,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! calc_rho and calc_j.  Here modified by M. Swisdak to fix a few bugs.
 ! Helpful reference: Relativistic distribution functions and
 ! applications to electron beams, Thomas P. Wright and G. Ronald
-! Hadley, PRA, 12, 2, 686--697, (1975). 
+! Hadley, PRA, 12, 2, 686--697, (1975). **** See note below ****
 
 ! MS: Original version of this program had rho and j as inputs and
 ! used them in subtracting off the convective contribution.  However
@@ -606,7 +610,13 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
 ! MS: 8/2014.  Add calculation of the heat flux vector.  The
 ! calculation is only valid in the non-relativistic limit and is
-! controlled by a flag in the param file.
+! controlled by a flag in the param file.  
+
+! MS: 12/2017: Corrected the pressure tensor calculation so that the 
+! result is symmetric (P_ij = P_ji).  Version promoted in Wright and 
+! Hadley was not because the terms subtracted off the (symmetric) 
+! stress tensor were not.  The new version agree with calculations 
+! based on moments of the Vlasov equation (see my rel_fluid.pdf).
 
   Use pe_env
   Use partfield
@@ -705,7 +715,8 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
     TOGRIDTEMPLATE(`pressure(:,',mass*weight*gamma*aux(:))
 
-! This is the directed momentum; it will be subtracted off below
+! Calculate the fluid velocity and momentum.  To be subtracted off below.
+! Note that "velocity" is actually "density*velocity", etc.
     aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     
     TOGRIDTEMPLATE(`momentum(:,',mass*weight*gamma*aux2(:))
@@ -716,15 +727,25 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
     TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*weight*aux3(:))
 #endif
-
-! MS: I cannot think of any reason why we would fall into this case
-! for the current possible BCs.  Periodic obviously will not and
-! conducting walls do not contribute a pressure in and of themselves.
-! Hence mpx=mpy=mpz = 0 is expected.
+ 
     if ((mpx.ne.0) .or. (mpy.ne.0) .or. (mpz.ne.0)) then
       if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
         tmp=yp; yp=ym; ym=tmp
-	print *,'We should not be here (calc_p).'
+! MS: Since pressure is only output to the movies this bit of code
+! (which treats image particles in non-periodic boundaries) largely
+! does not matter.  The idea is that mpx, mpy, and mpz give the parity
+! of the velocities of the image particles.  Note that none of the
+! terms includes the charge.
+        aux = aux*(/ mpx*mpx,mpy*mpy,mpz*mpz,mpx*mpy,mpy*mpz,mpx*mpz /)
+        aux2 = aux2*(/ mpx,mpy,mpz /)
+        TOGRIDTEMPLATE(`pressure(:,',mass*weight*gamma*aux(:))
+        TOGRIDTEMPLATE(`momentum(:,',mass*weight*gamma*aux2(:))
+        TOGRIDTEMPLATE(`velocity(:,',weight*aux2(:))
+        TOGRIDTEMPLATE(`density(',weight)
+#ifdef heatfluxmovies
+        aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+        TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*weight*aux3(:))
+#endif
       endif
     endif
 #ifdef mult_species
@@ -751,7 +772,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! useful than the pressure tensor and heat flux vector, which are
 ! calculated in the rest frame of the plasma (i.e., the frame with no
 ! net advective motions).  Making that transformation in the most
-! straightforward way invovles dividing by the density, hence the need
+! straightforward way involves dividing by the density, hence the need
 ! for a check if density = 0.
 
 ! It is sometimes useful (particularly for sparse components such as a
@@ -760,25 +781,26 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! calling this routine the output variables are the stress tensor and
 ! energy flux density instead.
 
-! Note that the heatflux calculation must come first in this
-! formulation becuase it depends on whether the "pressure" variable is
+! Note that the heatflux calculation, in the form used below, must come 
+! first because it depends on whether the "pressure" variable is
 ! actually the stress tensor or the pressure tensor.  As written the
 ! pressure variable in the calculation of the heatflux is the stress
 ! tensor, but, of course, it could be redone.
 
 ! Finally, the heatflux calculation is not relativistically correct
-! (the pressure calculation is).  Technically is not really
-! non-relativistically correct since the pressure term includes a
-! gamma factor that is not part of the NR calculation.
+! (the pressure calculation is).  
 
   if (.not. stress_tensor) then
 
+! Convert the equivalent of the heat flux stress tensor to the heat flux 
+! we want.  Note that the "pressure" is actually the stress tensor in this 
+! calculation.
 #ifdef heatfluxmovies
     vel2 = sum(velocity**2,1)
     do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
       if (density(x,y,z) .ne. 0.) then
         heatflux(1,x,y,z) = heatflux(1,x,y,z) + &
-                            mass*vel2(x,y,z)*velocity(1,x,y,z)/density(x,y,z)**2 - &
+			     mass*vel2(x,y,z)*velocity(1,x,y,z)/density(x,y,z)**2 - &
                            (velocity(1,x,y,z)*pressure(1,x,y,z)/2. + &
                             velocity(1,x,y,z)*pressure(2,x,y,z)/2. + &
                             velocity(1,x,y,z)*pressure(3,x,y,z)/2. + &
@@ -807,6 +829,9 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     enddo; enddo; enddo
 #endif
 
+! Convert the stress tensor to the pressure tensor.  Off-diagonal terms need to 
+! have symmetric dyad subtracted off, hence the multiple terms.  Diagonal 
+! components are simpler.
     do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
       if (density(x,y,z) .ne. 0.) then
         pressure(1,x,y,z) = pressure(1,x,y,z) - &
@@ -815,12 +840,15 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
     		      velocity(2,x,y,z)*momentum(2,x,y,z)/density(x,y,z)
         pressure(3,x,y,z) = pressure(3,x,y,z) - &
       		      velocity(3,x,y,z)*momentum(3,x,y,z)/density(x,y,z)
-        pressure(4,x,y,z) = pressure(4,x,y,z) - &
-    		      velocity(1,x,y,z)*momentum(2,x,y,z)/density(x,y,z)
-        pressure(5,x,y,z) = pressure(5,x,y,z) - &
-    		      velocity(2,x,y,z)*momentum(3,x,y,z)/density(x,y,z)
-        pressure(6,x,y,z) = pressure(6,x,y,z) - &
-    		      velocity(1,x,y,z)*momentum(3,x,y,z)/density(x,y,z)
+        pressure(4,x,y,z) = pressure(4,x,y,z) - ( &
+    		      velocity(2,x,y,z)*momentum(1,x,y,z) + &
+		      velocity(1,x,y,z)*momentum(2,x,y,z))/2./density(x,y,z)
+	pressure(5,x,y,z) = pressure(5,x,y,z) - ( &
+    		      velocity(2,x,y,z)*momentum(3,x,y,z) + &
+		      velocity(3,x,y,z)*momentum(2,x,y,z))/2./density(x,y,z)
+	pressure(6,x,y,z) = pressure(6,x,y,z) - ( &
+    		      velocity(1,x,y,z)*momentum(3,x,y,z) + &
+		      velocity(3,x,y,z)*momentum(1,x,y,z))/2./density(x,y,z)
       else
         pressure(:,x,y,z) = 0.
       endif
