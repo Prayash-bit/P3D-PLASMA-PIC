@@ -575,7 +575,7 @@ Subroutine sor(levelxy,levelz,f,b)
 
   Integer :: x,y,z,n,levelxy,levelz,nnx,nny,nnz
   Real(kind=drk),Dimension(0:nx/2**levelxy+1,0:ny/2**levelxy+1,0:nz/2**levelz+1) :: f,b
-  Real(kind=drk), Parameter :: pi2=6.2831853
+  Real(kind=drk), Parameter :: pi2=6.2831853072
   Real(kind=drk) :: rjac, omega, dx, dy, dz, cc
 
 ! some constants
