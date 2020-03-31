@@ -63,7 +63,7 @@ Program p3d
   if (myproc == 0) then
     call date_and_time(DATE=date,TIME=systemtime)
     write(6,*) 'Run began on ',date,' at time ',systemtime
-    write(6,*) 'Code for this run orginated from master branch v3.1.'
+    write(6,*) 'Code for this run orginated from development branch v3.1.0.'
     write(6,*) '(But may have been since modified by the user.)'
   endif
 
@@ -203,13 +203,11 @@ Program p3d
   call energy()
   call load_balance()
   t_diag=t+diagout
-
 ! initialize e2,b2
   do z=1,nz; do y=1,ny; do x=1,nx
     b2x(x,y,z)=b1x(x,y,z); b2y(x,y,z)=b1y(x,y,z); b2z(x,y,z)=b1z(x,y,z)
     e2x(x,y,z)=e1x(x,y,z); e2y(x,y,z)=e1y(x,y,z); e2z(x,y,z)=e1z(x,y,z)
   enddo; enddo; enddo
-
 ! initialize rho,j
   call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
@@ -266,7 +264,8 @@ Program p3d
 
 ! main loop
   do n=1,nsteps
-    if(mod(n,steps_per_energy_out)==0) call energy()
+
+     if(mod(n,steps_per_energy_out)==0) call energy()
 
 #ifndef electrostatic
     do i=1,substeps 
@@ -278,7 +277,6 @@ Program p3d
 #endif
 
     printtag = .false.
-
 #ifndef stat_ions
     call stepx(rvi,np_i,printtag)
     if(mod(n,steps_per_partsort)==0) call partsort(rvi,np_i)
@@ -322,6 +320,7 @@ Program p3d
     call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &
      	  curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
   #endif
+
     do i=1,substeps 
      call stepfield()
 ! MS: See maxwell.M for the code.  The alt version is conceptually simpler,
