@@ -1,11 +1,14 @@
-12/20/2018: Setting up semantic versioning.  Release version 3.1 which
-incorporates all changes up to this point.  Create new file in doc,
-p3d-3.1_changes.txt
+
+3/30/2020: Setting up semantic versioning.  Version 3.0 (which should
+have been 3.0.0) has been tagged on github.  A development branch has
+been created to hold the possibly unstable current version of the
+code.  Eventually version 3.1.0 will be released that will incorporate
+all changes.  Create new file in doc, p3d-3.1.0_changes.txt
 
 For future release be sure to: (1) Change the version written in
 src/p3d.F90; (2) Add a file to doc/ noting changes; (3) Follow the
-tagging rules described in doc/p3d-3.1_changes.txt so that the master
-branch has the latest update with a reaosnable number.
+tagging rules described in doc/p3d-3.1.0_changes.txt so that the
+master branch has the latest update with a reasonable number.
 
 6/11/2014: If reading this on github, it might help to look through
 the file P3D-PLASMA-PIC/doc/p3d-3.0_changes.txt for a brief tutorial
