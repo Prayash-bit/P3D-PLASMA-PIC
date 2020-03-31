@@ -15,7 +15,6 @@
 # -mail-type: mail at various points in job
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
-#SBATCH --hint=nomultithread
 #SBATCH -L SCRATCH
 #SBATCH -p debug
 #SBATCH -t 00:20:00
