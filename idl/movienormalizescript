@@ -105,7 +105,7 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
     
   IF renorm eq 1 THEN BEGIN
 ; We really want to renormalize, so convert f to float from byte.
-    f = 1.0*f
+  f = 1.0*f
     
 ; Find the number corresponding to the quantity (bx, ex, ...) in the
 ; movie name.  I need to be a little creative because one variable
@@ -445,7 +445,13 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
       minmax(*,k) = junk(*,num)
 
       IF (four_byte ne 0) THEN BEGIN
-; No scaling required in this case
+        IF (size_f(0) eq 3) THEN BEGIN
+          f(*,*,k)=minmax(0,k)+(f(*,*,k)+2147483648.)*$
+		(minmax(1,k)-minmax(0,k))/4294967295.
+        ENDIF ELSE BEGIN
+          f(*,*,*,k)=minmax(0,k)+(f(*,*,*,k)+2147483648.)*$
+		(minmax(1,k)-minmax(0,k))/4294967295.
+        ENDELSE
       ENDIF ELSE IF (double_byte ne 0) THEN BEGIN
         IF (size_f(0) eq 3) THEN BEGIN
           f(*,*,k)=minmax(0,k)+(f(*,*,k)+32768.)*(minmax(1,k)-minmax(0,k))/65535.
