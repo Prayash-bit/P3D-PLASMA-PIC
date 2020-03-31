@@ -1,0 +1,34 @@
+Version 3.1.0 of p3d
+
+See p3d-3.0_changes.txt for a much fuller description.
+
+**************************
+
+Structure
+
+The only change to the structure is that the p3d-3.0 directory is now
+changed to p3d to make it independent of version number.  This means
+the various execute scripts need to be changed as well.  However, the
+name of movie_pic3.0.h was not changed since it will not be updated at
+each subsequent version.
+
+To help keep track of the version, a write statement has been placed
+in p3d.F90 that writes the version of the master branch from the code
+used for a given run originated (although possibly modified by the
+user) into p3d.stdout.
+
+**************************
+
+Future Development
+
+Going forward the idea will be that the master branch will only be
+modified for releases.  (The git branching model to be used is that at
+https://nvie.com/posts/a-successful-git-branching-model/.)  All other
+development will be done on development branches that can then be
+merged into master when a new release is ready.  The numbering system
+will, to the extent possible, follow the Semantic Versioning described
+at https://semver.org/.
+
+
+
+
