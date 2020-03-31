@@ -60,7 +60,7 @@
                                 MPI_INTEGER2,filetype,mpi_err)
   #elif defined four_byte
     call MPI_TYPE_CREATE_SUBARRAY(3,sizes,subsizes,starts,MPI_ORDER_FORTRAN, &
-                                MPI_REAL,filetype,mpi_err)
+                                MPI_INTEGER4,filetype,mpi_err)
   #else
     call MPI_TYPE_CREATE_SUBARRAY(3,sizes,subsizes,starts,MPI_ORDER_FORTRAN, &
                                 MPI_CHARACTER,filetype,mpi_err)
@@ -203,7 +203,7 @@
       call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_INTEGER2,filetype,&
                            'native',fileinfo,mpi_err)
     #elif defined four_byte
-      call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_REAL,filetype,&
+      call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_INTEGER4,filetype,&
                            'native',fileinfo,mpi_err)
     #else
       call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_CHARACTER,filetype,&
@@ -235,13 +235,14 @@
     offset = nx*ny*nz*moviecount
     moviecount=moviecount+1
 
-    if (myproc==0) write(6,*) 'movie output, t=',t
+  if (myproc==0) write(6,*) 'movie output, t=',t
     call calc_rho(rvi,np_i,1,1,.true.)
+		   call flush(6)
+		   call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
     call calc_rho(rve,np_e,-1,1,.false.)
 #ifdef mult_species
     call calc_rho(rvi,np_i,qi2,massi2,.false.)
 #endif
-
     call volume_z(rho,fh(1),10,offset)
     call volume_z(curden(1,:,:,:),fh(2),10,offset)
     call volume_z(curden(2,:,:,:),fh(3),10,offset)
@@ -330,8 +331,8 @@
 #endif
 
 #ifdef smooth_e_j_rho
-    call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &
-                  curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
+  call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &
+		curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
 #endif
 
 ! An XLF routine that flushes the I/O buffer. This way on a code crash
