@@ -476,7 +476,7 @@ if ($?SLURM_JOB_ID == 0) then
 # (restart AND run is done) ].
   if ( ($RESTART_LOCAL == 0 && $STAT1 == 0 ) || ($RESTART_LOCAL == 1 && $STAT2 == 0 ) )then
 
-    if ( `\hsi "\ls $SAVDIR" |& \grep "No such file or directory" | \wc -l` != 1) then
+    if ( `\hsi "ls $SAVDIR" |& \grep "No such file or directory" | \wc -l` != 1) then
        echo "SAVDIR already exists on storage. The script will stop now to prevent"
        echo "accidental overwriting of data."
        exit 1
