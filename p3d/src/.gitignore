@@ -1,0 +1,12 @@
+# Ignore all init files except for a few pre-defined ones.
+init*
+!init-twofluid.F90
+!init.F90
+!initforcefree.F90
+!initgem.F90
+!initharris-f.F90
+!initmisc.F90
+!initmultspecies.F90
+!initperturball.F90
+!initplasmoid.F90
+!initspeed.F90
