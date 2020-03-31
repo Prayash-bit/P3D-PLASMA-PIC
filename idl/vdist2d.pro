@@ -31,15 +31,16 @@ FOR i = 1,3 DO BEGIN
   print,strcompress(string)
 ENDFOR
 
-; Maximum ion velocity over c. Not needed right now.
+; Maximum ion velocity over c. Not needed right now.  The 80 is
+; arbitrary, but needs to be large enough to include the exponent.
 readf,1,string
 print,strcompress(string)
-vibyc = float(strmid(string,strpos(string,':')+1,8))
+vibyc = float(strmid(string,strpos(string,':')+1,80))
 
 ; Maximum electron velocity over c.  Not needed right now.
 readf,1,string
 print,strcompress(string)
-vebyc = float(strmid(string,strpos(string,':')+1,8))
+vebyc = float(strmid(string,strpos(string,':')+1,80))
 
 ; read position bins
 readf,1,string
@@ -58,19 +59,19 @@ zbin=fix(zbin)
 
 ; read length of interest in position
 readf,1,string
-xlen=float(strmid(string,strpos(string,':')+1,8))
+xlen=float(strmid(string,strpos(string,':')+1,80))
 readf,1,string
-ylen=float(strmid(string,strpos(string,':')+1,8))
+ylen=float(strmid(string,strpos(string,':')+1,80))
 readf,1,string
-zlen=float(strmid(string,strpos(string,':')+1,8))
+zlen=float(strmid(string,strpos(string,':')+1,80))
 
 ; read starting postion in x,y,z for defining position axes rx,ry,..
 readf,1,string
-xo=float(strmid(string,strpos(string,':')+1,8))
+xo=float(strmid(string,strpos(string,':')+1,80))
 readf,1,string
-yo=float(strmid(string,strpos(string,':')+1,8))
+yo=float(strmid(string,strpos(string,':')+1,80))
 readf,1,string
-zo=float(strmid(string,strpos(string,':')+1,8))
+zo=float(strmid(string,strpos(string,':')+1,80))
 
 close,1
 
@@ -120,7 +121,6 @@ close,/all
 rx = xo + findgen(xbin+1)/xbin*xlen
 ry = yo + findgen(ybin+1)/ybin*ylen
 rz = zo + findgen(zbin+1)/zbin*zlen
-
 
 print,'*************************************'
 print,'Enter the number of the desired distribution function.'

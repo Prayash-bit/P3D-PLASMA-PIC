@@ -28,15 +28,16 @@ FOR i = 1,3 DO BEGIN
   print,strcompress(string)
 ENDFOR
 
-; Maximum ion velocity over c. Not needed right now.
+; Maximum ion velocity over c. Not needed right now.  The 80 is
+; arbitrary, but needs to be large enough to read the exponent.
 readf,1,string
 print,strcompress(string)
-vibyc = float(strmid(string,strpos(string,':')+1,8))
+vibyc = float(strmid(string,strpos(string,':')+1,80))
 
 ; Maximum electron velocity over c.  Not needed right now.
 readf,1,string
 print,strcompress(string)
-vebyc = float(strmid(string,strpos(string,':')+1,8))
+vebyc = float(strmid(string,strpos(string,':')+1,80))
 close,/all
 
 
