@@ -2,7 +2,10 @@
 #                  3D particle code: makefile for NERSC's cori
 #******************************************************************************
 
-OPTIMIZE    = -fast -no-ipo
+OPTIMIZE    = -fast -no-ipo -static
+# -craype-verbose -O3 -no-prec-div -static -fp-model fast=2 -xHost
+# -O3 -fp-model fast=2 -no-ipo
+# -check -traceback
 CF90FLAGS   = -free $(OPTIMIZE)
 CF          = ftn $(CF90FLAGS)
 SER_F       = ftn
