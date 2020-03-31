@@ -22,12 +22,12 @@ user) into p3d.stdout.
 Future Development
 
 Going forward the idea will be that the master branch will only be
-modified for releases.  (The git branching model to be used is that at
-https://nvie.com/posts/a-successful-git-branching-model/.)  All other
-development will be done on development branches that can then be
-merged into master when a new release is ready.  The numbering system
-will, to the extent possible, follow the Semantic Versioning described
-at https://semver.org/.
+modified for releases.  (The git branching model to be used is from
+https://nvie.com/posts/a-successful-git-branching-model/.)  All
+changes will be made on development branches that can then be merged
+into master when a new release is ready.  The numbering system will,
+to the extent possible, follow the Semantic Versioning described at
+https://semver.org/.
 
 
 
