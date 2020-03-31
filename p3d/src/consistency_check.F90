@@ -291,5 +291,15 @@ endif
 #endif
 #endif
 
+#ifdef qspline
+  #ifdef zspline
+    write(6,*)
+    write(6,*) '*************************************************'
+    write(6,*) ' qspline and zspline are both defined.           '
+    write(6,*) ' qspline will take precedence.                   '
+    write(6,*) '*************************************************'
+    write(6,*)
+  #endif
+#endif
 
 End Program consistency_check
