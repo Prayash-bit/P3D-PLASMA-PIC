@@ -1,30 +1,26 @@
 #******************************************************************************
-#                  3D particle code: makefile for UCARS yellowstone
-#                           Andreas Zeiler, 1999
-#
-#                        LATEST CHANGE: Febuary 4, 2014
-#
+#                  3D particle code: makefile for NERSC's cori
 #******************************************************************************
 
-OPTIMIZE    = -free -O3
-CF90FLAGS   = $(OPTIMIZE)
-CF          = mpif90 $(CF90FLAGS)
-SER_F       = ifort
+OPTIMIZE    = -fast -no-ipo
+CF90FLAGS   = -free $(OPTIMIZE)
+CF          = ftn $(CF90FLAGS)
+SER_F       = ftn
 
 OBJS_INIT_BASE = nraux.o ran_num.o modules.o inout.o misc.o multigrid.o boundary.o
 OBJS_INIT_FLUID = $(OBJS_INIT_BASE) $(initfile).o init-twofluid.o initharris-f.o
 OBJS_INIT_HYB = $(OBJS_INIT_BASE) initmisc.o $(initfile).o particles.o init-hybrid.o initharris-h.o
 OBJS_INIT_PART = $(OBJS_INIT_BASE) initmisc.o $(initfile).o particles.o maxwell.o init.o
 
-OBJS_BASE = nraux.o ran_num.o modules.o inout.o multigrid.o movie.o misc.o boundary.o 
+OBJS_BASE = nraux.o ran_num.o modules.o inout.o multigrid.o movie.o misc.o boundary.o
 OBJS_FLUID = $(OBJS_BASE) twofluid.o p3d-twofluid.o
 OBJS_HYB = $(OBJS_BASE) particles.o hybrid.o p3d-hybrid.o
 OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
 # vpath looks in runtime directory for files beginning with param.
 # All other files are looked for in VPATH directory.
-VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
-vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
+VPATH = $(HOME)/P3D-PLASMA-PIC/p3d/src
+vpath param% $(HOME)/P3D-PLASMA-PIC/p3d/runtime
 
 # Blank suffixes line insures the .f files are not treated as source
 .SUFFIXES:
@@ -112,5 +108,4 @@ p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
 
 # Recompile routines below if particle_tags.txt has been updated
 p3d.o modules.o inout.o particles.o: particle_tags.txt
-
 

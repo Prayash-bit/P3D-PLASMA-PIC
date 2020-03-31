@@ -1,7 +1,7 @@
 #!/bin/csh
 
-# Script for finding distribution functions in parallel/perp velocity
-# space.  Run with sbatch exvdist2dgyro_par
+# Script for finding particle tags in output files
+# Run with sbatch exfindtags_par
 
 # When called as a batch script (which is usually the case), these
 # options are used.
@@ -10,32 +10,29 @@
 # -t: maximum wallclock time in form HH:MM:SS
 # SBATCH -p debug
 # The number of cores must also be set in the srun line at the bottom.
-#SBATCH -N 4
-#SBATCH -n 32
+#SBATCH -n 16
 #SBATCH -t 00:10:00
 #SBATCH --mail-type=begin,end,fail
 
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 switch (`echo $NERSC_HOST`)
   case edison:
-    echo "Running on edison."
+    echo running on edison
     set RUNROOT=$SCRATCH
     set MACH=edison
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-edison
-    breaksw
-  default:  	    
-    echo I do not know on which machine I am running: abort.
-    exit
+
     breaksw
   case cori:
-    echo "Running on cori."
+    echo running on cori
     set RUNROOT=$SCRATCH
     set MACH=cori
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-cori
+
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
@@ -45,39 +42,46 @@ endsw
 
 
 # Initialize options.
-# Lengths normalized to the box size, velocities to the speed of
-# light.
+
+# MASSI and CHARGEI are both 1 for protons and are to be used for
+# postively-charged particles.  MASSE and CHARGEE are both 1 for
+# electrons and are used for negatively charge particles.  EMINI and
+# EMINE are normalized in this routine to gamma*c^2 = 0.5*v^2.  The
+# kinetic energy printed in the output file will have the correct mass
+# included.
 set REUSE=0
-set PMAXI=0.1
-set PMAXE=1.
 set XMIN=0.
 set XMAX=1.
 set YMIN=0.
 set YMAX=1.
 set ZMIN=0.
 set ZMAX=1.
+set EMINI=0.1
+set EMINE=1.
+set MASSI=1
+set MASSE=1
+set CHARGEI=1
+set CHARGEE=1
 
-set RUN=1024
+set RUN=gem
 set FILE=001
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
-  cd $ROOT/src/prog
-  ln -fs $ROOT/src/$MAKEFILE makefile
+  cd $ROOT/src/prog/
+  ln -fs ../$MAKEFILE makefile
   ln -fs $ROOT/runtime/param_$RUN param
   touch param
-  make par=$RUN mach=$MACH vdist2dgyro_par
-# Move the executable so that, if compile fails we do not inadvertently
-# use an old version.
-  mv -f vdist2dgyro_par $RUNROOT/$RUN/staging
+  make par=$RUN mach=$MACH findtags_par
+  mv -f findtags_par $RUNROOT/$RUN/staging
 else
-  echo 'No compilation. Old vdist2dgyro_par executable used.'
+  echo 'No compilation. Old findtags_par executable used.'
 endif
 
-# run vdist2dgyro_par
+# run findtags_par
 cd $RUNROOT/$RUN/staging
-srun -n 32 ./vdist2dgyro_par $FILE $PMAXI $PMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vd2dgyro.$FILE
-rm vdist2dgyro_par
+srun -n 16 ./findtags_par $FILE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $EMINI $MASSI $CHARGEI $EMINE $MASSE $CHARGEE > findtags_par.$FILE
+rm findtags_par
 
 
 

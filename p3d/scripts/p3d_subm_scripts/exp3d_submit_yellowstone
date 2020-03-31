@@ -7,22 +7,32 @@
 # "All script is divided into three parts" --- getting files, running
 # p3d, and putting files --- and called recursively.  Call with "csh
 # exp3d_baseline".
+
 # When called as a batch script, these options are used. 
-# -q: The queue.  Normal options are debug, regular, premium, and low
+## For what I assume is NERSC
+# -q: The queue.  Normal options are debug, regular, premium, and economy
 # -l walltime: maximum wallclock time in form HH:MM:SS
-# -S: The shell. Overrides the user's.
 # -m: mail when job (a)borts, (b)egins, and (e)nds
 # -j: merge std(e)rr and std(o)ut into stderr file
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
+## For YELLOWSTONE
+# -q: The queue.  Normal options are small, regular, premium, economy, and standby
+# -W walltime: maximum wallclock time in form [HH:]MM
+# -B: mail when job begins
+# -n: number of processors
 
-#PBS -N gemrun
-#PBS -A ADEL0002
-#PBS -q regular
-#PBS -l walltime=00:10:00
-#PBS -j oe	
-#PBS -S /bin/csh
-#PBS -m abe
+#BSUB -R "span[ptile=16]"
+#BSUB -L csh
+#BSUB -P UDEL0002
+#BSUB -q small
+#BSUB -W 00:10
+#BSUB -n 128
+#BSUB -J gemrun
+#BSUB -o myjob.%J.out
+#BSUB -e myjob.%J.err
+#BSUB -B
+
 
 # Options
   set INIT=1
@@ -96,7 +106,7 @@
 # HPSSSERVER is the name of the high performance storage system on which
 # the files are stored/to be stored.  The default choice should be
 # archive, but older files and/or older users may still be using hpss.
-#    YELLOWSTONE/CHEYENNE USERS: This flag does nothing on yellowstone, as
+#    YELLOWSTONE USERS: This flag does nothing on yellowstone, as
 #    there is only one hpss server. 
 
 ###################################################################
@@ -118,13 +128,13 @@ if ( $INIT == 1) then
 endif
 
 # The directory containing the source code.
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 
-echo "Running on Cheyenne."
+echo "Running on yellowstone."
 set RUNROOT=/glade/scratch/$USER
-set MACH=cheyenne
-set MAKEFILE=makefile-cheyenne
-setenv PATH "$PATH":/glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib
+set MACH=yellowstone
+set MAKEFILE=makefile-yellowstone
+setenv LD_LIBRARY_PATH /glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib:${LD_LIBRARY_PATH}
 
 # A safeguard against running two jobs in the same directory at the
 # same time.  If we are: running a non-batch job, the directory which
@@ -135,7 +145,8 @@ setenv PATH "$PATH":/glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib
 # saving to archive this check will fail and start another run 
 # if NERSC
 
-if ($?PBS_JOBID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
+# if ($?PBS_JOBID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
+if (($?LSB_BATCH_JID == 0) &&  (-e $RUNROOT/$RUN) && ($RESTART_LOCAL == 0)) then
 # The following trickery comes from the Web and deals with the
 # fact that -e does not work with wildcards.
    ( ls $RUNROOT/$RUN/staging/p3d-???.??? > /dev/null ) >& /dev/null
@@ -156,7 +167,8 @@ endif
 # If we're not doing a batch job and a staging directory 
 # has not yet been created.
 # if NERSC
- if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
+# if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
+if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
 
 # Make directory named for the param file.
 # Reminder: $0 is shorthand for the current script.
@@ -299,8 +311,9 @@ endif
   endif
 
   cd $RUNDIR
-  set NPES=`\echo 'pex*pey*pez/36 + 1' | \cat param_$RUN - | \cpp | \tail -1 | \bc`
-  qsub -l select=${NPES}:ncpus=36:mpiprocs=36 $0
+  set NPES=`echo 'pex*pey*pez' | cat param_$RUN - | cpp | tail -1 | bc`
+  # if NERSC then qsub -l mppwidth=$NPES $0
+  bsub < $0
 endif	# PBS_JOBID=0
 
 ##### END PART 1 #####
@@ -308,7 +321,9 @@ endif	# PBS_JOBID=0
 
 # Now for the batch job portion.  Will only run if called as a batch
 # job and the previous run (if any) didn't crash.
-if ($?PBS_JOBID) then
+#if NERSC
+#if ($?PBS_JOBID) then
+if (($?LSB_BATCH_JID)) then
 
   cd $RUNDIR
 
@@ -343,8 +358,9 @@ if ($?PBS_JOBID) then
   if ($INIT == 1) then
 # Initialize
     echo "Run $INITNAME on $NPES PEs, stdout redirected to init.stdout."
-    mpiexec_mpt -n $NPES ./$INITNAME > init.stdout
-
+    #if NERSC
+    #aprun -n $NPES ./$INITNAME > init.stdout
+    mpirun.lsf ./$INITNAME > init.stdout
 # Move these here rather than later since they may not exist in other
 # branches of the script.
     mv $INITNAME staging/
@@ -364,7 +380,9 @@ if ($?PBS_JOBID) then
 # run p3d
     set STDOUT="p3d.stdout.$FILENO"
     echo "Run $CODENAME on $NPES PEs, start-file $FILENO, stdout to $STDOUT."
-    mpiexec_mpt -n $NPES ./$CODENAME $FILENO $NSTEPS >& $STDOUT
+#if NERSC
+    #aprun -n $NPES ./$CODENAME $FILENO $NSTEPS >& $STDOUT
+    mpirun.lsf ./$CODENAME $FILENO $NSTEPS >& $STDOUT
 
 # The original version created only one movie file per variable.
 # Later additions made one per z-processor-level (pez) per variable.
@@ -493,9 +511,7 @@ if (!($?LSB_BATCH_JID)) then
 # Put the dump files in one tar and everything else in another
 # For very large runs, the htar processes are killed because they run too long.
 #     Submit the htar commands in a separate batch job with a long time limit
-    echo "HPSS not set up on Cheyenne yet!"
-    exit 1
-    #bsub -n 1 -q hpss -W 6:00 -o logsave1.$$.out -e logsavebatch.$RUN -o logsavebatch.$RUN -P P35751011 "htar -vcf $SAVDIR/allbutdump.tar $TEMPVAR ; htar -vcf $SAVDIR/dump.tar $TEMPDUMPVAR"
+    bsub -n 1 -q hpss -W 6:00 -o logsave1.$$.out -e logsavebatch.$RUN -o logsavebatch.$RUN -P P35751011 "htar -vcf $SAVDIR/allbutdump.tar $TEMPVAR ; htar -vcf $SAVDIR/dump.tar $TEMPDUMPVAR"
 
 
   endif

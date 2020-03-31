@@ -57,11 +57,14 @@ Program p3d
     call exitallpes()
   endif
 
-! MS: Add call to intrinsic F90 procedure so we have a timestamp
-! in the stdout file.
+! MS: Add call to intrinsic F90 procedure so we have a timestamp in
+! the stdout file.  Also indicate the version of the code (in the
+! master branch) that provided the base structure.
   if (myproc == 0) then
     call date_and_time(DATE=date,TIME=systemtime)
     write(6,*) 'Run began on ',date,' at time ',systemtime
+    write(6,*) 'Code for this run orginated from master branch v3.1.'
+    write(6,*) '(But may have been since modified by the user.)'
   endif
 
 ! determine stop time according to start time and maximum allowed run time

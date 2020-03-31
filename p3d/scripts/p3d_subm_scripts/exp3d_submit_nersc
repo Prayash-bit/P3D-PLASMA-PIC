@@ -1,4 +1,5 @@
 #!/bin/csh
+
 #*************************************************************************
 #                                  p3d
 #                           Created: 2001
@@ -6,33 +7,19 @@
 
 # "All script is divided into three parts" --- getting files, running
 # p3d, and putting files --- and called recursively.  Call with "csh
-# exp3d_baseline".
+# exp3d_submit_nersc".
 
 # When called as a batch script, these options are used. 
-## For what I assume is NERSC
-# -q: The queue.  Normal options are debug, regular, premium, and economy
-# -l walltime: maximum wallclock time in form HH:MM:SS
-# -m: mail when job (a)borts, (b)egins, and (e)nds
-# -j: merge std(e)rr and std(o)ut into stderr file
+# -p: The queue.  Normal options are debug, regular, premium, and low
+# -t: maximum wallclock time in form HH:MM:SS
+# -mail-type: mail at various points in job
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
-## For YELLOWSTONE
-# -q: The queue.  Normal options are small, regular, premium, economy, and standby
-# -W walltime: maximum wallclock time in form [HH:]MM
-# -B: mail when job begins
-# -n: number of processors
-
-#BSUB -R "span[ptile=16]"
-#BSUB -L csh
-#BSUB -P UDEL0002
-#BSUB -q small
-#BSUB -W 00:10
-#BSUB -n 128
-#BSUB -J gemrun
-#BSUB -o myjob.%J.out
-#BSUB -e myjob.%J.err
-#BSUB -B
-
+#SBATCH --hint=nomultithread
+#SBATCH -L SCRATCH
+#SBATCH -p debug
+#SBATCH -t 00:20:00
+#SBATCH --mail-type=begin,end,fail
 
 # Options
   set INIT=1
@@ -46,8 +33,8 @@
 
   set RESTART_LOCALDIR = 
   set DMPDIR = 
-  set SAVDIR = p3d/run-gem
-  set HPSSSERVER =
+  set SAVDIR = 
+  set HPSSSERVER = archive
 
 # INIT determines whether the code initializes.  If = 1, it does. The
 # initialization produces the initial dump files (*.000) and the
@@ -106,8 +93,6 @@
 # HPSSSERVER is the name of the high performance storage system on which
 # the files are stored/to be stored.  The default choice should be
 # archive, but older files and/or older users may still be using hpss.
-#    YELLOWSTONE USERS: This flag does nothing on yellowstone, as
-#    there is only one hpss server. 
 
 ###################################################################
 
@@ -120,6 +105,11 @@ set MAKE_SILENT = '-s'
 #set echo
 #set MAKE_SILENT = ''
 
+# Uncomment these for code analysis.
+#module load perftools-lite
+#module unload darshan
+#set CRAY_ROOTFS=DSL
+
 # Assume INIT is the dominant flag and set others accordingly.
 if ( $INIT == 1) then
   set FILENO='000'
@@ -128,13 +118,32 @@ if ( $INIT == 1) then
 endif
 
 # The directory containing the source code.
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 
-echo "Running on yellowstone."
-set RUNROOT=/glade/scratch/$USER
-set MACH=yellowstone
-set MAKEFILE=makefile-yellowstone
-setenv LD_LIBRARY_PATH /glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib:${LD_LIBRARY_PATH}
+# Change a few machine-dependent things.
+switch (`\echo $NERSC_HOST`)
+  case edison:
+    echo "Running on edison."
+    set RUNROOT=$SCRATCH
+    set MACH=edison
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-edison
+    breaksw
+
+  case cori:
+    echo "Running on cori."
+    set RUNROOT=$SCRATCH
+    set MACH=cori
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-cori
+    breaksw
+  default:  	    
+    echo I do not know on which machine I am running: abort.
+    exit 1
+    breaksw
+endsw
 
 # A safeguard against running two jobs in the same directory at the
 # same time.  If we are: running a non-batch job, the directory which
@@ -143,10 +152,8 @@ setenv LD_LIBRARY_PATH /glade/apps/opt/hdf5/1.8.9/intel/12.1.4/lib:${LD_LIBRARY_
 # is already going with this name and quit after mailing an error.  If
 # the first run has moved things to staging/ but not yet finished
 # saving to archive this check will fail and start another run 
-# if NERSC
+if ($?SLURM_JOB_ID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
 
-# if ($?PBS_JOBID == 0 && -e $RUNROOT/$RUN && $RESTART_LOCAL == 0) then
-if (($?LSB_BATCH_JID == 0) &&  (-e $RUNROOT/$RUN) && ($RESTART_LOCAL == 0)) then
 # The following trickery comes from the Web and deals with the
 # fact that -e does not work with wildcards.
    ( ls $RUNROOT/$RUN/staging/p3d-???.??? > /dev/null ) >& /dev/null
@@ -154,9 +161,10 @@ if (($?LSB_BATCH_JID == 0) &&  (-e $RUNROOT/$RUN) && ($RESTART_LOCAL == 0)) then
 #    mailx -s 'Directory already exists.  Run aborted.' $USER <<+
 #+
     echo 'Directory' $RUNROOT/$RUN 'already exists.  Run aborted.'
-    exit
+    exit 1
   endif
 endif
+
 # Change running directory based on the RESTART_LOCAL flag.
 if ($RESTART_LOCAL == 0) then 
   set RUNDIR=$RUNROOT/$RUN
@@ -166,14 +174,17 @@ endif
 
 # If we're not doing a batch job and a staging directory 
 # has not yet been created.
-# if NERSC
-# if ($?PBS_JOBID == 0 && ! -e $RUNDIR/staging) then
-if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
+if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
 
 # Make directory named for the param file.
 # Reminder: $0 is shorthand for the current script.
   if ($RESTART_LOCAL == 0) then
     mkdir -p $RUNDIR
+# This is a shortcut for Lustre file striping on NERSC.  "small" may
+# be more appropriate for smaller runs.  MS: For now it has been
+# commented since it can lead to crashes on edison after the
+# reformatting of the scratch directory in late 2016.
+#    stripe_medium $RUNDIR
   endif
   cd $RUNDIR
   cp -f $ROOT/runtime/$0 .
@@ -185,7 +196,7 @@ if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
 
 # Work out which dumpfile needs to be extracted, if unspecified.
     if( $FILENO == "") then
-      set FILENO = `htar -Hserver=$HPSSSERVER -tvf $DMPDIR/dump.tar | grep -o p3d-..1\.... | tail -1`
+      set FILENO = `\htar -Hserver=$HPSSSERVER -tvf $DMPDIR/dump.tar | \grep -o p3d-..1\.... | \tail -1`
       set FILENO = $FILENO:e
     endif
 
@@ -199,7 +210,7 @@ if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
 # htar does not correctly deal with wildcards as file arguments, so 
 # we cannot extract p3d-*.  Instead, generate a list of files and
 # then pass that list on for extraction.
-    set FILELIST = `htar -Hserver=$HPSSSERVER -tvf $DMPDIR/dump.tar | grep -o p3d-...\."$FILENO" `
+    set FILELIST = `\htar -Hserver=$HPSSSERVER -tvf $DMPDIR/dump.tar | \grep -o p3d-...\."$FILENO" `
     htar -Hserver=$HPSSSERVER -xvf $DMPDIR/dump.tar $FILELIST
   endif
 
@@ -222,7 +233,7 @@ if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
     ln -fs $RUNDIR/param_$RUN param
   else 
     dos2unix -q -k $ROOT/runtime/param_$RUN
-    if ( `tail -c1 $ROOT/runtime/param_$RUN` != '' ) then
+    if ( `\tail -c1 $ROOT/runtime/param_$RUN` != '' ) then
       echo "" >> $ROOT/runtime/param_$RUN
     endif
     cmp -s $ROOT/runtime/param_$RUN param 
@@ -243,8 +254,8 @@ if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
   endif
 
 # Determine which code should be used
-  set HYBRID=`(cat param ; echo '#ifdef hybrid' ; echo ___hybrid___ ; echo '#endif' ) | cpp | grep ___hybrid___ | wc -l`
-  set TWOFLUID=`(cat param ; echo '#ifdef twofluid' ; echo ___twofluid___ ; echo '#endif' ) | cpp | grep ___twofluid___ | wc -l`
+  set HYBRID=`(\cat param ; \echo '#ifdef hybrid' ; \echo ___hybrid___ ; \echo '#endif' ) | \cpp | \grep ___hybrid___ | \wc -l`
+  set TWOFLUID=`(\cat param ; \echo '#ifdef twofluid' ; \echo ___twofluid___ ; \echo '#endif' ) | \cpp | \grep ___twofluid___ | \wc -l`
 
 # Find name of initialization and code executables from param file.  (This may
 # be extraneous in some cases).
@@ -269,14 +280,14 @@ if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
 
 # Find name of movie routine.  Do a little awk magic to get rid of double
 # quotes.
-  set MOVIEHEADER = `awk '/^#define/ && / movie_header / {gsub("\"","",$3) ; print $3}' param`
+  set MOVIEHEADER = `\awk '/^#define/ && / movie_header / {gsub("\"","",$3) ; print $3}' param`
 # Usually a waste, but if a new movie file is added this automatically
 # creates a symbolic link.
   ln -fs ../$MOVIEHEADER $MOVIEHEADER
 
 # Find name of initialization routine.  compile the init routine.
 # Take care of some special cases.
-  set INITFILE = `awk '/^#define/ && / init_scheme / {print $3}' param`
+  set INITFILE = `\awk '/^#define/ && / init_scheme / {print $3}' param`
   if ($INIT == 1) then 
     echo 'Attempting to compile init.'
     if (-e ../$INITFILE.F90) then 
@@ -290,7 +301,7 @@ if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
       cp -f ../initharrisall.F90 $RUNDIR/
     else
       echo 'Initialization file not correctly treated by makefile'        
-      exit
+      exit 1
     endif
     mv -f $INITNAME $RUNDIR/$INITNAME
   endif
@@ -311,30 +322,28 @@ if (!($?LSB_BATCH_JID) && !( -e $RUNDIR/staging)) then
   endif
 
   cd $RUNDIR
-  set NPES=`echo 'pex*pey*pez' | cat param_$RUN - | cpp | tail -1 | bc`
-  # if NERSC then qsub -l mppwidth=$NPES $0
-  bsub < $0
-endif	# PBS_JOBID=0
+  set NPES=`\echo 'pex*pey*pez' | \cat param_$RUN - | \cpp | \tail -1 | \bc`
+  sbatch -n $NPES $0
+
+endif	# SLURM_JOB_ID=0
 
 ##### END PART 1 #####
 ##### BEGIN PART 2 #####
 
 # Now for the batch job portion.  Will only run if called as a batch
 # job and the previous run (if any) didn't crash.
-#if NERSC
-#if ($?PBS_JOBID) then
-if (($?LSB_BATCH_JID)) then
+if ($?SLURM_JOB_ID) then
 
   cd $RUNDIR
 
 # compute number of PEs
-  set NPES=`echo 'pex*pey*pez' | cat param_$RUN - | cpp | tail -1 | bc`
+  set NPES=`\echo 'pex*pey*pez' | \cat param_$RUN - | \cpp | \tail -1 | \bc`
 
 # Determine which code should be used.  This is a repeat of code used
 # above; the information is needed for both the shell and batch
 # scripts.
-  set HYBRID=`(cat param_$RUN ; echo '#ifdef hybrid' ; echo ___hybrid___ ; echo '#endif' ) | cpp | grep ___hybrid___ | wc -l`
-  set TWOFLUID=`(cat param_$RUN ; echo '#ifdef twofluid' ; echo ___twofluid___ ; echo '#endif' ) | cpp | grep ___twofluid___ | wc -l`
+  set HYBRID=`(\cat param_$RUN ; \echo '#ifdef hybrid' ; \echo ___hybrid___ ; \echo '#endif' ) | \cpp | \grep ___hybrid___ | \wc -l`
+  set TWOFLUID=`(\cat param_$RUN ; \echo '#ifdef twofluid' ; \echo ___twofluid___ ; \echo '#endif' ) | \cpp | \grep ___twofluid___ | \wc -l`
 
   if ( $HYBRID == 0 ) then
     if ( $TWOFLUID == 0 ) then
@@ -358,9 +367,7 @@ if (($?LSB_BATCH_JID)) then
   if ($INIT == 1) then
 # Initialize
     echo "Run $INITNAME on $NPES PEs, stdout redirected to init.stdout."
-    #if NERSC
-    #aprun -n $NPES ./$INITNAME > init.stdout
-    mpirun.lsf ./$INITNAME > init.stdout
+    srun -n $NPES ./$INITNAME > init.stdout
 # Move these here rather than later since they may not exist in other
 # branches of the script.
     mv $INITNAME staging/
@@ -373,16 +380,14 @@ if (($?LSB_BATCH_JID)) then
 # Compute highest start-up file number.  We can then restart from the
 # correct position.
     if ( $FILENO == "" ) then
-      set FILENO=`ls p3d-001.??? | tail -1`
+      set FILENO=`\ls p3d-001.??? | \tail -1`
       set FILENO=$FILENO:e
     endif
 
 # run p3d
     set STDOUT="p3d.stdout.$FILENO"
     echo "Run $CODENAME on $NPES PEs, start-file $FILENO, stdout to $STDOUT."
-#if NERSC
-    #aprun -n $NPES ./$CODENAME $FILENO $NSTEPS >& $STDOUT
-    mpirun.lsf ./$CODENAME $FILENO $NSTEPS >& $STDOUT
+    srun -n $NPES ./$CODENAME $FILENO $NSTEPS >& $STDOUT
 
 # The original version created only one movie file per variable.
 # Later additions made one per z-processor-level (pez) per variable.
@@ -392,10 +397,10 @@ if (($?LSB_BATCH_JID)) then
         mv -f $movvar staging/movie.$movvar.$FILENO
       else if (-e $movvar.00) then
 # How many movie frames per file
-        set numframes = `grep -c "movie output" p3d.stdout.$FILENO`
+        set numframes = `\grep -c "movie output" p3d.stdout.$FILENO`
 # How big is each movie frame.  Note that the .xx tail tacitly assumes
 # there are at most 100 processors in the z direction.
-        set file = `ls -l $movvar.00`
+        set file = `\ls -l $movvar.00`
         set size = $file[5]
         @ size = $size / $numframes
 # This is the tricky part. The orginals are of the form, e.g., bx.00.
@@ -422,7 +427,7 @@ if (($?LSB_BATCH_JID)) then
 
     mv -f p3d.stdout.$FILENO staging/
 
-    set FILENOP1 = `ls p3d-001.??? | tail -1 `
+    set FILENOP1 = `\ls p3d-001.??? | \tail -1 `
     set FILENOP1 = $FILENOP1:e
 
 # Decrement number of runs, increment file counter.
@@ -431,7 +436,7 @@ if (($?LSB_BATCH_JID)) then
   end
 
 # Move all the dump files.  The initial one will be returned below so as not
-# to clutter HPSS.
+# to clutter HPSS. Last entry eliminates error message if no .data files.
 
   mv p3d-???.??? staging/
   if ( $HYBRID == 0 ) then
@@ -444,13 +449,13 @@ if (($?LSB_BATCH_JID)) then
       mv p3d-hybrid staging/
   endif
   mv param* staging/
-  mv *.data staging/
+  mv *.data staging/ >& /dev/null
 
 # Put a copy of this script in staging as well.
   cp $0 staging/.
 
   echo "Exiting batchjob."
-  exit 1
+  exit
 endif
 
 
@@ -459,9 +464,7 @@ endif
 
 # If we're not doing a batch job and the run has completed or crashed,
 # run this part to save data to HPSS.
-# if NERSC
-#if ($?PBS_JOBID == 0) then
-if (!($?LSB_BATCH_JID)) then
+if ($?SLURM_JOB_ID == 0) then
 
 # Stolen from the Web.  As above, is necessary since -e does not 
 # deal with wildcards well.
@@ -473,7 +476,7 @@ if (!($?LSB_BATCH_JID)) then
 # (restart AND run is done) ].
   if ( ($RESTART_LOCAL == 0 && $STAT1 == 0 ) || ($RESTART_LOCAL == 1 && $STAT2 == 0 ) )then
 
-    if ( `hsi "ls $SAVDIR" |& grep "No such file or directory" | wc -l` != 1) then
+    if ( `\hsi "\ls $SAVDIR" |& \grep "No such file or directory" | \wc -l` != 1) then
        echo "SAVDIR already exists on storage. The script will stop now to prevent"
        echo "accidental overwriting of data."
        exit 1
@@ -483,7 +486,7 @@ if (!($?LSB_BATCH_JID)) then
 
 # Find the lowest dump file and move it to somewhere it will be
 # ignored (in case it is needed later).
-    set INITDUMPNO = `ls p3d-001.??? | head -1 `
+    set INITDUMPNO = `\ls p3d-001.??? | \head -1 `
     set INITDUMPNO = $INITDUMPNO:e
   
     mv p3d-???.$INITDUMPNO ../
@@ -495,30 +498,24 @@ if (!($?LSB_BATCH_JID)) then
 # Despite what this command implies, hsi doesn't like writing to
 # STATUSFILE for some reason.  The output goes to standard error
 # instead.
-    hsi <<+ >> ../$STATUSFILE
+    hsi -s $HPSSSERVER <<+ >> ../$STATUSFILE
       mkdir -p $SAVDIR
       quit
 +
     echo 'Directory' $SAVDIR' may have been made.' >> ../$STATUSFILE
 
 # Variable containing a list of all files but the dump files.
-    set TEMPVAR = `ls -I 'p3d-???.*' `
+    set TEMPVAR = `\ls -I 'p3d-???.*' `
 
-# Variable containing a list of all the dump files and other files that will be saved
-#    into dumpfile tarball
-    set TEMPDUMPVAR = `ls p3d-???.* param* p3d`
-    
 # Put the dump files in one tar and everything else in another
-# For very large runs, the htar processes are killed because they run too long.
-#     Submit the htar commands in a separate batch job with a long time limit
-    bsub -n 1 -q hpss -W 6:00 -o logsave1.$$.out -e logsavebatch.$RUN -o logsavebatch.$RUN -P P35751011 "htar -vcf $SAVDIR/allbutdump.tar $TEMPVAR ; htar -vcf $SAVDIR/dump.tar $TEMPDUMPVAR"
-
+    htar -Hserver=$HPSSSERVER -cf $SAVDIR/allbutdump.tar $TEMPVAR
+    htar -Hserver=$HPSSSERVER -cf $SAVDIR/dump.tar p3d-???.* param* p3d
 
   endif
 endif 
 ##### END PART 3 #####
 
-exit 1
+exit
 
 
 

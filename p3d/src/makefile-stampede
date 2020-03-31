@@ -1,20 +1,11 @@
 #******************************************************************************
-#                  3D particle code: makefile for NERSC's edison
+#                  3D particle code: makefile for TACC's stampede
 #******************************************************************************
 
-
-OPTIMIZE = -fast -diag-disable 11021 
-# -diag-disable option eliminates many annoying warning messages from
-#  darshan that have no actual effect.
-# -check / -check bounds
+OPTIMIZE    = 
 CF90FLAGS   = -free $(OPTIMIZE)
-
-# Cray Options
-# OPTIMIZE = -O3 -O aggress
-# CF90FLAGS   = -f free $(OPTIMIZE)
-
-CF          = ftn $(CF90FLAGS)
-SER_F       = ftn
+CF          = mpif77 $(CF90FLAGS)
+SER_F       = ifort
 
 OBJS_INIT_BASE = nraux.o ran_num.o modules.o inout.o misc.o multigrid.o boundary.o
 OBJS_INIT_FLUID = $(OBJS_INIT_BASE) $(initfile).o init-twofluid.o initharris-f.o
@@ -28,8 +19,8 @@ OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
 # vpath looks in runtime directory for files beginning with param.
 # All other files are looked for in VPATH directory.
-VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
-vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
+VPATH = $(HOME)/P3D-PLASMA-PIC/p3d/src
+vpath param% $(HOME)/P3D-PLASMA-PIC/p3d/runtime
 
 # Blank suffixes line insures the .f files are not treated as source
 .SUFFIXES:
@@ -117,4 +108,11 @@ p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
 
 # Recompile routines below if particle_tags.txt has been updated
 p3d.o modules.o inout.o particles.o: particle_tags.txt
+
+
+
+
+
+
+
 

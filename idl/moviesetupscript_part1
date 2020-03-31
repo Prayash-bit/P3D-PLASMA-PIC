@@ -1,7 +1,14 @@
+;pro moviesetupscript_part1,pex,pey,pez,nx,ny,nz,lx,ly,lz,dt,moviedt,moviefile,double_byte,four_byte,mult_species,xv,yv,zv
+
+
 paramfile = ''
 print,'Enter the * in param_*.  For instance, gem3 or harris1.'
 read,paramfile
-paramfile = 'param_'+paramfile
+; For some reason, parameter files with equals signs in their names
+; break the awk commands below -- to be clear, this is an awk problem
+; and not a problem with IDL.  Bizarrely enough, adding "./" before
+; the file name makes everything work.  I have no idea why.
+paramfile = './param_'+paramfile
 
 ; file-test is new in IDL 5.4
 paramtest = file_test(paramfile)
@@ -91,3 +98,5 @@ print,'Minimum y coordinate: ',strcompress(min(yv),/remove_all),$
 print,'Minimum z coordinate: ',strcompress(min(zv),/remove_all),$
   '   Maximum z coordinate: ',strcompress(lz,/remove_all)
 print,'******************************************'
+
+;end

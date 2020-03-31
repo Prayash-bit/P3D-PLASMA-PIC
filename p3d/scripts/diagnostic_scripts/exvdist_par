@@ -14,7 +14,7 @@
 #SBATCH -t 00:10:00
 #SBATCH --mail-type=begin,end,fail
 
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 switch (`echo $NERSC_HOST`)
   case edison:
     echo "Running on edison."

@@ -697,7 +697,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! statement is 30 lines down.
 #ifdef mult_species 
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
-        mass        .eq.          ibits(rv%tag(i),56,4)) then
+        mass_in     .eq.          ibits(rv%tag(i),56,4)) then
 #endif
 #ifdef useweights
     weight = 1 - ibits(rv%tag(i),48,8)/250.d0
