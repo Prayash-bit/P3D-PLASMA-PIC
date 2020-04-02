@@ -52,32 +52,38 @@ Subroutine maxwellian(t,m,vx,vy,vz)
 
 ! WARNING: If A is larger than 10^5 the result becomes inaccurate
 ! (loss of precision in the trig functions) and if it exceeds 10^8
-! beta_max can be zero.  If that is correct, consider using
-! non-relativistic case.
+! beta_max can be zero.
 
   A = m*c_2/t
-  if (A .gt. 1e5) then
-    write(6,*) ' *** mc^2/T too large.  May lose precision in maxwellian.'
-  endif
+  if (A .le. 1e5) then
 
-  tmp = sqrt(225 + 6*A**2 + A**4) * &
+    tmp = sqrt(225 + 6*A**2 + A**4) * &
       cos( atan2( 54*sqrt(3.)*A*sqrt(375+13*A**2+A**4),  &
                   3375 - A**2*(351+9*A**2+A**4)        ) / 3)
-  beta_max = sqrt( (-3 - A**2 + 2*tmp) /27. )
+    beta_max = sqrt( (-3 - A**2 + 2*tmp) /27. )
 ! Make sure norm is non-zero first time through.
-  norm = 1.
-  norm = 1./f(beta_max)
+    norm = 1.
+    norm = 1./f(beta_max)
 
 ! randomly generate beta
-    reject =.true.
-    do while (reject)
-      beta=rand_num()
-      reject = (rand_num()>f(beta))
-    enddo
+      reject =.true.
+      do while (reject)
+        beta=rand_num()
+        reject = (rand_num()>f(beta))
+      enddo
 
 ! Randomly distribute direction of velocity vector
-  call unisph(beta*sqrt(c_2),vx,vy,vz)
+    call unisph(beta*sqrt(c_2),vx,vy,vz)
 
+  else
+! Revert to the non-relativistic case.  This unfortunately duplicates
+! code below, but it seems overkill to create a new subroutine.
+    vx=gaussian()*sqrt(t/m)
+    vy=gaussian()*sqrt(t/m)
+    vz=gaussian()*sqrt(t/m)
+  endif
+
+  
 #else
 ! non-relativistic distribution
   vx=gaussian()*sqrt(t/m)
