@@ -46,9 +46,9 @@ endsw
 # MASSI and CHARGEI are both 1 for protons and are to be used for
 # postively-charged particles.  MASSE and CHARGEE are both 1 for
 # electrons and are used for negatively charge particles.  EMINI and
-# EMINE are normalized in this routine to gamma*c^2 = 0.5*v^2.  The
-# kinetic energy printed in the output file will have the correct mass
-# included.
+# EMINE are normalized to (gamma-1)*c^2 (the same as 0.5*v^2 when
+# non-relativistic).  The kinetic energy printed in the output file
+# will have the correct mass included.
 set REUSE=0
 set XMIN=0.
 set XMAX=1.
@@ -80,7 +80,9 @@ endif
 
 # run findtags_par
 cd $RUNROOT/$RUN/staging
-srun -n 16 ./findtags_par $FILE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $EMINI $MASSI $CHARGEI $EMINE $MASSE $CHARGEE > findtags_par.$FILE
+# Remove files from previous calls, if present, to avoid contamination.
+rm -f par_findtags*
+srun -n 16 ./findtags_par $FILE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $EMINI $MASSI $CHARGEI $EMINE $MASSE $CHARGEE
 rm findtags_par
 
 

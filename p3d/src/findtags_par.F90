@@ -75,7 +75,7 @@ Program findtags_par
     read(unit(ch)) t,n_avg,n1,n2,n3,n4,n5
     if (n1 .ne. nx*pex .or. n2 .ne. ny*pey .or. n3 .ne. nz*pez &
                      .or. n4 .ne. bufsize .or. n5 .ne. nchannels) then
-      write(6,*) '***** vdist_par: input-file incompatible *****'
+      write(6,*) '***** findtags_par: input-file incompatible *****'
       write(6,*) n1,nx,pex,n2,ny,pey,n3,nz,pez,n4,bufsize,n5,nchannels
       call MPI_Finalize(mpi_err)
       stop
@@ -144,7 +144,7 @@ Subroutine diagparticles(inchannel,elow,mass,charge)
   
   Real(kind=drk) :: elow
   Integer :: np,pos,n_pes_in,ch,i,j,bin,chkk,opench, mass,charge,massp,chargep
-  Real(kind=drk) :: kin_en,vbyc_sq,gamma
+  Real(kind=drk) :: kin_en,vsq,gamma
   Integer :: inchannel,fudge
 
 ! KK
@@ -182,13 +182,13 @@ Subroutine diagparticles(inchannel,elow,mass,charge)
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
 
 ! MS: Mass (for case with different species) is added below.
-        vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
+        vsq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)
 #ifdef relativistic
-        if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
-        gamma = 1./sqrt(1.-vbyc_sq)
-        kin_en = gamma**2*vbyc_sq/(gamma+1)
+        if (vsq .ge. c_2) write(6,*) 'Problem:',rv%inf(1:6,i)
+        gamma = 1./sqrt(1.-vsq/c_2)
+        kin_en = gamma**2*vsq/(gamma+1)
 #else
-        kin_en = vbyc_sq/2.
+        kin_en = vsq/2.
 #endif
 
 	if (kin_en .gt. elow) then
