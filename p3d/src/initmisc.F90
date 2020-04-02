@@ -52,9 +52,14 @@ Subroutine maxwellian(t,m,vx,vy,vz)
 
 ! WARNING: If A is larger than 10^5 the result becomes inaccurate
 ! (loss of precision in the trig functions) and if it exceeds 10^8
-! beta_max can be zero.
+! beta_max can be zero.  If that is correct, consider using
+! non-relativistic case.
 
   A = m*c_2/t
+  if (A .gt. 1e5) then
+    write(6,*) ' *** mc^2/T too large.  May lose precision in maxwellian.'
+  endif
+
   tmp = sqrt(225 + 6*A**2 + A**4) * &
       cos( atan2( 54*sqrt(3.)*A*sqrt(375+13*A**2+A**4),  &
                   3375 - A**2*(351+9*A**2+A**4)        ) / 3)
