@@ -246,10 +246,14 @@ if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
     ln -fs ../$MAKEFILE makefile
   endif
 
-# Create dummy file for particle tracking..
+# Create dummy file for tracking if needed or warn tracking will occur.
   if (! -e particle_tags.txt) then
     echo "Allocate( poi (1))" > particle_tags.txt
     echo "poi(1)=0" >> particle_tags.txt
+  else if (! `grep -q "poi(1)=0" particle_tags.txt`) then
+    echo
+    echo '**** Particle tracking will occur. ****'
+    echo
   endif
 
 # Determine which code should be used
