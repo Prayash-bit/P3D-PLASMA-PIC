@@ -324,7 +324,7 @@ IF ((renormquery eq 'y') OR (renormquery eq 'Y')) THEN BEGIN
 	      print
   	      print
 	      print,'***************************************************************'
-              print,'** Warning: Despite name, this variable is |charge density|. **'
+              print,'** Warning: Despite name, deni2 (ni2) is |charge density|. **'
 	      print,'***************************************************************'
 	      print
 	      print
