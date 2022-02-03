@@ -46,7 +46,8 @@ Program vdistgyro_par
   Real(kind=drk), Dimension(0:vbin) :: piperp,peperp
   Real(kind=drk), Dimension(0:vbin) :: mui,mue
   Real(kind=drk) :: t,vmaxe,vmaxi,n_avg
-
+  Integer :: massi,masse,chargei,chargee,weighti,weighte
+  
   Integer :: mpi_err,loopcount,ch1,y,z,py,pz
   Real(kind=drk), Dimension(-vbin:vbin) :: sumvipar,sumvepar
   Real(kind=drk), Dimension(-vbin:vbin) :: sumpipar,sumpepar
@@ -83,7 +84,14 @@ Program vdistgyro_par
   call our_getarg(7,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymax
   call our_getarg(8,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmin
   call our_getarg(9,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmax
+  call our_getarg(10,argbuf); if (argbuf.ne.' ') read(argbuf,*) massi
+  call our_getarg(11,argbuf); if (argbuf.ne.' ') read(argbuf,*) masse
+  call our_getarg(12,argbuf); if (argbuf.ne.' ') read(argbuf,*) chargei
+  call our_getarg(13,argbuf); if (argbuf.ne.' ') read(argbuf,*) chargee
+  call our_getarg(14,argbuf); if (argbuf.ne.' ') read(argbuf,*) weighti
+  call our_getarg(15,argbuf); if (argbuf.ne.' ') read(argbuf,*) weighte
 
+  
   if (myproc == 0) then
     write(filename,"(a,'-xxx.',i3.3)") head, count
     write(6,*) 'input from ', filename
@@ -94,23 +102,22 @@ Program vdistgyro_par
 #ifndef hybrid
     write(6,*) 'vmax_i/c:',vmaxi
     write(6,*) 'vmax_e/c:',vmaxe
-    vmaxi=vmaxi*sqrt(c_2); vmaxe=vmaxe*sqrt(c_2)
 #else
     write(6,*) 'vmax_i:',vmaxi
-    vmaxi=vmaxi*sqrt(c_2)
 #endif
+    write(6,*) 'massi:',massi
+    write(6,*) 'chargei:',chargei
+    write(6,*) 'weighti:',weighti
+    write(6,*) 'masse:',masse
+    write(6,*) 'chargee:',chargee
+    write(6,*) 'weighte:',weighte
   endif
 
-  call MPI_Bcast(vmaxi,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
 #ifndef hybrid
-  call MPI_Bcast(vmaxe,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  vmaxi=vmaxi*sqrt(c_2); vmaxe=vmaxe*sqrt(c_2)
+#else
+  vmaxi=vmaxi*sqrt(c_2)
 #endif
-  call MPI_Bcast(xmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(xmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
 
   sumvipar = 0.; sumviperp = 0.; sumvepar = 0.; sumveperp = 0.
   do loopcount = 1,ceiling(nchannels*1./nprocs)
@@ -143,14 +150,14 @@ Program vdistgyro_par
    endif
 
 ! read and diagnose ions
-    call diagparticles(vipar,viperp,pipar,piperp,mui,vmaxi,ch)
+    call diagparticles(vipar,viperp,pipar,piperp,mui,vmaxi,massi,chargei,weighti,ch)
     sumvipar = sumvipar+vipar; sumviperp = sumviperp+viperp
     sumpipar = sumpipar+pipar; sumpiperp = sumpiperp+piperp
     summui = summui+mui
 
 #ifndef hybrid
 ! read and diagnose electrons
-    call diagparticles(vepar,veperp,pepar,peperp,mue,vmaxe,ch)
+    call diagparticles(vepar,veperp,pepar,peperp,mue,vmaxe,masse,chargee,weighte,ch)
     sumvepar = sumvepar+vepar; sumveperp = sumveperp+veperp
     sumpepar = sumpepar+vepar; sumpeperp = sumpeperp+peperp
     summue = summue+mue
@@ -326,7 +333,7 @@ End Subroutine skipfield
 
 !------------------------------------------------------------------------------
 
-Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
+Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,mass,charge,weight,inchannel)
   Use channels
   Use Bfields
   Implicit None
@@ -346,10 +353,11 @@ Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
  
-  Real(kind=drk) :: vmax,tot,weight
+  Real(kind=drk) :: vmax,tot
   Real(kind=prk) :: gamma,vbyc_sq
   Integer :: np,pos,n_pes_in,ch,i,j,bin
-
+  Integer :: mass,charge,weight,massp,chargep,weightp
+  
   Integer :: inchannel,fudge
 
   Real(kind=drk), Parameter :: dx=lx/(nx*pex)*scalefactor, &
@@ -398,63 +406,74 @@ Subroutine diagparticles(vpar,vperp,ppar,pperp,mu,vmax,inchannel)
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
 
+! If weights are defined then perhaps refine search by weight.
+! Include particles only if weight is -1 (i.e., no weight refining) or
+! weight equals weightp.
 #ifdef useweights
-        weight = 1 - ibits(rv%tag(i),48,8)/250.d0
-#else
-        weight = 1.d0
+        weightp = 250-ibits(rv%tag(i),48,8)
+        if (weight .eq. -1 .or. weightp .eq. weight) then
 #endif
 
+          chargep = ibits(rv%tag(i),60,3)
+          massp = ibits(rv%tag(i),56,4)
+          if (massp .eq. mass .and. chargep .eq. charge) then
+
 ! interpolate magnetic field
-        x=int(rv%inf(1,i)/dx + 0.5)
-        y=int(rv%inf(2,i)/dy + 0.5)
-        xm=rv%inf(1,i)/dx + 0.5 - x; xp=1.-xm
-        ym=rv%inf(2,i)/dy + 0.5 - y; yp=1.-ym
+            x=int(rv%inf(1,i)/dx + 0.5)
+            y=int(rv%inf(2,i)/dy + 0.5)
+            xm=rv%inf(1,i)/dx + 0.5 - x; xp=1.-xm
+            ym=rv%inf(2,i)/dy + 0.5 - y; yp=1.-ym
 
 ! Since this routine only works for 2D, this part is simplified.  Note
 ! that it also helps resolve an ambiguity with there being no ghost
 ! cells in z.
-        bxint =   bx(x  ,y  ,1)*xp*yp + &
-                  bx(x+1,y  ,1)*xm*yp + &
-                  bx(x  ,y+1,1)*xp*ym + &
-                  bx(x+1,y+1,1)*xm*ym 
-        byint =   by(x  ,y  ,1)*xp*yp + &
-                  by(x+1,y  ,1)*xm*yp + &
-                  by(x  ,y+1,1)*xp*ym + &
-                  by(x+1,y+1,1)*xm*ym 
-        bzint =   bz(x  ,y  ,1)*xp*yp + &
-                  bz(x+1,y  ,1)*xm*yp + &
-                  bz(x  ,y+1,1)*xp*ym + &
-                  bz(x+1,y+1,1)*xm*ym
+            bxint =   bx(x  ,y  ,1)*xp*yp + &
+                      bx(x+1,y  ,1)*xm*yp + &
+                      bx(x  ,y+1,1)*xp*ym + &
+                      bx(x+1,y+1,1)*xm*ym 
+            byint =   by(x  ,y  ,1)*xp*yp + &
+                      by(x+1,y  ,1)*xm*yp + &
+                      by(x  ,y+1,1)*xp*ym + &
+                      by(x+1,y+1,1)*xm*ym 
+            bzint =   bz(x  ,y  ,1)*xp*yp + &
+                      bz(x+1,y  ,1)*xm*yp + &
+                      bz(x  ,y+1,1)*xp*ym + &
+                      bz(x+1,y+1,1)*xm*ym
 
-        bmag = sqrt(bxint**2 + byint**2 + bzint**2)
-        if (bmag .le. 1.e-4) bmag = 1.e-4
+            bmag = sqrt(bxint**2 + byint**2 + bzint**2)
+            if (bmag .le. 1.e-4) bmag = 1.e-4
 
-        vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
-        #ifdef relativistic
-          if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
-          gamma = 1./sqrt(1.-vbyc_sq)
-        #else
-        #endif
+            vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
+#ifdef relativistic
+            if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
+            gamma = 1./sqrt(1.-vbyc_sq)
+#else
+            gamma = 1.
+#endif
 
-        vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
-		    rv%inf(6,i)*bzint) / bmag
-        ppartemp = gamma*vpartemp
-        vperptemp = sqrt( (rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
-                         rv%inf(6,i)**2) - vpartemp**2)
-        pperptemp = sqrt( gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
-                         rv%inf(6,i)**2) - ppartemp**2)
-        mutemp = pperptemp**2/2/bmag
+            vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
+                 rv%inf(6,i)*bzint) / bmag
+            ppartemp = gamma*vpartemp
+            vperptemp = sqrt( (rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+                 rv%inf(6,i)**2) - vpartemp**2)
+            pperptemp = sqrt( gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+                 rv%inf(6,i)**2) - ppartemp**2)
+            mutemp = pperptemp**2/2/bmag
 
-        bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),vpartemp)
-        if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+weight
-        bin=int(vperptemp/vmax*vbin+0.5)
-        if (bin .ge. 0 .and. bin .le. vbin) vperp(bin)=vperp(bin)+weight
-        bin=int(abs(ppartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),ppartemp)
-        if (bin .ge. -vbin .and. bin .le. vbin) ppar(bin)=ppar(bin)+weight
-        bin=int(pperptemp/vmax*vbin+0.5)
-        if (bin .ge. 0 .and. bin .le. vbin) pperp(bin)=pperp(bin)+weight
-        bin=int(mutemp/vmax*vbin+0.5)
-        if (bin .ge. 0 .and. bin .le. vbin) mu(bin)=mu(bin)+weight
+            bin=int(abs(vpartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),vpartemp)
+            if (bin .ge. -vbin .and. bin .le. vbin) vpar(bin)=vpar(bin)+weight
+            bin=int(vperptemp/vmax*vbin+0.5)
+            if (bin .ge. 0 .and. bin .le. vbin) vperp(bin)=vperp(bin)+weight
+            bin=int(abs(ppartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),ppartemp)
+            if (bin .ge. -vbin .and. bin .le. vbin) ppar(bin)=ppar(bin)+weight
+            bin=int(pperptemp/vmax*vbin+0.5)
+            if (bin .ge. 0 .and. bin .le. vbin) pperp(bin)=pperp(bin)+weight
+            bin=int(mutemp/vmax*vbin+0.5)
+            if (bin .ge. 0 .and. bin .le. vbin) mu(bin)=mu(bin)+weight
+          endif
+#ifdef useweights
+        endif
+#endif
       endif
     enddo
   enddo

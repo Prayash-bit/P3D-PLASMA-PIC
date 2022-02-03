@@ -2,6 +2,19 @@
 
 file = '' 
 counter = 0
+
+; There is probably a better way to do this.  The idea is that if
+; movie files only have one extension then let users specify just the
+; quantity (bx, ex, ...).  file_search returns a list.  The for loop
+; takes the elements of the list into an array and the line with uniq
+; counts the number of extensions.
+movielist = file_search('movie.*')
+movielist = strsplit(movielist,'.',/extract)
+size = n_elements(movielist)
+tempstr = strarr(3,size)
+FOR i = 0,size-1 DO tempstr[*,i] = movielist[i]
+numext = n_elements(uniq(reform(tempstr[2,*])))
+
 WHILE (1) DO BEGIN 
   print,'Enter comma-separated list of variables and runs for movie'
   print,'E.g., "bx.002,ey.002".'

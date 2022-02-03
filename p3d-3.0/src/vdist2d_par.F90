@@ -35,7 +35,8 @@ Program vdist2d_par
   Real(kind=drk), Dimension(0:ybin,-vbin:vbin) :: yvyi,yvye
   Real(kind=drk), Dimension(0:zbin,-vbin:vbin) :: zvzi,zvze
   Real(kind=drk) :: t,vmaxe,vmaxi,n_avg
-
+  Integer :: massi,masse,chargei,chargee,weighti,weighte
+  
   Integer :: mpi_err,loopcount,ch1,y,z,py,pz
   Real(kind=drk), Dimension(-vbin:vbin,-vbin:vbin) :: sumvixy,sumviyz,sumvixz
   Real(kind=drk), Dimension(-vbin:vbin,-vbin:vbin) :: sumvexy,sumveyz,sumvexz
@@ -63,6 +64,12 @@ Program vdist2d_par
   call our_getarg(7,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymax
   call our_getarg(8,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmin
   call our_getarg(9,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmax
+  call our_getarg(10,argbuf); if (argbuf.ne.' ') read(argbuf,*) massi
+  call our_getarg(11,argbuf); if (argbuf.ne.' ') read(argbuf,*) masse
+  call our_getarg(12,argbuf); if (argbuf.ne.' ') read(argbuf,*) chargei
+  call our_getarg(13,argbuf); if (argbuf.ne.' ') read(argbuf,*) chargee
+  call our_getarg(14,argbuf); if (argbuf.ne.' ') read(argbuf,*) weighti
+  call our_getarg(15,argbuf); if (argbuf.ne.' ') read(argbuf,*) weighte
 
   if (myproc == 0) then
     write(filename,"(a,'-xxx.',i3.3)") head, count
@@ -77,10 +84,6 @@ Program vdist2d_par
 #else
     write(6,*) 'vmax_i:',vmaxi
 #endif
-
-! SNEAKINESS ALERT.  REDEFINE vmaxi and vmaxe here.
-    vmaxi=vmaxi*sqrt(c_2); vmaxe=vmaxe*sqrt(c_2)
-
     write(6,*) '# of bins in x:',xbin
     write(6,*) '# of bins in y:',ybin
     write(6,*) '# of bins in z:',zbin
@@ -90,18 +93,19 @@ Program vdist2d_par
     write(6,*) ' xmin*lx:',xmin*lx
     write(6,*) ' ymin*ly:',ymin*ly
     write(6,*) ' zmin*lz:',zmin*lz
+    write(6,*) 'massi:',massi
+    write(6,*) 'chargei:',chargei
+    write(6,*) 'weighti:',weighti
+    write(6,*) 'masse:',masse
+    write(6,*) 'chargee:',chargee
+    write(6,*) 'weighte:',weighte
   endif
 
-  call MPI_Bcast(vmaxi,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
 #ifndef hybrid
-  call MPI_Bcast(vmaxe,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  vmaxi=vmaxi*sqrt(c_2); vmaxe=vmaxe*sqrt(c_2)
+#else
+  vmaxi=vmaxi*sqrt(c_2)
 #endif
-  call MPI_Bcast(xmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(xmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
 
   sumvixy = 0.; sumviyz = 0.; sumvixz = 0.; sumvexy = 0.
   sumveyz = 0.; sumvexz = 0.
@@ -130,14 +134,14 @@ Program vdist2d_par
     enddo; enddo; enddo; enddo
 
 ! read and diagnose ions
-    call diagparticles(vixy,viyz,vixz,vmaxi,xvxi,yvyi,zvzi,ch)
+    call diagparticles(vixy,viyz,vixz,vmaxi,xvxi,yvyi,zvzi,massi,chargei,weighti,ch)
     sumvixy = sumvixy+vixy; sumviyz = sumviyz+viyz
     sumvixz = sumvixz+vixz
     sumxvxi = sumxvxi+xvxi; sumyvyi = sumyvyi+yvyi
     sumzvzi = sumzvzi+zvzi
 #ifndef hybrid
 ! read and diagnose electrons
-    call diagparticles(vexy,veyz,vexz,vmaxe,xvxe,yvye,zvze,ch)
+    call diagparticles(vexy,veyz,vexz,vmaxe,xvxe,yvye,zvze,masse,chargee,weighte,ch)
     sumvexy = sumvexy+vexy; sumveyz = sumveyz+veyz
     sumvexz = sumvexz+vexz
     sumxvxe = sumxvxe+xvxe; sumyvye = sumyvye+yvye
@@ -337,7 +341,7 @@ End Subroutine skipfield
 
 !------------------------------------------------------------------------------
 
-Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
+Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchannel)
   Use channels
   Implicit None
   Real(kind=drk), Dimension(-vbin:vbin,-vbin:vbin) :: vxy,vyz,vxz
@@ -354,9 +358,10 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
     Integer(kind=8), Dimension(bufsize) :: tag
   End type bufftype
   Type(bufftype) :: buffer
-  Real(kind=drk) :: vmax,tot,xlen,ylen,zlen,weight
+  Real(kind=drk) :: vmax,tot,xlen,ylen,zlen
   Integer :: np,ppe,pos,n_pes_in,ch,i,j,binx,biny,binz,rbinx,rbiny,rbinz
-
+  Integer :: mass,charge,weight,massp,chargep,weightp
+  
   Integer :: inchannel, fudge
 
 ! define length of interest along position axes
@@ -411,28 +416,38 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,inchannel)
         biny=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
         binz=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))  
 
+! If weights are defined then perhaps refine search by weight.
+! Include particles only if weight is -1 (i.e., no weight refining) or
+! weight equals weightp.
 #ifdef useweights
-        weight = 1 - ibits(rv%tag(i),48,8)/250.d0
-#else
-        weight = 1.d0
+        weightp = 250-ibits(rv%tag(i),48,8)
+        if (weight .eq. -1 .or. weightp .eq. weight) then
 #endif
-      
-        if (abs(binx) .le. vbin .and. abs(biny) .le. vbin) &
-           vxy(binx,biny)=vxy(binx,biny)+weight
-        if (abs(biny) .le. vbin .and. abs(binz) .le. vbin) &
-           vyz(biny,binz)=vyz(biny,binz)+weight
-        if (abs(binx) .le. vbin .and. abs(binz) .le. vbin) &
-           vxz(binx,binz)=vxz(binx,binz)+weight
+          chargep = ibits(rv%tag(i),60,3)
+          massp = ibits(rv%tag(i),56,4)
+          if (massp .eq. mass .and. chargep .eq. charge) then
 
-        rbinx=int((rv%inf(1,i)-xmin*lx)*xbin/xlen+0.5)
-        rbiny=int((rv%inf(2,i)-ymin*ly)*ybin/ylen+0.5)
-        rbinz=int((rv%inf(3,i)-zmin*lz)*zbin/zlen+0.5)
-        if (rbinx .ge. 0 .and. rbinx .le. xbin .and. abs(binx) .le. vbin) &
-           xvx(rbinx,binx)=xvx(rbinx,binx)+weight
-        if (rbiny .ge. 0 .and. rbiny .le. ybin .and. abs(biny) .le. vbin) &
-           yvy(rbiny,biny)=yvy(rbiny,biny)+weight
-        if (rbinz .ge. 0 .and. rbinz .le. zbin .and. abs(binz) .le. vbin) &
-           zvz(rbinz,binz)=zvz(rbinz,binz)+weight
+
+            if (abs(binx) .le. vbin .and. abs(biny) .le. vbin) &
+              vxy(binx,biny)=vxy(binx,biny)+weight
+            if (abs(biny) .le. vbin .and. abs(binz) .le. vbin) &
+               vyz(biny,binz)=vyz(biny,binz)+weight
+            if (abs(binx) .le. vbin .and. abs(binz) .le. vbin) &
+               vxz(binx,binz)=vxz(binx,binz)+weight
+
+            rbinx=int((rv%inf(1,i)-xmin*lx)*xbin/xlen+0.5)
+            rbiny=int((rv%inf(2,i)-ymin*ly)*ybin/ylen+0.5)
+            rbinz=int((rv%inf(3,i)-zmin*lz)*zbin/zlen+0.5)
+            if (rbinx .ge. 0 .and. rbinx .le. xbin .and. abs(binx) .le. vbin) &
+                 xvx(rbinx,binx)=xvx(rbinx,binx)+weight
+            if (rbiny .ge. 0 .and. rbiny .le. ybin .and. abs(biny) .le. vbin) &
+                 yvy(rbiny,biny)=yvy(rbiny,biny)+weight
+            if (rbinz .ge. 0 .and. rbinz .le. zbin .and. abs(binz) .le. vbin) &
+                 zvz(rbinz,binz)=zvz(rbinz,binz)+weight
+          endif
+#ifdef useweights
+        endif
+#endif
       endif
     enddo
   enddo

@@ -211,6 +211,7 @@ Program p3d
   call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
   call calc_rho(rvi,np_i,qi2,massi2,.false.)
+!    call calc_rho(rvi,np_i,qi3,massi3,.false.)
 #endif
   call calc_rho(rve,np_e,-1,1,.false.)
 #ifdef subtract_average_rho
@@ -223,6 +224,7 @@ Program p3d
   call calc_j(rvi,np_i,1,1,.true.)
 #ifdef mult_species
   call calc_j(rvi,np_i,qi2,massi2,.false.)
+!    call calc_j(rvi,np_i,qi3,massi3,.false.)
 #endif
   call calc_j(rve,np_e,-1,1,.false.)
 ! NEW: If J is smoothed here, B must be smoothed below.
@@ -288,6 +290,7 @@ Program p3d
       call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
       call calc_rho(rvi,np_i,qi2,massi2,.false.)
+!      call calc_rho(rvi,np_i,qi3,massi3,.false.)
 #endif
       call calc_rho(rve,np_e,-1,1,.false.)
 #ifdef subtract_average_rho
@@ -313,6 +316,7 @@ Program p3d
     call calc_j(rvi,np_i,1,1,.true.)
   #ifdef mult_species
     call calc_j(rvi,np_i,qi2,massi2,.false.)
+!        call calc_j(rvi,np_i,qi3,massi3,.false.)
   #endif
     call calc_j(rve,np_e,-1,1,.false.)
   #ifdef smooth_e_j_rho
@@ -331,9 +335,9 @@ Program p3d
 
 ! Print out information (found in subroutine stepx) about particles of
 ! interest).
-    if (printtag .eqv. .true. .and. poi(1) .ne. 0) then
-      call mpi_allreduce(part_data,p_data,size(part_data),mpi_real,mpi_sum, &
-                          mpi_comm_world,mpi_err)
+    if (poi(1) .ne. 0 .and. printtag .eqv. .true.) then
+      call mpi_reduce(part_data,p_data,size(part_data),mpi_prk,mpi_sum, &
+                          0,mpi_comm_world,mpi_err)
       call print_particles()
       part_data(:,:) = 0.
     endif
@@ -362,11 +366,11 @@ Program p3d
 ! write output file
   filecount=filecount+1
   call output(filecount,.true.)
-! close movie-files
+
+  ! close movie-files
 #define movie_close
 #include movie_header
 #undef movie_close
-
   call read_timer()
   call MPI_Finalize(mpi_err)
 End Program p3d

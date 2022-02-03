@@ -292,10 +292,11 @@ Module timer
   Real(kind=drk) :: t_stepfield, t_stepx, t_calc_rho, t_smooth_rho, &
                     t_divergence, t_stepv, t_calc_j, t_smooth_j, t_energy, &
                     t_movie, t_partsort, t_stephybrid, t_calc_e, &
-		    t_step2fluid,t_redis,t_calc_p
+		    t_step2fluid,t_redis,t_calc_p,t_printpart
   Integer :: n_stepfield, n_stepx, n_calc_rho, n_smooth_rho, n_divergence, &
              n_stepv, n_calc_j, n_smooth_j, n_energy, n_movie, n_partsort, &
-             n_stephybrid, n_calc_e, n_step2fluid,n_redis,n_calc_p
+             n_stephybrid, n_calc_e, n_step2fluid,n_redis,n_calc_p,&
+             n_printpart
 
 Contains
   Subroutine init_timer()
@@ -316,6 +317,7 @@ Contains
     t_step2fluid=0.; n_step2fluid=0
     t_redis = 0.; n_redis = 0
     t_calc_p =0.; n_calc_p = 0
+    t_printpart =0.; n_printpart = 0
   End Subroutine init_timer
 
   Subroutine start_timer()
@@ -338,11 +340,13 @@ Contains
     Real(kind=drk) :: maxstepfield, maxstepx, maxcalc_rho, maxsmooth_rho, &
                     maxdivergence, maxstepv, maxcalc_j, maxsmooth_j, &
 		    maxenergy, maxmovie, maxpartsort, maxstephybrid, &
-		    maxcalc_e, maxstep2fluid,maxredis,maxcalc_p
+		    maxcalc_e, maxstep2fluid,maxredis,maxcalc_p,&
+                    maxprintpart
     Real(kind=drk) :: minstepfield, minstepx, mincalc_rho, minsmooth_rho, &
                     mindivergence, minstepv, mincalc_j, minsmooth_j, &
 		    minenergy, minmovie, minpartsort, minstephybrid, &
-		    mincalc_e, minstep2fluid,minredis,mincalc_p
+		    mincalc_e, minstep2fluid,minredis,mincalc_p,&
+                    minprintpart
 !    Integer :: total_n
 
     ! MS: Each processor has their own clock.  Rather than rely on the
@@ -352,7 +356,7 @@ Contains
     total_time = t_stepfield+t_stepx+t_calc_rho+t_smooth_rho+ &
                    t_divergence+t_stepv+t_calc_j+t_smooth_j+t_energy+&
                    t_movie+t_partsort+t_stephybrid+t_calc_e+t_step2fluid+&
-		   t_redis+t_calc_p
+		   t_redis+t_calc_p+t_printpart
 
     maxtotal_time = totalmax(total_time)
     mintotal_time = totalmin(total_time)
@@ -379,7 +383,8 @@ Contains
     maxcalc_e = 	totalmax(t_calc_e)	
     maxstep2fluid = 	totalmax(t_step2fluid)	
     maxredis = 		totalmax(t_redis)	
-    maxcalc_p = 	totalmax(t_calc_p)	
+    maxcalc_p = 	totalmax(t_calc_p)
+    maxprintpart = 	totalmax(t_printpart)	
 
     minstepfield = 	totalmin(t_stepfield)	
     minstepx = 		totalmin(t_stepx)	
@@ -396,7 +401,8 @@ Contains
     mincalc_e = 	totalmin(t_calc_e)	
     minstep2fluid = 	totalmin(t_step2fluid)	
     minredis = 		totalmin(t_redis)	
-    mincalc_p = 	totalmin(t_calc_p)	
+    mincalc_p = 	totalmin(t_calc_p)
+    minprintpart = 	totalmin(t_printpart)	
 
     ! MS: Note that t_* changes meaning here.
     t_stepfield = 	totalsum(t_stepfield)	/nprocs
@@ -415,6 +421,7 @@ Contains
     t_step2fluid = 	totalsum(t_step2fluid)	/nprocs
     t_redis = 		totalsum(t_redis)	/nprocs
     t_calc_p = 		totalsum(t_calc_p)	/nprocs
+    t_printpart = 	totalsum(t_printpart)	/nprocs
 
     if (myproc==0) then
 	  write(6,*) '******************* performance ********************'
@@ -450,7 +457,9 @@ Contains
       if (n_partsort .ne. 0) &
         write(6,"(A,F9.5,A)") '  partsort:   ',t_partsort/n_partsort,' s'
       if (n_redis .ne. 0) &
-        write(6,"(A,F9.5,A)") '  redistrib.: ',t_redis/n_redis,' s'
+           write(6,"(A,F9.5,A)") '  redistrib.: ',t_redis/n_redis,' s'
+      if (n_printpart .ne. 0) &
+        write(6,"(A,F9.5,A)") '  print_part: ',t_printpart/n_printpart,' s'
 
       if (total_time .ne. 0.) then
         write(6,*) '***** time spent in subroutines (avg, max, min) ****'
@@ -486,7 +495,9 @@ Contains
         if (t_partsort .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  partsort:   ',t_partsort/total_time*100.,' %',maxpartsort/total_time*100.,' %',minpartsort/total_time*100.,' %'
         if (t_redis .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  redistrib.: ',t_redis/total_time*100.,' %',maxredis/total_time*100.,' %',minredis/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  redistrib.: ',t_redis/total_time*100.,' %',maxredis/total_time*100.,' %',minredis/total_time*100.,' %'
+        if (t_printpart .ne. 0.) &
+          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  print_part: ',t_printpart/total_time*100.,' %',maxprintpart/total_time*100.,' %',minprintpart/total_time*100.,' %'
         if (t_stephybrid .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") &
                   '  stephybrid: ',t_stephybrid/total_time*100.,' %',maxstephybrid/total_time*100.,' %',minstephybrid/total_time*100.,' %'

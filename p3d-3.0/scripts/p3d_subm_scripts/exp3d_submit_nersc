@@ -430,6 +430,14 @@ if ($?SLURM_JOB_ID) then
     set FILENOP1 = `\ls p3d-001.??? | \tail -1 `
     set FILENOP1 = $FILENOP1:e
 
+
+    if ($FILENOP1 == $FILENO) then
+      echo "New set of dump files not written, presumably because"
+      echo "the code crashed.  Abort."
+      exit 1
+    endif
+
+    
 # Decrement number of runs, increment file counter.
     @ NRUNS-- 
     set FILENO = $FILENOP1

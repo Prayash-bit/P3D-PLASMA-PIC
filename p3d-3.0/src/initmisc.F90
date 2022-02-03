@@ -587,6 +587,15 @@ Subroutine location(x,y,z)
 ! Commented lines will spam init.stdout when a particle is moved.  It
 ! is likely possible to be clever and present only a total of
 ! moved particles.  
+
+! Later note: Certain combination of n(xyz)/pe(xyz)/l(xyz) can cause
+! problems because (I think) the binary representation can produce
+! round-off errors when q-spacing(q) is not sufficiently removed from
+! the boundary.  This can be easily fixed here by multiplying the
+! spacing calls by, say, 2, but the same problem will likely pop up in
+! redistribute later.  A larger fix is probably needed to completely
+! eliminate the issue.
+
   if (my_pex == pex-1 .and. x .ge. lx) then
 !    write(6,*) myproc,'location: Particle moved from x=',x
     x = lx - spacing(real(lx,prk))
@@ -596,7 +605,7 @@ Subroutine location(x,y,z)
     y = ly - spacing(real(ly,prk))
   endif
   if (my_pez == pez-1 .and. z .ge. lz) then
-!    write(6,*) myproc,'location: Particle moved from z=',z
+!     write(6,*) myproc,'location: Particle moved from z=',z
     z = lz - spacing(real(lz,prk))
   endif
 
@@ -610,6 +619,7 @@ End Subroutine location
 
 Subroutine veloadd(ux,uy,uz,vx,vy,vz)
 ! add velocity v relativistically / nonrelativistically  correct to vector u
+! u is the rv velocity and v is the drift to be added.
   Use pe_env
   Implicit None
   Real(kind=prk) :: ux,uy,uz
@@ -617,16 +627,24 @@ Subroutine veloadd(ux,uy,uz,vx,vy,vz)
 
 #ifdef relativistic
   if (vx**2+vy**2+vz**2 == 0) return
-! check whether v is smaller than c; if so, fail or normalize
-! MS: If v equals or exceeds c, just fail (but print a warning
+! check whether v or u is smaller than c; if so, fail.
+! MS: If v equals or exceeds c, fail (but print a warning
 ! message).
   if ((vx**2+vy**2+vz**2) .ge. c_2) then
-    write(6,*) 'PE ',myproc,' *** warning: velocity exceeds speed of light' 
+    write(6,*) 'PE ',myproc,' *** veloadd: velocity exceeds speed of light' 
     write(6,*) 'PE ',myproc,' vx,vy,vz:',vx,vy,vz 
 ! MS: Calling flush after every instance may have been the cause of some bad
 ! crashes on franklin.  Comment this out to let the computer take care
 ! of unloading the buffer when it wants.
 !    call flush(6)
+    stop
+  endif
+ ! MS: If v equals or exceeds c, just fail (but print a warning
+! message).
+  if ((ux**2+uy**2+uz**2) .ge. c_2) then
+    write(6,*) 'PE ',myproc,' *** veloadd: velocity exceeds speed of light' 
+    write(6,*) 'PE ',myproc,' ux,uy,uz:',ux,uy,uz 
+    stop
   endif
 
 ! MS: Relativistic addition gives result = (v + u_par + u_perp/gamma) /
@@ -787,7 +805,7 @@ Subroutine kappavel(t,m,kappa,ux,uy,uz,vx,vy,vz)
   Logical :: reject
 
   if (kappa .le. 1.5) then
-    write(6,*) 'kappa must be greater than 1.5.'
+    write(6,*) 'kappa must be greater than 1.5. kappa=',kappa
     stop
   endif
 

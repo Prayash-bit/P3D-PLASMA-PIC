@@ -107,7 +107,7 @@ End Subroutine helmholtz
 Subroutine multigrid(f,b,converg,fixed_cycles)
 ! solve equation (c1-c2*delt**2) f=c3*b
 ! iteration stops when residual < converg and iters >= miniter
-
+    
   Use pe_env
   Implicit None
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: f,b

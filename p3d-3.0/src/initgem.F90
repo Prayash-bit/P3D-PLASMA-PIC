@@ -32,7 +32,7 @@ Subroutine initialize()
   Use distribution
   Implicit None
 
-  Real(kind=drk) gx,gy,gz,yy,b,n,sech
+  Real(kind=drk) gx,gy,yy,b,n,sech
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey),dz=lz/(nz*pez),&
                                pi2=6.2831853, pi1=pi2/2
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: curl_x,curl_y,curl_z
@@ -42,7 +42,6 @@ Subroutine initialize()
 
   gx(x)=((x-0.5)+my_pex*nx)*dx
   gy(y)=((y-0.5)+my_pey*ny)*dy
-  gz(z)=((z-0.5)+my_pez*nz)*dz
   sech(yy)=1/cosh(yy)
 
 ! shape of the sheet

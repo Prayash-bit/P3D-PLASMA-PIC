@@ -25,7 +25,8 @@ Program vdist_par
   Integer :: count,nn1,nn2,n3,n4,n5,ch,i
   Real(kind=drk), Dimension(-vbin:vbin) :: vix,viy,viz,vex,vey,vez
   Real(kind=drk) :: t,vmaxe,vmaxi,n_avg,emaxi,emaxe
-
+  Integer :: massi,masse,chargei,chargee,weighti,weighte
+  
   Real(kind=drk),Dimension(0:vbin) :: ienergy,eenergy,sumien,sumeen
   Integer :: mpi_err,loopcount,ch1,y,z,py,pz
   Real(kind=drk), Dimension(-vbin:vbin) :: sumvix,sumviy,sumviz,sumvex,sumvey,sumvez
@@ -40,7 +41,7 @@ Program vdist_par
     stop
   endif
   read(argbuf,*) count
-  vmaxi=1.; vmaxe=1.; xmin=0.; xmax=1.; ymin=0.; ymax=1.; zmin=0.; zmax=1.
+!  vmaxi=1.; vmaxe=1.; xmin=0.; xmax=1.; ymin=0.; ymax=1.; zmin=0.; zmax=1.
 ! vmaxe has no meaning in hybrid code, read anyway to keep interface compatible
   call our_getarg(2,argbuf); if (argbuf.ne.' ') read(argbuf,*) vmaxi
   call our_getarg(3,argbuf); if (argbuf.ne.' ') read(argbuf,*) vmaxe
@@ -52,6 +53,12 @@ Program vdist_par
   call our_getarg(9,argbuf); if (argbuf.ne.' ') read(argbuf,*) ymax
   call our_getarg(10,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmin
   call our_getarg(11,argbuf); if (argbuf.ne.' ') read(argbuf,*) zmax
+  call our_getarg(12,argbuf); if (argbuf.ne.' ') read(argbuf,*) massi
+  call our_getarg(13,argbuf); if (argbuf.ne.' ') read(argbuf,*) masse
+  call our_getarg(14,argbuf); if (argbuf.ne.' ') read(argbuf,*) chargei
+  call our_getarg(15,argbuf); if (argbuf.ne.' ') read(argbuf,*) chargee
+  call our_getarg(16,argbuf); if (argbuf.ne.' ') read(argbuf,*) weighti
+  call our_getarg(17,argbuf); if (argbuf.ne.' ') read(argbuf,*) weighte
 
   if (myproc == 0) then
     write(filename,"(a,'-xxx.',i3.3)") head, count
@@ -63,31 +70,33 @@ Program vdist_par
 #ifndef hybrid
     write(6,*) 'vmax_i/c:',vmaxi
     write(6,*) 'vmax_e/c:',vmaxe
-    vmaxi=vmaxi*sqrt(c_2); vmaxe=vmaxe*sqrt(c_2)
-    write(6,*) 'emax_i/mc^2:',emaxi
-    write(6,*) 'emax_e/mc^2:',emaxe
-!    emaxi=emaxi*c_2; emaxe=emaxe*m_e*c_2
+    write(6,*) 'emax_i/(gamma-1)c^2:',emaxi
+    write(6,*) 'emax_e/(gamma-1)c^2:',emaxe
 #else
     write(6,*) 'vmax_i:',vmaxi
-    vmaxi=vmaxi*sqrt(c_2)
     write(6,*) 'emax_i/mc^2:',emaxi
-!    emaxi=emaxi*c_2
 #endif
-  endif
+    write(6,*) 'massi:',massi
+    write(6,*) 'chargei:',chargei
+    write(6,*) 'weighti:',weighti
+    write(6,*) 'masse:',masse
+    write(6,*) 'chargee:',chargee
+    write(6,*) 'weighte:',weighte
+ endif
 
-  call MPI_Bcast(vmaxi,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(emaxi,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
 #ifndef hybrid
-  call MPI_Bcast(vmaxe,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(emaxe,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+  vmaxi=vmaxi*sqrt(c_2); vmaxe=vmaxe*sqrt(c_2)
+#else
+  vmaxi=vmaxi*sqrt(c_2)
 #endif
-  call MPI_Bcast(xmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(xmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
 
+! Original code had 10 MPI_Bcast commands similar to
+! call MPI_Bcast(vmaxi,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
+! However, these were redundant because every processor executes the
+! our_getarg commands above.  The two options are: (i) Have one
+! processor use our_getarg and then MPI_Bcast to everyone or (ii) Vice
+! versa.  Doing both is unnecessary.
+  
   sumvix = 0.; sumviy = 0.; sumviz = 0.; sumvex = 0.; sumvey = 0. 
   sumvez = 0.; sumeen = 0.; sumien = 0.
   do loopcount = 1,ceiling(nchannels*1./nprocs)
@@ -113,13 +122,13 @@ Program vdist_par
     enddo; enddo; enddo; enddo
 
 ! read and diagnose ions
-    call diagparticles(vix,viy,viz,ienergy,vmaxi,emaxi,ch)
+    call diagparticles(vix,viy,viz,ienergy,vmaxi,emaxi,massi,chargei,weighti,ch)
     sumvix = sumvix+vix; sumviy = sumviy+viy; sumviz = sumviz+viz
     sumien = sumien +ienergy
 
 #ifndef hybrid
 ! read and diagnose electrons
-    call diagparticles(vex,vey,vez,eenergy,vmaxe,emaxe,ch)
+    call diagparticles(vex,vey,vez,eenergy,vmaxe,emaxe,masse,chargee,weighte,ch)
     sumvex = sumvex+vex; sumvey = sumvey+vey; sumvez = sumvez+vez
     sumeen = sumeen+eenergy
 #endif
@@ -226,7 +235,7 @@ End Subroutine skipfield
 
 !------------------------------------------------------------------------------
 
-Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
+Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,mass,charge,weight,inchannel)
   Use channels
   Implicit None
   Real(kind=drk), Dimension(-vbin:vbin) :: vx,vy,vz
@@ -243,12 +252,13 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
  
-  Real(kind=drk) :: vmax,emax,tot,weight
+  Real(kind=drk) :: vmax,emax,tot
+  Integer :: mass,charge,weight,massp,chargep,weightp
   Integer :: np,pos,n_pes_in,ch,i,j,bin
 
   Real(kind=drk), Dimension(0:vbin) :: energy
   Integer :: bin_en
-  Real(kind=drk) :: kin_en,vbyc_sq,gamma,mass
+  Real(kind=drk) :: kin_en,vbyc_sq,gamma
 
   Integer :: inchannel,fudge
 
@@ -289,31 +299,41 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,inchannel)
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
 
+! If weights are defined then perhaps refine search by weight.
+! Include particles only if weight is -1 (i.e., no weight refining) or
+! weight equals weightp.
 #ifdef useweights
-        weight = 1 - ibits(rv%tag(i),48,8)/250.d0
-#else
-        weight = 1.d0
+        weightp = 250-ibits(rv%tag(i),48,8)
+        if (weight .eq. -1 .or. weightp .eq. weight) then
 #endif
 
-        bin=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
-        if (bin .ge. -vbin .and. bin .le. vbin) vx(bin)=vx(bin)+weight
-        bin=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
-        if (bin .ge. -vbin .and. bin .le. vbin) vy(bin)=vy(bin)+weight
-        bin=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))
-        if (bin .ge. -vbin .and. bin .le. vbin) vz(bin)=vz(bin)+weight
+          chargep = ibits(rv%tag(i),60,3)
+          massp = ibits(rv%tag(i),56,4)
+          if (massp .eq. mass .and. chargep .eq. charge) then
+ 
+            bin=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
+            if (bin .ge. -vbin .and. bin .le. vbin) vx(bin)=vx(bin)+weight
+            bin=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
+            if (bin .ge. -vbin .and. bin .le. vbin) vy(bin)=vy(bin)+weight
+            bin=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))
+            if (bin .ge. -vbin .and. bin .le. vbin) vz(bin)=vz(bin)+weight
 ! Add bit to calculate energy.  Relativistic KE/mc^2 = (gamma-1) = 
 ! gamma^2*beta^2/(gamma+1).
 ! MS: In non-relativistic case, KE (normalized to mc^2) is beta^2/2
-        vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
-        #ifdef relativistic
-          if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
-          gamma = 1./sqrt(1.-vbyc_sq)
-          kin_en = gamma**2*vbyc_sq/(gamma+1)
-        #else
-           kin_en = vbyc_sq/2.
-	#endif
-        bin_en = int(kin_en/emax*vbin+0.5)
-        if (bin_en .le. vbin) energy(bin_en)=energy(bin_en)+weight
+            vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
+#ifdef relativistic
+            if (vbyc_sq .ge. 1) write(6,*) 'Problem with v/c:',rv%inf(1:6,i)
+            gamma = 1./sqrt(1.-vbyc_sq)
+            kin_en = gamma**2*vbyc_sq/(gamma+1)
+#else
+            kin_en = vbyc_sq/2.
+#endif
+            bin_en = int(kin_en/emax*vbin+0.5)
+            if (bin_en .le. vbin) energy(bin_en)=energy(bin_en)+weight
+          endif
+#ifdef useweights
+        endif
+#endif
       endif
     enddo
   enddo

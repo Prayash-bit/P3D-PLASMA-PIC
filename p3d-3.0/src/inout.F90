@@ -589,16 +589,18 @@ Subroutine print_particles
   Use pe_env
   Use partfield
   Use track_particles
+  Use timer
   Implicit None
 
   Integer :: i,j
 ! MS: Filename is so long to accommodate the maximum possible 8-byte integer.
-! For small masses/charges, the first digits will usually be zeroes.
   Character(len=28) :: filename
   Character(len=3) :: prei="ion"
   Character(len=4) :: pree="elec"
   Character(len=5) :: suf=".data"
 
+  call start_timer()
+  
   if (myproc == 0 .and. poi(1) .ne. 0) then
     do j=1, size(poi)
       if (poi(j) .lt. 0) then
@@ -614,5 +616,7 @@ Subroutine print_particles
      enddo
   endif
 
+  call stop_timer(t_printpart,n_printpart)
+  
 End Subroutine print_particles
 #endif

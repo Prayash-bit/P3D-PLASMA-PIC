@@ -292,4 +292,13 @@ endif
 #endif
 
 
+if (pez .eq. 2 .and. nz .le. 2) then
+   write(6,*)
+   write(6,*) '*************************************************'
+   write(6,*) '*** pez=2 and nz=1 or nz=2 will cause            '
+   write(6,*) '*** multigrid failures.                          '
+   write(6,*) '*************************************************'
+   write(6,*)
+endif
+    
 End Program consistency_check

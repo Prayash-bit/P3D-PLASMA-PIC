@@ -240,6 +240,7 @@
     call calc_rho(rve,np_e,-1,1,.false.)
 #ifdef mult_species
     call calc_rho(rvi,np_i,qi2,massi2,.false.)
+!		       call calc_rho(rvi,np_i,qi3,massi3,.false.)
 #endif
 
     call volume_z(rho,fh(1),10,offset)
@@ -302,7 +303,7 @@
 ! Population 2 Ion data
     call calc_rho(rvi,np_i,qi2,massi2,.true.)
     call calc_j(rvi,np_i,qi2,massi2,.true.)
-    call calc_p(rvi,np_i,qi2,massi2,.true.,.true.)
+    call calc_p(rvi,np_i,qi2,massi2,.true.,.false.)
     call volume_z(rho,fh(fh_ind+1),10,offset)
     call volume_z(curden(1,:,:,:),fh(fh_ind+2),10,offset)
     call volume_z(curden(2,:,:,:),fh(fh_ind+3),10,offset)
@@ -327,6 +328,7 @@
     call calc_j(rve,np_e,-1,1,.false.)
 #ifdef mult_species
     call calc_j(rvi,np_i,qi2,massi2,.false.)
+!      call calc_j(rvi,np_i,qi3,massi3,.false.)
 #endif
 
 #ifdef smooth_e_j_rho

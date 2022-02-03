@@ -180,10 +180,10 @@ define(FROMGRIDTEMPLATE,&
       `#'endif
     `#'else
       `#'if (nz ==1 && pez ==1)
-        ($1(x  ,y  ,z  )*xp*yp*zp + $1(x  ,y  ,z+1)*xp*yp*zm + &
-         $1(x+1,y  ,z  )*xm*yp*zp + $1(x+1,y  ,z+1)*xm*yp*zm + &
-         $1(x  ,y+1,z  )*xp*ym*zp + $1(x  ,y+1,z+1)*xp*ym*zm + &
-         $1(x+1,y+1,z  )*xm*ym*zp + $1(x+1,y+1,z+1)*xm*ym*zm) 
+        ($1(x  ,y  ,z+1)*xp*yp + &
+         $1(x+1,y  ,z+1)*xm*yp + &
+         $1(x  ,y+1,z+1)*xp*ym + &
+         $1(x+1,y+1,z+1)*xm*ym) 
       `#'else
         ($1(x  ,y  ,z  )*xp*yp*zp + $1(x  ,y  ,z+1)*xp*yp*zm + &
          $1(x+1,y  ,z  )*xm*yp*zp + $1(x+1,y  ,z+1)*xm*yp*zm + &
