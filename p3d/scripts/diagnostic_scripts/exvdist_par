@@ -11,10 +11,11 @@
 #SBATCH -p debug
 # The number of cores must also be set in the srun line at the bottom.
 #SBATCH -n 24
-#SBATCH -t 00:10:00
+#SBATCH -C haswell
+#SBATCH -t 00:04:00
 #SBATCH --mail-type=begin,end,fail
 
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 switch (`echo $NERSC_HOST`)
   case edison:
     echo "Running on edison."
@@ -41,21 +42,40 @@ endsw
 
 # Initialize options.
 # Lengths normalized to the box size, velocities to the speed of
-# light.
+# light, energies to (gamma-1)*c2 = (for non-relativistic) 0.5*v^2
+
+# MASSI and CHARGEI are both 1 for protons (but not other ions) and
+# are to be used for postively charged particles.  MASSE and CHARGEE
+# are both 1 for electrons and are used for negatively charged
+# particles.
+
+# WEIGHTI and WEIGHTE will find particles with a specific weight.  If
+# set to -1 then all particles will be searched.  Note that a WEIGHT
+# of 250 corresponds to a full weight (in other words this is the "a"
+# in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
+# file these values are ignored.
+
+
 set REUSE=0
 set VMAXI=1.
 set VMAXE=1.
-set EMAXI=1.
-set EMAXE=0.1
-set XMIN=0.
-set XMAX=1.
-set YMIN=0.
-set YMAX=1.
+set EMAXI=0.1
+set EMAXE=1.
+set XMIN=0.49
+set XMAX=0.51
+set YMIN=0.49
+set YMAX=0.51
 set ZMIN=0.
 set ZMAX=1.
+set MASSI=1
+set MASSE=1
+set CHARGEI=1
+set CHARGEE=1
+set WEIGHTI=-1
+set WEIGHTE=-1
 
-set RUN=1024
-set FILE=001
+set RUN=gem
+set FILE=000
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
@@ -73,7 +93,7 @@ endif
 
 # run vdist_par
 cd $RUNROOT/$RUN/staging
-srun -n 24 ./vdist_par $FILE $VMAXI $VMAXE $EMAXI $EMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vd.$FILE
+srun -n 24 ./vdist_par $FILE $VMAXI $VMAXE $EMAXI $EMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $MASSI $MASSE $CHARGEI $CHARGEE $WEIGHTI $WEIGHTE > vd.$FILE
 rm vdist_par
 
 
