@@ -15,7 +15,6 @@
 # -mail-type: mail at various points in job
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
-#SBATCH --hint=nomultithread
 #SBATCH -L SCRATCH
 #SBATCH -p debug
 #SBATCH -t 00:20:00
@@ -118,7 +117,7 @@ if ( $INIT == 1) then
 endif
 
 # The directory containing the source code.
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 
 # Change a few machine-dependent things.
 switch (`\echo $NERSC_HOST`)
@@ -247,10 +246,14 @@ if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
     ln -fs ../$MAKEFILE makefile
   endif
 
-# Create dummy file for particle tracking..
+# Create dummy file for tracking if needed or warn tracking will occur.
   if (! -e particle_tags.txt) then
     echo "Allocate( poi (1))" > particle_tags.txt
     echo "poi(1)=0" >> particle_tags.txt
+  else if (`\grep "poi(1)=0" particle_tags.txt | \wc -l` != 1) then
+    echo
+    echo '**** Particle tracking will occur. ****'
+    echo
   endif
 
 # Determine which code should be used
@@ -484,7 +487,7 @@ if ($?SLURM_JOB_ID == 0) then
 # (restart AND run is done) ].
   if ( ($RESTART_LOCAL == 0 && $STAT1 == 0 ) || ($RESTART_LOCAL == 1 && $STAT2 == 0 ) )then
 
-    if ( `\hsi "\ls $SAVDIR" |& \grep "No such file or directory" | \wc -l` != 1) then
+    if ( `\hsi "ls $SAVDIR" |& \grep "No such file or directory" | \wc -l` != 1) then
        echo "SAVDIR already exists on storage. The script will stop now to prevent"
        echo "accidental overwriting of data."
        exit 1

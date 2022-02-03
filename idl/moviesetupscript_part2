@@ -8,7 +8,7 @@ counter = 0
 ; quantity (bx, ex, ...).  file_search returns a list.  The for loop
 ; takes the elements of the list into an array and the line with uniq
 ; counts the number of extensions.
-movielist = file_search('movie.*')
+movielist = file_search('movie*')
 movielist = strsplit(movielist,'.',/extract)
 size = n_elements(movielist)
 tempstr = strarr(3,size)
@@ -17,7 +17,7 @@ numext = n_elements(uniq(reform(tempstr[2,*])))
 
 WHILE (1) DO BEGIN 
   print,'Enter comma-separated list of variables and runs for movie'
-  print,'E.g., "bx.002,ey.002".'
+  print,'E.g., "bx.002,ey.002". (Or "bx,ey" if no ambiguity exists.)'
   read,file
 
   filearr = strsplit(file,',',/extract) 
@@ -26,6 +26,16 @@ WHILE (1) DO BEGIN
 
   filetest = file_test(filearr)
   IF (min(filetest) eq 0) THEN BEGIN
+; Again, probably a better way.  If the user enters only quantities
+; with no extension we will fall to this point.  Now check if there is
+; only one extension and, if so, check to see if all the files exist.
+; If everything is OK, continue with the program.
+    IF (numext eq 1) THEN BEGIN
+      filearr = filearr+'.'+tempstr[2,0]
+      filetest = file_test(filearr)
+      IF (min(filetest) eq 1) THEN break
+    ENDIF
+
     print,filearr(where(filetest eq 0))+' not found.  ',$
            'Please adjust your tachyonic phase inverter and try again.'
     print
@@ -37,18 +47,17 @@ WHILE (1) DO BEGIN
   ENDIF ELSE BREAK
 ENDWHILE
 
-
 ; If the file is large, counting the frames can be lengthy.  Just use
 ; the fact that it is byte data to calculate how many frames there are.
 close,1
 openr,1,filearr[0]
 filedata = fstat(1)
 IF (four_byte ne 0) THEN BEGIN
-    ntimes = filedata.size/(long(nx)*long(ny)*long(nz))/4
+    ntimes = filedata.size/long(nx)/long(ny)/long(nz)/4
 ENDIF ELSE IF (double_byte ne 0) THEN BEGIN
-    ntimes = filedata.size/(long(nx)*long(ny)*long(nz))/2
+    ntimes = filedata.size/long(nx)/long(ny)/long(nz)/2
 ENDIF ELSE BEGIN
-    ntimes = filedata.size/(long(nx)*long(ny)*long(nz))
+    ntimes = filedata.size/long(nx)/long(ny)/long(nz)
 ENDELSE
 close,1
 

@@ -25,6 +25,8 @@ define(GRIDX,&
       xp  = 0.75 - xm**2
       xpr = 0.5 * (0.5+xm)**2
       xpl = 0.5 * (0.5-xm)**2
+    `#'elif defined zspline
+      int((rv%inf(1,i)/lx)*pex*nx - my_pex*nx + 1)
     `#'else
       int(rv%inf(1,i)/dx-my_pex*nx+0.5)
       xm = rv%inf(1,i)/dx-my_pex*nx+0.5-x
@@ -39,6 +41,8 @@ define(GRIDY,&
       yp  = 0.75 - ym**2
       ypr = 0.5 * (0.5+ym)**2
       ypl = 0.5 * (0.5-ym)**2
+    `#'elif defined zspline
+      int((rv%inf(2,i)/ly)*pey*ny - my_pey*ny + 1)
     `#'else
       int(rv%inf(2,i)/dy-my_pey*ny+0.5)
       ym = rv%inf(2,i)/dy-my_pey*ny+0.5-y
@@ -59,6 +63,8 @@ define(GRIDZ,&
         zp  = 0.75 - zm**2
         zpr = 0.5 * (0.5+zm)**2
         zpl = 0.5 * (0.5-zm)**2
+      `#'elif defined zspline
+        int((rv%inf(3,i)/lz)*pez*nz - my_pez*nz + 1)
       `#'else
         int(rv%inf(3,i)/dz-my_pez*nz+0.5)
         zm = rv%inf(3,i)/dz-my_pez*nz+0.5-z
@@ -116,6 +122,8 @@ define(TOGRIDTEMPLATE,
          $1x-1,y+1,z-1)=$1x-1,y+1,z-1) + $2*xpl*ypr*zpl/n_avg
          $1x+1,y-1,z-1)=$1x+1,y-1,z-1) + $2*xpr*ypl*zpl/n_avg'
       `#'endif
+    `#'elif defined zspline
+        `$1x,y,z)=$1x,y,z) + $2/n_avg'	
     `#'else
       `#'if (nz ==1 && pez ==1)
         `$1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp*yp/n_avg
@@ -178,6 +186,8 @@ define(FROMGRIDTEMPLATE,&
          $1(x+1,y-1,z-1)*xpr*ypl*zpl + &
          $1(x-1,y-1,z-1)*xpl*ypl*zpl)
       `#'endif
+    `#'elif defined zspline
+        ($1(x,y,z))
     `#'else
       `#'if (nz ==1 && pez ==1)
         ($1(x  ,y  ,z+1)*xp*yp + &
@@ -225,7 +235,6 @@ Subroutine stepx(rv,np,printtag)
 
   do i=1, np
     rv%inf(1:3,i)=rv%inf(1:3,i)+(dt)/2.*rv%inf(4:6,i)
-
 					 
 ! Deal with the y boundary.  Either wrap particles (if periodic) 
 ! or reflect from the walls.  If exactly at ly in latter case, move 
@@ -260,8 +269,6 @@ Subroutine stepx(rv,np,printtag)
     		      rv%inf(1,i)=mod(rv%inf(1,i)+lx,real(lx,prk))
     if(rv%inf(3,i)<0. .or. rv%inf(3,i)>=lz) &
     		      rv%inf(3,i)=mod(rv%inf(3,i)+lz,real(lz,prk))
-
-
 
 ! Record the positions of interesting particles.
     if (printtag) then
@@ -424,7 +431,7 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
   Integer :: np,i,x,y,z,mc
   Logical :: reset
   Integer :: charge,mass
-  Integer :: tag_fact
+  Integer :: tag_fact,mpi_err
 #ifdef useweights
   Real(kind=drk) :: weight
 #endif
@@ -443,7 +450,6 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
 
   call virtual_charge(mc)
 ! calculate charge density
-
   tag_fact = 1
   if (charge .lt. 0) tag_fact = -1
 
@@ -478,10 +484,11 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
 #ifdef mult_species
     endif
 #endif
-
   enddo
+
 ! transfer charge in boundary layer to adjacent PEs
   call bound_rho_j(rho)
+!  call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
   call stop_timer(t_calc_rho,n_calc_rho)
 End Subroutine calc_rho
 
@@ -697,7 +704,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! statement is 30 lines down.
 #ifdef mult_species 
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
-        mass        .eq.          ibits(rv%tag(i),56,4)) then
+        mass_in     .eq.          ibits(rv%tag(i),56,4)) then
 #endif
 #ifdef useweights
     weight = 1 - ibits(rv%tag(i),48,8)/250.d0
@@ -879,7 +886,6 @@ Subroutine bound_rho_j(f)
   Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
   Integer :: mpi_err
 
-
 ! delete exterior boundary layers in y
   if (non_periodic()) then
     if (my_pey==0) then
@@ -891,7 +897,6 @@ Subroutine bound_rho_j(f)
   endif
 
 ! Exchange in X-Direction
-
   icnt = (ny+2)*(nz+2)
 
   tmpxs(0:ny+1,0:nz+1) = f(0,0:ny+1,0:nz+1)
@@ -906,8 +911,8 @@ Subroutine bound_rho_j(f)
                     MPI_COMM_WORLD,mpi_status,mpi_err)
   f(1,0:ny+1,0:nz+1) = f(1,0:ny+1,0:nz+1) + tmpxr(0:ny+1,0:nz+1)
 
-! Exchange in Y-Direction
 
+! Exchange in Y-Direction
   icnt = nx*(nz+2)
 
   tmpys(1:nx,0:nz+1) = f(1:nx,0,0:nz+1)
@@ -922,8 +927,8 @@ Subroutine bound_rho_j(f)
                     MPI_COMM_WORLD,mpi_status,mpi_err)
   f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
 
-! Exchange in Z-Direction
 
+! Exchange in Z-Direction
   icnt = nx*ny
 
   tmpzs(1:nx,1:ny) = f(1:nx,1:ny,0)

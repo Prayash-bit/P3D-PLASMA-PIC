@@ -549,8 +549,8 @@ Subroutine readparticles(rv,np)
           call MPI_Ssend(buffer%inf,6*num,mpi_prk,     dest_pe,5678,MPI_COMM_WORLD,mpi_err)
           call MPI_Ssend(buffer%tag,  num,mpi_integer8,dest_pe,5679,MPI_COMM_WORLD,mpi_err)
         else
-          rv%inf(:,np+pos+1:np+pos+num) = buffer%inf(:,:)
-          rv%tag(np+pos+1:np+pos+num) = buffer%tag(:)
+          rv%inf(:,np+pos+1:np+pos+num) = buffer%inf(:,1:num)
+          rv%tag(np+pos+1:np+pos+num) = buffer%tag(1:num)
         endif
         pos=pos+bufsize
       enddo

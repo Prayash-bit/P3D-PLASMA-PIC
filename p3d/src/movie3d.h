@@ -1,3 +1,6 @@
+! THIS ROUTINE IS OBSOLETE AND IS BEING KEPT ONLY FOR HISTORICAL REASONS
+! DO NOT USE.
+
 !******************************************************************************
 !             3D particle code: header file for 3-D movie output
 !                           Andreas Zeiler, 2000

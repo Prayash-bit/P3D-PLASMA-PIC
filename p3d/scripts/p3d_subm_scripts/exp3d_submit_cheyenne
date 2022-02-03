@@ -118,7 +118,7 @@ if ( $INIT == 1) then
 endif
 
 # The directory containing the source code.
-set ROOT=$HOME/P3D-PLASMA-PIC/p3d-3.0
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 
 echo "Running on Cheyenne."
 set RUNROOT=/glade/scratch/$USER

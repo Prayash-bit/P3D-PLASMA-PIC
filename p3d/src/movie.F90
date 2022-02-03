@@ -7,12 +7,15 @@
 !******************************************************************************
 
 #include "param"
-#ifndef double_byte
-#define MIN 0
-#define STEPS 255
-#else
+#ifdef double_byte
 #define MIN (-32768)
 #define STEPS 65535
+#elif defined four_byte
+#define MIN (-2147483648)
+#define STEPS 4294967295
+#else
+#define MIN 0
+#define STEPS 255
 #endif
 
 !------------------------------------------------------------------------------
@@ -32,7 +35,7 @@ Subroutine volume_z(f,fh,unit2,offset)
 #ifdef double_byte
   Integer(kind=2), Dimension(nx,ny,nz) :: char_f
 #elif defined four_byte
-  Real(kind=prk), Dimension(nx,ny,nz) :: char_f
+  Integer(kind=4), Dimension(nx,ny,nz) :: char_f
 #else
   Character, Dimension(nx,ny,nz) :: char_f
 #endif
@@ -53,19 +56,19 @@ Subroutine volume_z(f,fh,unit2,offset)
 #ifdef double_byte
     char_f = int(0,2)
 #elif defined four_byte
-! MS: In this case it is easier to write out the actual value than to 
-! write a zero and then convert back later.
-    char_f = real(lmin,prk)
+    char_f = int(0,4)
 #else
     char_f = char(0)
 #endif
   else
     do z = 1,nz; do y = 1,ny; do x = 1,nx
 
+! MS: For four_byte the 1d0 is because STEPS is large enough to cause
+! loss of precision in the conversion prcoess.
 #ifdef double_byte
-      char_f(x,y,z)= nint((f(x,y,z)-lmin)/(lmax-lmin)*STEPS,2)+MIN
+      char_f(x,y,z)= nint(MIN + (f(x,y,z)-lmin)/(lmax-lmin)*STEPS,2)
 #elif defined four_byte
-      char_f(x,y,z) = real(f(x,y,z),prk)
+      char_f(x,y,z) =nint(MIN + (f(x,y,z)-lmin)/(lmax-lmin)*STEPS*1d0,4)
 #else
       char_f(x,y,z)= char(nint((f(x,y,z)-lmin)/(lmax-lmin)*STEPS)+MIN)
 #endif
@@ -78,7 +81,7 @@ Subroutine volume_z(f,fh,unit2,offset)
   call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_INTEGER2,&
                              mpi_status,mpi_err)
 #elif defined four_byte
-  call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_REAL,&
+  call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_INTEGER4,&
                              mpi_status,mpi_err)
 #else
   call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_CHARACTER,&

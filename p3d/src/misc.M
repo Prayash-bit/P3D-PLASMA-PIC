@@ -103,7 +103,7 @@ Subroutine energy()
     fact=gamma**2/(gamma+1)
     ekin=ekin+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg
 #else
-    ekin = m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
+    ekin = ekin+m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
 #endif
   enddo
 

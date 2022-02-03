@@ -63,7 +63,7 @@ Program findtags_par
     read(unit(ch)) t,n_avg,n1,n2,n3,n4,n5
     if (n1 .ne. nx*pex .or. n2 .ne. ny*pey .or. n3 .ne. nz*pez &
                      .or. n4 .ne. bufsize .or. n5 .ne. nchannels) then
-      write(6,*) '***** vdist_par: input-file incompatible *****'
+      write(6,*) '***** findtags_par: input-file incompatible *****'
       write(6,*) n1,nx,pex,n2,ny,pey,n3,nz,pez,n4,bufsize,n5,nchannels
       call MPI_Finalize(mpi_err)
       stop

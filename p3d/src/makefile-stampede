@@ -19,8 +19,8 @@ OBJS_PART = $(OBJS_BASE) particles.o maxwell.o p3d.o
 
 # vpath looks in runtime directory for files beginning with param.
 # All other files are looked for in VPATH directory.
-VPATH = $(HOME)/P3D-PLASMA-PIC/p3d-3.0/src
-vpath param% $(HOME)/P3D-PLASMA-PIC/p3d-3.0/runtime
+VPATH = $(HOME)/P3D-PLASMA-PIC/p3d/src
+vpath param% $(HOME)/P3D-PLASMA-PIC/p3d/runtime
 
 # Blank suffixes line insures the .f files are not treated as source
 .SUFFIXES:

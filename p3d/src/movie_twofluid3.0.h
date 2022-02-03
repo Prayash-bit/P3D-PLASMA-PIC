@@ -40,7 +40,7 @@
                                 MPI_INTEGER2,filetype,mpi_err)
   #elif defined four_byte
     call MPI_TYPE_CREATE_SUBARRAY(3,sizes,subsizes,starts,MPI_ORDER_FORTRAN, &
-                                MPI_REAL,filetype,mpi_err)
+                                MPI_INTEGER4,filetype,mpi_err)
   #else
     call MPI_TYPE_CREATE_SUBARRAY(3,sizes,subsizes,starts,MPI_ORDER_FORTRAN, &
                                 MPI_CHARACTER,filetype,mpi_err)
@@ -76,7 +76,7 @@
       call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_INTEGER2,filetype,&
                            'native',fileinfo,mpi_err)
     #elif defined four_byte
-      call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_REAL,filetype,&
+      call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_INTEGER4,filetype,&
                            'native',fileinfo,mpi_err)
     #else
       call MPI_FILE_SET_VIEW(fh(i_movie),disp,MPI_CHARACTER,filetype,&
