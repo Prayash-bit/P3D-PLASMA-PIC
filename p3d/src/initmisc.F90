@@ -13,7 +13,7 @@
 !------------------------------------------------------------------------------
 
 Subroutine maxwellian(t,m,vx,vy,vz)
-! returns random velocity vector for particle with mass m
+! returns random velocity vector for article with mass m
 ! series of random numbers consistent with relativistic / non-relativistic
 ! Maxwell distribution at temperature t
   Use pe_env
