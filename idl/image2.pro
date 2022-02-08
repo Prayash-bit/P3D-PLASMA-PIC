@@ -92,7 +92,9 @@ pro image2, a, x, y,$
 ; Return to caller if an error occurs  
   on_error,2
 
-; Check for a few things that could cause problems.
+; Check for a few things that could cause problems.  The reform takes
+; care of rogue size 1 dimensions.
+  a = reform(a)
   sz = size(a)
   if sz(0) ne 2 then message, 'Array is not 2D.'  
 
@@ -280,8 +282,8 @@ pro image2, a, x, y,$
       endif
       if (fft_issue_detected) then begin
         print
-        print,'*** Small-scale signal detected that may have'
-        print,'*** been discarded by plotting in a window smaller than the image.'
+        print,'*** Small-scale signal detected that may have been'
+        print,'*** discarded by using a window smaller than the image.'
         print,'*** image2 may not be reliable.'
         print
       endif
