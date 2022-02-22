@@ -8,11 +8,12 @@
 # -p: queues, options include debug, regular, premium, and low
 # -n: number of cores
 # -t: maximum wallclock time in form HH:MM:SS
-# SBATCH -p debug
+#SBATCH --hint=nomultithread
+#SBATCH -p debug
 # The number of cores must also be set in the srun line at the bottom.
-#SBATCH -N 4
 #SBATCH -n 32
 #SBATCH -t 00:10:00
+#SBATCH -C haswell
 #SBATCH --mail-type=begin,end,fail
 
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d
@@ -24,10 +25,6 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-edison
-    breaksw
-  default:  	    
-    echo I do not know on which machine I am running: abort.
-    exit
     breaksw
   case cori:
     echo "Running on cori."
@@ -44,9 +41,21 @@ switch (`echo $NERSC_HOST`)
 endsw
 
 
-# Initialize options.
-# Lengths normalized to the box size, velocities to the speed of
-# light.
+# Initialize options.  Lengths normalized to the box size, velocities
+# to the speed of light.  Note that PMAXI and PMAXE are the maximum
+# specific momenta (gamma*v) in units of c.
+
+# MASSI and CHARGEI are both 1 for protons (but not other ions) and
+# are to be used for postively charged particles.  MASSE and CHARGEE
+# are both 1 for electrons and are used for negatively charged
+# particles.
+
+# WEIGHTI and WEIGHTE will find particles with a specific weight.  If
+# set to -1 then all particles will be searched.  Note that a WEIGHT
+# of 250 corresponds to a full weight (in other words this is the "a"
+# in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
+# file these values are ignored.
+
 set REUSE=0
 set PMAXI=0.1
 set PMAXE=1.
@@ -56,8 +65,14 @@ set YMIN=0.
 set YMAX=1.
 set ZMIN=0.
 set ZMAX=1.
+set MASSI=1
+set MASSE=1
+set CHARGEI=1
+set CHARGEE=1
+set WEIGHTI=-1
+set WEIGHTE=-1
 
-set RUN=1024
+set RUN=pui014
 set FILE=001
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
@@ -76,7 +91,7 @@ endif
 
 # run vdist2dgyro_par
 cd $RUNROOT/$RUN/staging
-srun -n 32 ./vdist2dgyro_par $FILE $PMAXI $PMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vd2dgyro.$FILE
+srun -n 32 ./vdist2dgyro_par $FILE $PMAXI $PMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $MASSI $MASSE $CHARGEI $CHARGEE $WEIGHTI $WEIGHTE > vd2dgyro.$FILE
 rm vdist2dgyro_par
 
 
