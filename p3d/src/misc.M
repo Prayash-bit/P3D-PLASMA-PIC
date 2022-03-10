@@ -42,7 +42,7 @@ Subroutine energy()
   Implicit none
 
   Integer :: i,x,y,z
-  Real(kind=drk) :: eem, ekin, eges, gamma, fact
+  Real(kind=drk) :: eem, ekini, ekine, eges, gamma, fact
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
 #ifdef twofluid
   Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1) :: jtx,jty,jtz
@@ -68,8 +68,8 @@ Subroutine energy()
 ! kinetic energy
 ! MS: Note that this is total kinetic energy, i.e., it includes
 ! drifting motions _and_ thermal motions.  Only drifting motions appear
-! in the (usual) movies.
-  ekin=0.
+! in the jx/y/z movies, while thermal motion is recorded in the pressure.
+  ekini=0.; ekine = 0.
   ionmass = 1
 
   do i=1,np_i
@@ -86,9 +86,9 @@ Subroutine energy()
 ! ions).  But they are still better than KE = (gamma-1)mc^2.
     gamma=1/sqrt(1-(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
-    ekin=ekin+ionmass*weight*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
+    ekini=ekini+ionmass*weight*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
 #else
-    ekin=ekin+ionmass*weight*sum(rvi%inf(4:6,i)**2)/(2*n_avg)
+    ekini=ekini+ionmass*weight*sum(rvi%inf(4:6,i)**2)/(2*n_avg)
 #endif
   enddo
 
@@ -101,16 +101,17 @@ Subroutine energy()
 #ifdef relativistic
     gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
-    ekin=ekin+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg
+    ekine=ekine+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg
 #else
-    ekin = ekin+m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
+    ekine = ekine+m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
 #endif
   enddo
 
 ! total energy density
   eem=totalsum(eem)*(dx*dy*dz)/(lx*ly*lz) 
-  ekin=totalsum(ekin)*(dx*dy*dz)/(lx*ly*lz) 
-  eges=eem+ekin
+  ekini=totalsum(ekini)*(dx*dy*dz)/(lx*ly*lz) 
+  ekine=totalsum(ekine)*(dx*dy*dz)/(lx*ly*lz) 
+  eges=eem+ekini+ekine
 #endif
 
 #ifdef hybrid
@@ -129,18 +130,18 @@ Subroutine energy()
             pe1(x,y,z)/(gam-1.)
   enddo; enddo; enddo
 !   ion kinetic energy
-  ekin=0.
+  ekini=0.
   ionmass = 1
   do i=1,np_i
 #ifdef mult_species
     ionmass = ibits(rvi%tag(i),56,4)
 #endif
-    ekin=ekin+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
+    ekini=ekini+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
   enddo
 !   total energy density
   eem=totalsum(eem)*(dx*dy*dz)/(lx*ly*lz) 
-  ekin=totalsum(ekin)*(dx*dy*dz)/(lx*ly*lz) 
-  eges=eem+ekin
+  ekini=totalsum(ekini)*(dx*dy*dz)/(lx*ly*lz) 
+  eges=eem+ekini
 #endif
 
 #ifdef twofluid
@@ -177,10 +178,14 @@ Subroutine energy()
 
   if (myproc == 0) then
 #ifdef twofluid
-    write(6,"(A,E16.8,A,G13.5,A)") 'ENERGY', eges,'  (t=',t,')'
-#else
-!    write(6,"(A,E16.8,E16.8,A,G13.5,A)") 'RESID', residsum,totrho,'  (t=',t,')'
-    write(6,"(A,E16.8,E16.8,E16.8,A,G13.5,A)") 'ENERGY', eges,eem,ekin,'  (t=',t,')'
+    write(6,"(A,E15.8,A,G12.5,A)") 'ENERGY', eges,'  (t=',t,')'
+#endif
+#ifdef hybrid
+    write(6,"(A,3E15.8,A,G12.5,A)") 'ENERGY', eges,eem,ekini,'  (t=',t,')'
+#endif
+#ifdef fullparticle
+!    write(6,"(A,2E15.8,A,G12.5,A)") 'RESID', residsum,totrho,'  (t=',t,')'
+    write(6,"(A,4E15.8,A,G12.5,A)") 'ENERGY', eges,eem,ekini,ekine,'  (t=',t,')'
 #endif
     call flush(6)
   endif
