@@ -297,13 +297,18 @@ End Subroutine subtract_average_general
 !------------------------------------------------------------------------------
 !                             really miscellaneous
 !------------------------------------------------------------------------------
-
+!
 !Function is_it_nan(input)
 !  Implicit None
 !  Logical :: is_it_nan
 !  Real(kind=drk) :: input
 !
-!  is_it_nan = ieee_is_nan(data)  
+! MS: This has not been tested and relies on a possible trick that
+!  only NaNs are not equal to themselves.  This may not work for all
+!  compilers.
+!
+!  is_it_nan = .false.
+!  if (input .ne. input) is_it_nan = .true.
 !End Function is_it_nan
 
 
