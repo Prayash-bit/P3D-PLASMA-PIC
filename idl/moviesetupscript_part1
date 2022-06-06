@@ -3,8 +3,8 @@
 
 ; If only one parameter file exists, just use it.  If none or more
 ; than one exists, do something else.  See below for why the weird
-; second line.
-paramfile = file_search('param_*',count=count)
+; second line.  The [!~] excludes backup param files.
+paramfile = file_search('param_*[!~]',count=count)
 paramfile = './'+paramfile[0]
 
 IF (count gt 1) THEN BEGIN
@@ -36,24 +36,30 @@ ENDIF
 ; it; instead I spawn a new command for each parameter.  The outputs
 ; (pex,pey, ...) are one-element string arrays.  Note that spaces
 ; around " pex " and " double_byte " are important, so do not go
-; adding them in unless you know what will happen.
-spawn,/noshell,["awk",'/^#define/ && / pex / {print $3}',paramfile],pex
-spawn,/noshell,["awk",'/^#define/ && / pey / {print $3}',paramfile],pey
-spawn,/noshell,["awk",'/^#define/ && / pez / {print $3}',paramfile],pez
-spawn,/noshell,["awk",'/^#define/ && / nx / {print $3}',paramfile],nx
-spawn,/noshell,["awk",'/^#define/ && / ny / {print $3}',paramfile],ny
-spawn,/noshell,["awk",'/^#define/ && / nz / {print $3}',paramfile],nz
-spawn,/noshell,["awk",'/^#define/ && / lx / {print $3}',paramfile],lx
-spawn,/noshell,["awk",'/^#define/ && / ly / {print $3}',paramfile],ly
-spawn,/noshell,["awk",'/^#define/ && / lz / {print $3}',paramfile],lz
-spawn,/noshell,["awk",'/^#define/ && / dt / {print $3}',paramfile],dt
-spawn,/noshell,["awk",'/^#define/ && / movieout / {print $3}',paramfile],moviedt
-spawn,/noshell,["awk",'/^#define/ && / n_movieout / {print $3}',paramfile],n_movieout
-spawn,/noshell,["awk",'/^#define/ && / movie_header/ {print $3}',paramfile],movie_header
-spawn,/noshell,["awk",'/^#define/ && / double_byte/ {print $2}',paramfile],double_byte
-spawn,/noshell,["awk",'/^#define/ && / four_byte/ {print $2}',paramfile],four_byte
-spawn,/noshell,["awk",'/^#define/ && / mult_species/ {print $2}',paramfile],mult_species
-spawn,/noshell,["awk",'/^#define/ && / heatfluxmovies/ {print $2}',paramfile],heatfluxmovies
+; adding them in unless you know what will happen.  Long-time versions
+; of this code did not include the "$1 ~ ".  As I understand, that
+; tells awk to look at the first field (using $0 or including nothing
+; would be the whole line) and search for something that begins
+; (indicated by the carat) with #define.  Adding the extra bit allows
+; there to be whitespace (the default field separator in awk) at the
+; start of the line, which is bad practice but can happen.
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / pex / {print $3}',paramfile],pex
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / pey / {print $3}',paramfile],pey
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / pez / {print $3}',paramfile],pez
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / nx / {print $3}',paramfile],nx
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / ny / {print $3}',paramfile],ny
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / nz / {print $3}',paramfile],nz
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / lx / {print $3}',paramfile],lx
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / ly / {print $3}',paramfile],ly
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / lz / {print $3}',paramfile],lz
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / dt / {print $3}',paramfile],dt
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / movieout / {print $3}',paramfile],moviedt
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / n_movieout / {print $3}',paramfile],n_movieout
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / movie_header/ {print $3}',paramfile],movie_header
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / double_byte/ {print $2}',paramfile],double_byte
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / four_byte/ {print $2}',paramfile],four_byte
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / mult_species/ {print $2}',paramfile],mult_species
+spawn,/noshell,["awk",'$1 ~ /^#define/ && / heatfluxmovies/ {print $2}',paramfile],heatfluxmovies
 
 if (moviedt ne '' and n_movieout ne '') then begin
   print
