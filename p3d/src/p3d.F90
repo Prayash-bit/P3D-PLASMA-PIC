@@ -193,22 +193,19 @@ Program p3d
 ! loop) to get more accurate measurement.
   call init_timer()
 
+! Sort particles.
   call partsort(rvi,np_i)
   call partsort(rve,np_e)
 
 ! print energy and load balance statistics
   if (myproc==0) then 
-    write(6,"(A)") 'ENERGY: Total, EM, Kinetic'
+     write(6,"(A)") 'ENERGY: Total, EM, Ion, Electron'
   endif
   call energy()
   call load_balance()
   t_diag=t+diagout
-! initialize e2,b2
-  do z=1,nz; do y=1,ny; do x=1,nx
-    b2x(x,y,z)=b1x(x,y,z); b2y(x,y,z)=b1y(x,y,z); b2z(x,y,z)=b1z(x,y,z)
-    e2x(x,y,z)=e1x(x,y,z); e2y(x,y,z)=e1y(x,y,z); e2z(x,y,z)=e1z(x,y,z)
-  enddo; enddo; enddo
-! initialize rho,j
+
+  ! initialize rho
   call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
   call calc_rho(rvi,np_i,qi2,massi2,.false.)
@@ -221,6 +218,8 @@ Program p3d
 #ifdef smooth_e_j_rho
   call smooth_rho(rho,rho)
 #endif
+
+  ! initialize j
 #ifndef electrostatic
   call calc_j(rvi,np_i,1,1,.true.)
 #ifdef mult_species
@@ -230,11 +229,22 @@ Program p3d
   call calc_j(rve,np_e,-1,1,.false.)
 ! NEW: If J is smoothed here, B must be smoothed below.
 #ifdef smooth_e_j_rho
-  call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:),&
-       curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
+  call smooth_j(curden(:,:,:,1),curden(:,:,:,2),curden(:,:,:,3),&
+       curden(:,:,:,1),curden(:,:,:,2),curden(:,:,:,3))
 #endif
 #endif
 
+! initialize e2,b2.  First set to e1,b1 and then step back dt/2
+  do z=1,nz; do y=1,ny; do x=1,nx
+    b2x(x,y,z)=b1x(x,y,z); b2y(x,y,z)=b1y(x,y,z); b2z(x,y,z)=b1z(x,y,z)
+    e2x(x,y,z)=e1x(x,y,z); e2y(x,y,z)=e1y(x,y,z); e2z(x,y,z)=e1z(x,y,z)
+  enddo; enddo; enddo
+#ifndef electrostatic
+  do i=1,substeps 
+    call stepfieldback()
+  enddo
+#endif
+  
 #ifndef no_poisson
 ! fix divergence of b and e
 ! MS: Changed .true. to .false.  The idea is that if div(B) is not
@@ -258,16 +268,17 @@ Program p3d
 #define movie_open
 #include movie_header
 #undef movie_open
-  if (filecount .eq. 0) then
+ if (filecount .eq. 0) then
 #define movie_write
 #include movie_header
 #undef movie_write
   endif
 
-! main loop
-  do n=1,nsteps
 
-     if(mod(n,steps_per_energy_out)==0) call energy()
+  
+! **** MAIN LOOP ****
+  do n=1,nsteps
+    if(mod(n,steps_per_energy_out)==0) call energy()
 
 #ifndef electrostatic
     do i=1,substeps 
@@ -321,8 +332,8 @@ Program p3d
   #endif
     call calc_j(rve,np_e,-1,1,.false.)
   #ifdef smooth_e_j_rho
-    call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &
-     	  curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
+    call smooth_j(curden(:,:,:,1),curden(:,:,:,2),curden(:,:,:,3), &
+     	  curden(:,:,:,1),curden(:,:,:,2),curden(:,:,:,3))
   #endif
 
     do i=1,substeps 
@@ -336,7 +347,7 @@ Program p3d
     t=t+(dt)
 
 ! Print out information (found in subroutine stepx) about particles of
-! interest).
+! interest.
     if (poi(1) .ne. 0 .and. printtag .eqv. .true.) then
       call mpi_reduce(part_data,p_data,size(part_data),mpi_prk,mpi_sum, &
                           0,mpi_comm_world,mpi_err)
@@ -354,7 +365,7 @@ Program p3d
       t_diag=t+diagout
     endif
 
-! check, if time limit reached
+! check if time limit reached
     presenttime=MPI_Wtime()
     call MPI_Bcast(presenttime,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
     if (presenttime .ge. stoptime) then
@@ -363,13 +374,14 @@ Program p3d
     endif
 
     if (terminate) exit
+! **** END MAIN LOOP ****
   enddo
 
 ! write output file
   filecount=filecount+1
   call output(filecount,.true.)
 
-  ! close movie-files
+  ! close movie files
 #define movie_close
 #include movie_header
 #undef movie_close
