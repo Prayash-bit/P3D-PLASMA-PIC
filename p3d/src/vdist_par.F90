@@ -328,6 +328,7 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,mass,charge,weight,inchannel)
 #else
             kin_en = vbyc_sq/2.
 #endif
+            kin_en = mass*kin_en
             bin_en = int(kin_en/emax*vbin+0.5)
             if (bin_en .le. vbin) energy(bin_en)=energy(bin_en)+weight
           endif
