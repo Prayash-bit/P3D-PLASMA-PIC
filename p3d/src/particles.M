@@ -82,63 +82,63 @@ define(GRIDZ,&
 define(TOGRIDTEMPLATE,
     `#'ifdef qspline
       `#'if (nz ==1 && pez ==1)
-        `$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp *yp /n_avg
-         $1x+1,y  ,z  )=$1x+1,y  ,z  ) + $2*xpr*yp /n_avg
-         $1x-1,y  ,z  )=$1x-1,y  ,z  ) + $2*xpl*yp /n_avg
-         $1x  ,y+1,z  )=$1x  ,y+1,z  ) + $2*xp *ypr/n_avg
-         $1x  ,y-1,z  )=$1x  ,y-1,z  ) + $2*xp *ypl/n_avg
-         $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xpr*ypr/n_avg
-         $1x-1,y-1,z  )=$1x-1,y-1,z  ) + $2*xpl*ypl/n_avg
-         $1x-1,y+1,z  )=$1x-1,y+1,z  ) + $2*xpl*ypr/n_avg
-         $1x+1,y-1,z  )=$1x+1,y-1,z  ) + $2*xpr*ypl/n_avg'
+        `$1x  ,y  ,z+1$3  =$1x  ,y  ,z+1$3   + ($2*xp *yp) /n_avg
+         $1x+1,y  ,z+1$3  =$1x+1,y  ,z+1$3   + ($2*xpr*yp) /n_avg
+         $1x-1,y  ,z+1$3  =$1x-1,y  ,z+1$3   + ($2*xpl*yp) /n_avg
+         $1x  ,y+1,z+1$3  =$1x  ,y+1,z+1$3   + ($2*xp *ypr)/n_avg
+         $1x  ,y-1,z+1$3  =$1x  ,y-1,z+1$3   + ($2*xp *ypl)/n_avg
+         $1x+1,y+1,z+1$3  =$1x+1,y+1,z+1$3   + ($2*xpr*ypr)/n_avg
+         $1x-1,y-1,z+1$3  =$1x-1,y-1,z+1$3   + ($2*xpl*ypl)/n_avg
+         $1x-1,y+1,z+1$3  =$1x-1,y+1,z+1$3   + ($2*xpl*ypr)/n_avg
+         $1x+1,y-1,z+1$3  =$1x+1,y-1,z+1$3   + ($2*xpr*ypl)/n_avg'
       `#'else
-        `$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp *yp *zp/n_avg
-         $1x+1,y  ,z  )=$1x+1,y  ,z  ) + $2*xpr*yp *zp/n_avg
-         $1x-1,y  ,z  )=$1x-1,y  ,z  ) + $2*xpl*yp *zp/n_avg
-         $1x  ,y+1,z  )=$1x  ,y+1,z  ) + $2*xp *ypr*zp/n_avg
-         $1x  ,y-1,z  )=$1x  ,y-1,z  ) + $2*xp *ypl*zp/n_avg
-         $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xpr*ypr*zp/n_avg
-         $1x-1,y-1,z  )=$1x-1,y-1,z  ) + $2*xpl*ypl*zp/n_avg
-         $1x-1,y+1,z  )=$1x-1,y+1,z  ) + $2*xpl*ypr*zp/n_avg
-         $1x+1,y-1,z  )=$1x+1,y-1,z  ) + $2*xpr*ypl*zp/n_avg
+        `$1x  ,y  ,z$3  =$1x  ,y  ,z$3   + $2*xp *yp *zp/n_avg
+         $1x+1,y  ,z$3  =$1x+1,y  ,z$3   + $2*xpr*yp *zp/n_avg
+         $1x-1,y  ,z$3  =$1x-1,y  ,z$3   + $2*xpl*yp *zp/n_avg
+         $1x  ,y+1,z$3  =$1x  ,y+1,z$3   + $2*xp *ypr*zp/n_avg
+         $1x  ,y-1,z$3  =$1x  ,y-1,z$3   + $2*xp *ypl*zp/n_avg
+         $1x+1,y+1,z$3  =$1x+1,y+1,z$3   + $2*xpr*ypr*zp/n_avg
+         $1x-1,y-1,z$3  =$1x-1,y-1,z$3   + $2*xpl*ypl*zp/n_avg
+         $1x-1,y+1,z$3  =$1x-1,y+1,z$3   + $2*xpl*ypr*zp/n_avg
+         $1x+1,y-1,z$3  =$1x+1,y-1,z$3   + $2*xpr*ypl*zp/n_avg
 
-         $1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp *yp *zpr/n_avg
-         $1x+1,y  ,z+1)=$1x+1,y  ,z+1) + $2*xpr*yp *zpr/n_avg
-         $1x-1,y  ,z+1)=$1x-1,y  ,z+1) + $2*xpl*yp *zpr/n_avg
-         $1x  ,y+1,z+1)=$1x  ,y+1,z+1) + $2*xp *ypr*zpr/n_avg
-         $1x  ,y-1,z+1)=$1x  ,y-1,z+1) + $2*xp *ypl*zpr/n_avg
-         $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xpr*ypr*zpr/n_avg
-         $1x-1,y-1,z+1)=$1x-1,y-1,z+1) + $2*xpl*ypl*zpr/n_avg
-         $1x-1,y+1,z+1)=$1x-1,y+1,z+1) + $2*xpl*ypr*zpr/n_avg
-         $1x+1,y-1,z+1)=$1x+1,y-1,z+1) + $2*xpr*ypl*zpr/n_avg
+         $1x  ,y  ,z+1$3 =$1x  ,y  ,z+1$3 + $2*xp *yp *zpr/n_avg
+         $1x+1,y  ,z+1$3 =$1x+1,y  ,z+1$3 + $2*xpr*yp *zpr/n_avg
+         $1x-1,y  ,z+1$3 =$1x-1,y  ,z+1$3 + $2*xpl*yp *zpr/n_avg
+         $1x  ,y+1,z+1$3 =$1x  ,y+1,z+1$3 + $2*xp *ypr*zpr/n_avg
+         $1x  ,y-1,z+1$3 =$1x  ,y-1,z+1$3 + $2*xp *ypl*zpr/n_avg
+         $1x+1,y+1,z+1$3 =$1x+1,y+1,z+1$3 + $2*xpr*ypr*zpr/n_avg
+         $1x-1,y-1,z+1$3 =$1x-1,y-1,z+1$3 + $2*xpl*ypl*zpr/n_avg
+         $1x-1,y+1,z+1$3 =$1x-1,y+1,z+1$3 + $2*xpl*ypr*zpr/n_avg
+         $1x+1,y-1,z+1$3 =$1x+1,y-1,z+1$3 + $2*xpr*ypl*zpr/n_avg
 
-         $1x  ,y  ,z-1)=$1x  ,y  ,z-1) + $2*xp *yp *zpl/n_avg
-         $1x+1,y  ,z-1)=$1x+1,y  ,z-1) + $2*xpr*yp *zpl/n_avg
-         $1x-1,y  ,z-1)=$1x-1,y  ,z-1) + $2*xpl*yp *zpl/n_avg
-         $1x  ,y+1,z-1)=$1x  ,y+1,z-1) + $2*xp *ypr*zpl/n_avg
-         $1x  ,y-1,z-1)=$1x  ,y-1,z-1) + $2*xp *ypl*zpl/n_avg
-         $1x+1,y+1,z-1)=$1x+1,y+1,z-1) + $2*xpr*ypr*zpl/n_avg
-         $1x-1,y-1,z-1)=$1x-1,y-1,z-1) + $2*xpl*ypl*zpl/n_avg
-         $1x-1,y+1,z-1)=$1x-1,y+1,z-1) + $2*xpl*ypr*zpl/n_avg
-         $1x+1,y-1,z-1)=$1x+1,y-1,z-1) + $2*xpr*ypl*zpl/n_avg'
+         $1x  ,y  ,z-1$3 =$1x  ,y  ,z-1$3 + $2*xp *yp *zpl/n_avg
+         $1x+1,y  ,z-1$3 =$1x+1,y  ,z-1$3 + $2*xpr*yp *zpl/n_avg
+         $1x-1,y  ,z-1$3 =$1x-1,y  ,z-1$3 + $2*xpl*yp *zpl/n_avg
+         $1x  ,y+1,z-1$3 =$1x  ,y+1,z-1$3 + $2*xp *ypr*zpl/n_avg
+         $1x  ,y-1,z-1$3 =$1x  ,y-1,z-1$3 + $2*xp *ypl*zpl/n_avg
+         $1x+1,y+1,z-1$3 =$1x+1,y+1,z-1$3 + $2*xpr*ypr*zpl/n_avg
+         $1x-1,y-1,z-1$3 =$1x-1,y-1,z-1$3 + $2*xpl*ypl*zpl/n_avg
+         $1x-1,y+1,z-1$3 =$1x-1,y+1,z-1$3 + $2*xpl*ypr*zpl/n_avg
+         $1x+1,y-1,z-1$3 =$1x+1,y-1,z-1$3 + $2*xpr*ypl*zpl/n_avg'
       `#'endif
     `#'elif defined zspline
-        `$1x,y,z)=$1x,y,z) + $2/n_avg'	
+        `$1x,y,z$3 =$1x,y,z$3 + $2/n_avg'	
     `#'else
       `#'if (nz ==1 && pez ==1)
-        `$1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp*yp/n_avg
-         $1x+1,y  ,z+1)=$1x+1,y  ,z+1) + $2*xm*yp/n_avg
-         $1x  ,y+1,z+1)=$1x  ,y+1,z+1) + $2*xp*ym/n_avg
-         $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xm*ym/n_avg'
+        `$1x  ,y  ,z+1 $3 =$1x  ,y  ,z+1$3 + $2*xp*yp/n_avg
+         $1x+1,y  ,z+1 $3 =$1x+1,y  ,z+1$3 + $2*xm*yp/n_avg
+         $1x  ,y+1,z+1 $3 =$1x  ,y+1,z+1$3 + $2*xp*ym/n_avg
+         $1x+1,y+1,z+1 $3 =$1x+1,y+1,z+1$3 + $2*xm*ym/n_avg'
       `#'else
-        `$1x  ,y  ,z  )=$1x  ,y  ,z  ) + $2*xp*yp*zp/n_avg
-         $1x+1,y  ,z  )=$1x+1,y  ,z  ) + $2*xm*yp*zp/n_avg
-         $1x  ,y+1,z  )=$1x  ,y+1,z  ) + $2*xp*ym*zp/n_avg
-         $1x  ,y  ,z+1)=$1x  ,y  ,z+1) + $2*xp*yp*zm/n_avg
-         $1x  ,y+1,z+1)=$1x  ,y+1,z+1) + $2*xp*ym*zm/n_avg
-         $1x+1,y  ,z+1)=$1x+1,y  ,z+1) + $2*xm*yp*zm/n_avg
-         $1x+1,y+1,z  )=$1x+1,y+1,z  ) + $2*xm*ym*zp/n_avg
-         $1x+1,y+1,z+1)=$1x+1,y+1,z+1) + $2*xm*ym*zm/n_avg'
+        `$1x  ,y  ,z   $3 =$1x  ,y  ,z   $3 + $2*xp*yp*zp/n_avg
+         $1x+1,y  ,z   $3 =$1x+1,y  ,z   $3 + $2*xm*yp*zp/n_avg
+         $1x  ,y+1,z   $3 =$1x  ,y+1,z   $3 + $2*xp*ym*zp/n_avg
+         $1x  ,y  ,z+1 $3 =$1x  ,y  ,z+1 $3 + $2*xp*yp*zm/n_avg
+         $1x  ,y+1,z+1 $3 =$1x  ,y+1,z+1 $3 + $2*xp*ym*zm/n_avg
+         $1x+1,y  ,z+1 $3 =$1x+1,y  ,z+1 $3 + $2*xm*yp*zm/n_avg
+         $1x+1,y+1,z   $3 =$1x+1,y+1,z   $3 + $2*xm*ym*zp/n_avg
+         $1x+1,y+1,z+1 $3 =$1x+1,y+1,z+1 $3 + $2*xm*ym*zm/n_avg'
       `#'endif
     `#'endif
 )
@@ -234,7 +234,7 @@ Subroutine stepx(rv,np,printtag)
   call bound_particle(ix,iy,iz)
 
   do i=1, np
-    rv%inf(1:3,i)=rv%inf(1:3,i)+(dt)/2.*rv%inf(4:6,i)
+    rv%inf(1:3,i)=rv%inf(1:3,i)+0.5*(dt)*rv%inf(4:6,i)
 					 
 ! Deal with the y boundary.  Either wrap particles (if periodic) 
 ! or reflect from the walls.  If exactly at ly in latter case, move 
@@ -304,11 +304,12 @@ Subroutine stepv(rv,np)
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
   Integer :: np,i,x,y,z,m,n
-  Real(kind=drk) :: ex,ey,ez,bx,by,bz,xp,yp,zp,xm,ym,zm,a,gamma,xpr,xpl,ypr,ypl,zpr,zpl
+  Real(kind=drk) :: ex,ey,ez,bx,by,bz
+  Real(kind=drk) :: gamma,xp,yp,zp,xm,ym,zm,a,xpr,xpl,ypr,ypl,zpr,zpl
   Real(kind=drk), Dimension(3) :: tmp
   Integer :: charge_sign
   Real(kind=drk) :: charge,mass,basecharge,basemass
-
+				   
   call start_timer()
 ! smooth electric field, update boundary layers
 #ifdef smooth_e_j_rho
@@ -343,47 +344,50 @@ Subroutine stepv(rv,np)
     y = GRIDY
     z = GRIDZ
 
-! Unlike moment routines (calc_rho, calc_j, calc_p) we do not need to
+! Unlike moment routines (calc_rho, calc_j, calc_p) we need not 
 ! differentiate between particle types.  They all need to be advanced
-! in velocity.  Hence no if statement here.
+! in velocity.  Hence no if statement here. Including
+! 0.5*charge*dt/mass in E and B makes the later equations simpler.
 #ifdef mult_species
     charge = basecharge*ibits(rv%tag(i),60,3)
     mass = basemass*ibits(rv%tag(i),56,4)
 #endif
 
-    ex = FROMGRIDTEMPLATE(esx)!*(dt)/(2*mass)*charge
+! reduce rotation angle from magnetic field by factor gamma			    
+    ex = FROMGRIDTEMPLATE(esx)
     ex = ex*(dt)/(2*mass)*charge
-    ey = FROMGRIDTEMPLATE(esy)!*(dt)/(2*mass)*charge
+    ey = FROMGRIDTEMPLATE(esy)
     ey = ey*(dt)/(2*mass)*charge
-    ez = FROMGRIDTEMPLATE(esz)!*(dt)/(2*mass)*charge
+    ez = FROMGRIDTEMPLATE(esz)
     ez = ez*(dt)/(2*mass)*charge
-    bx = FROMGRIDTEMPLATE(b1x)!*(dt)/(2*mass)*charge
+    bx = FROMGRIDTEMPLATE(b1x)
     bx = bx*(dt)/(2*mass)*charge
-    by = FROMGRIDTEMPLATE(b1y)!*(dt)/(2*mass)*charge
+    by = FROMGRIDTEMPLATE(b1y)
     by = by*(dt)/(2*mass)*charge
-    bz = FROMGRIDTEMPLATE(b1z)!*(dt)/(2*mass)*charge
+    bz = FROMGRIDTEMPLATE(b1z)
     bz = bz*(dt)/(2*mass)*charge
 
-! first half of electric impulse
-! relativistic case: convert velocity into relativistic momentum
 #ifdef relativistic
-    gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+! Calculate gamma for all particles at once.
+    gamma = 1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
 #else
-    gamma=1.
+    gamma = 1.
 #endif
-
-    rv%inf(4,i) = rv%inf(4,i)*gamma+ex
-    rv%inf(5,i) = rv%inf(5,i)*gamma+ey
-    rv%inf(6,i) = rv%inf(6,i)*gamma+ez
+		    
+! first half of electric impulse
+    rv%inf(4,i) = gamma*rv%inf(4,i) + ex
+    rv%inf(5,i) = gamma*rv%inf(5,i) + ey
+    rv%inf(6,i) = gamma*rv%inf(6,i) + ez
 
 ! magnetic rotation, matrix A: transpose a1, inverse a2/a
 #ifdef relativistic
 ! reduce rotation angle by factor gamma
-    gamma=sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
-    bx=bx/gamma
-    by=by/gamma
-    bz=bz/gamma
+    gamma = sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+    bx = bx/gamma
+    by = by/gamma
+    bz = bz/gamma
 #endif
+			    
     a=1+bx**2+by**2+bz**2
 
     tmp(1) = rv%inf(4,i)*(1+bx**2-by**2-bz**2)+rv%inf(5,i)*2*(by*bx+bz)+&
@@ -395,13 +399,13 @@ Subroutine stepv(rv,np)
     rv%inf(4:6,i) = tmp/a
 
 ! second half of electric impulse
-    rv%inf(4,i) = rv%inf(4,i)+ex
-    rv%inf(5,i) = rv%inf(5,i)+ey
-    rv%inf(6,i) = rv%inf(6,i)+ez
+    rv%inf(4,i) = rv%inf(4,i) + ex
+    rv%inf(5,i) = rv%inf(5,i) + ey
+    rv%inf(6,i) = rv%inf(6,i) + ez
 
 #ifdef relativistic
-! convert relativistic momentum into velocity
-    gamma=sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+! convert relativistic momentum back into velocity
+    gamma = sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
     rv%inf(4:6,i) = rv%inf(4:6,i)/gamma
 #endif
 
@@ -454,10 +458,6 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
   if (charge .lt. 0) tag_fact = -1
 
   do i=1,np
-    x = GRIDX
-    y = GRIDY
-    z = GRIDZ
-
 ! When mult_species is called, only calculate rho for those species
 ! whose charge matches the input.  If mult_species is not defined,
 ! include every particle.  Note that the endif associated with this
@@ -467,18 +467,22 @@ Subroutine calc_rho(rv,np,charge,mass,reset)
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
 #ifdef useweights
-    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+      weight = 1 - ibits(rv%tag(i),48,8)/250.d0
 #endif
 
-    TOGRIDTEMPLATE(`rho(',charge*weight)
+      x = GRIDX
+      y = GRIDY
+      z = GRIDZ
+							   
+      TOGRIDTEMPLATE(`rho(',charge*weight,`)')
 
 ! Include surface charges in rho.
-    if (mc .ne. 0) then
-      if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
-        tmp=yp; yp=ym; ym=tmp
-	TOGRIDTEMPLATE(`rho(',charge*weight*mc)
+      if (mc .ne. 0) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+          tmp=yp; yp=ym; ym=tmp
+	  TOGRIDTEMPLATE(`rho(',charge*weight*mc,`)')
+        endif
       endif
-    endif
 
 ! Closing the if statement begun above.
 #ifdef mult_species
@@ -527,9 +531,9 @@ Subroutine calc_j(rv,np,charge,mass,reset)
     curden = 0.
   else
 ! reset boundary layers only
-    curden(:,:,:,0) = 0.; curden(:,:,:,nz+1) = 0.
-    curden(:,:,0,:) = 0.; curden(:,:,ny+1,:) = 0.
-    curden(:,0,:,:) = 0.; curden(:,nx+1,:,:) = 0.
+    curden(:,:,0,:) = 0.; curden(:,:,nz+1,:) = 0.
+    curden(:,0,:,:) = 0.; curden(:,ny+1,:,:) = 0.
+    curden(0,:,:,:) = 0.; curden(nx+1,:,:,:) = 0.
   endif
 
   call virtual_current(mcx,mcy,mcz)
@@ -540,10 +544,6 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   if (charge .lt. 0) tag_fact = -1
 
   do i=1,np
-    x = GRIDX
-    y = GRIDY
-    z = GRIDZ
-
 ! When mult_species is called, only calculate for those species
 ! whose charge matches the input.  If mult_species is not defined,
 ! include every particle.  Note that the endif associated with this
@@ -552,28 +552,33 @@ Subroutine calc_j(rv,np,charge,mass,reset)
     if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
         mass        .eq.          ibits(rv%tag(i),56,4)) then
 #endif
-    aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
 #ifdef useweights
-    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+      weight = 1 - ibits(rv%tag(i),48,8)/250.d0
 #endif
-    TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
+
+      x = GRIDX
+      y = GRIDY
+      z = GRIDZ
+      aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
+
+      TOGRIDTEMPLATE(`curden(',charge*weight*aux(:),`,:)')
 
 ! Include surface currents in J.
-    if ((mcx.ne.0) .or. (mcy.ne.0) .or. (mcz.ne.0)) then
-      if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
-        tmp=yp; yp=ym; ym=tmp
-        aux = aux*(/ mcx,mcy,mcz/)
-	TOGRIDTEMPLATE(`curden(:,',charge*weight*aux(:))
+      if ((mcx.ne.0) .or. (mcy.ne.0) .or. (mcz.ne.0)) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+          tmp=yp; yp=ym; ym=tmp
+          aux = aux*(/ mcx,mcy,mcz/)
+          TOGRIDTEMPLATE(`curden(',charge*weight*aux(:),`,:)')
+        endif
       endif
-    endif
 #ifdef mult_species
     endif
 #endif
   enddo
 ! transfer current in boundary layer to adjacent PEs
-  call bound_rho_j(curden(1,:,:,:))
-  call bound_rho_j(curden(2,:,:,:))
-  call bound_rho_j(curden(3,:,:,:))
+  call bound_rho_j(curden(:,:,:,1))
+  call bound_rho_j(curden(:,:,:,2))
+  call bound_rho_j(curden(:,:,:,3))
 
   call stop_timer(t_calc_j,n_calc_j)
 End Subroutine calc_j
@@ -630,8 +635,8 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   Use timer
   Implicit none
   Type(rvtype) :: rv
-  Real(kind=drk), Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: momentum  
-  Real(kind=drk), Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: velocity
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: momentum  
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: velocity
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: density
 #ifdef heatfluxmovies
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: vel2
@@ -661,22 +666,22 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 #endif
   else
 ! reset boundary layers only
-    pressure(:,:,:,0) = 0.; pressure(:,:,:,nz+1) = 0.
-    pressure(:,:,0,:) = 0.; pressure(:,:,ny+1,:) = 0.
-    pressure(:,0,:,:) = 0.; pressure(:,nx+1,:,:) = 0.
-    momentum(:,:,:,0) = 0.; momentum(:,:,:,nz+1) = 0.
-    momentum(:,:,0,:) = 0.; momentum(:,:,ny+1,:) = 0.
-    momentum(:,0,:,:) = 0.; momentum(:,nx+1,:,:) = 0.
-    velocity(:,:,:,0) = 0.; velocity(:,:,:,nz+1) = 0.
-    velocity(:,:,0,:) = 0.; velocity(:,:,ny+1,:) = 0.
-    velocity(:,0,:,:) = 0.; velocity(:,nx+1,:,:) = 0.
+    pressure(:,:,0,:) = 0.; pressure(:,:,nz+1,:) = 0.
+    pressure(:,0,:,:) = 0.; pressure(:,ny+1,:,:) = 0.
+    pressure(0,:,:,:) = 0.; pressure(nx+1,:,:,:) = 0.
+    momentum(:,:,0,:) = 0.; momentum(:,:,nz+1,:) = 0.
+    momentum(:,0,:,:) = 0.; momentum(:,ny+1,:,:) = 0.
+    momentum(0,:,:,:) = 0.; momentum(nx+1,:,:,:) = 0.
+    velocity(:,:,0,:) = 0.; velocity(:,:,nz+1,:) = 0.
+    velocity(:,0,:,:) = 0.; velocity(:,ny+1,:,:) = 0.
+    velocity(0,:,:,:) = 0.; velocity(nx+1,:,:,:) = 0.
     density (  :,:,0) = 0.; density (  :,:,nz+1) = 0.
     density (  :,0,:) = 0.; density (  :,ny+1,:) = 0.
     density (  0,:,:) = 0.; density (  nx+1,:,:) = 0.
 #ifdef heatfluxmovies 
-    heatflux(:,:,:,0) = 0.; heatflux(:,:,:,nz+1) = 0.
-    heatflux(:,:,0,:) = 0.; heatflux(:,:,ny+1,:) = 0.
-    heatflux(:,0,:,:) = 0.; heatflux(:,nx+1,:,:) = 0.
+    heatflux(:,:,0,:) = 0.; heatflux(:,:,nz+1,:) = 0.
+    heatflux(:,0,:,:) = 0.; heatflux(:,ny+1,:,:) = 0.
+    heatflux(0,:,:,:) = 0.; heatflux(nx+1,:,:,:) = 0.
     vel2    (  :,:,0) = 0.; vel2    (  :,:,nz+1) = 0.
     vel2    (  :,0,:) = 0.; vel2    (  :,ny+1,:) = 0.
     vel2    (  0,:,:) = 0.; vel2    (  nx+1,:,:) = 0.
@@ -694,10 +699,6 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   call virtual_pressure(mpx,mpy,mpz)
 ! calculate pressure tensors
   do i=1,np
-    x = GRIDX
-    y = GRIDY
-    z = GRIDZ
-
 ! When mult_species is called, only calculate for those species
 ! whose charge and mass match the input.  If mult_species is not defined,
 ! include every particle.  Note that the endif associated with this
@@ -707,54 +708,57 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
         mass_in     .eq.          ibits(rv%tag(i),56,4)) then
 #endif
 #ifdef useweights
-    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+      weight = 1 - ibits(rv%tag(i),48,8)/250.d0
 #endif
 
-! For relativistically correct pressure, add a gamma here
+      x = GRIDX
+      y = GRIDY
+      z = GRIDZ
+      aux = (/ rv%inf(4,i)*rv%inf(4,i),rv%inf(5,i)*rv%inf(5,i),&
+               rv%inf(6,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(5,i),&
+               rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
+! For relativistically correct pressure, gamma is needed
 #ifdef relativistic
-    gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+      gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
 #else
-    gamma = 1.
+      gamma = 1.
 #endif
-    aux = (/ rv%inf(4,i)*rv%inf(4,i),rv%inf(5,i)*rv%inf(5,i),&
-             rv%inf(6,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(5,i),&
-	     rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
 
-    TOGRIDTEMPLATE(`pressure(:,',mass*weight*gamma*aux(:))
+      TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
 
 ! Calculate the fluid velocity and momentum.  To be subtracted off below.
 ! Note that "velocity" is actually "density*velocity", etc.
-    aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
+      aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     
-    TOGRIDTEMPLATE(`momentum(:,',mass*weight*gamma*aux2(:))
-    TOGRIDTEMPLATE(`velocity(:,',weight*aux2(:))
-    TOGRIDTEMPLATE(`density(',weight*1.)
+      TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
+      TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+      TOGRIDTEMPLATE(`density(',weight*1.,`)')
 
 #ifdef heatfluxmovies
-    aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
-    TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*weight*aux3(:))
+      aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+      TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
 #endif
  
-    if ((mpx.ne.0) .or. (mpy.ne.0) .or. (mpz.ne.0)) then
-      if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
-        tmp=yp; yp=ym; ym=tmp
+      if ((mpx.ne.0) .or. (mpy.ne.0) .or. (mpz.ne.0)) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+          tmp=yp; yp=ym; ym=tmp
 ! MS: Since pressure is only output to the movies this bit of code
 ! (which treats image particles in non-periodic boundaries) largely
 ! does not matter.  The idea is that mpx, mpy, and mpz give the parity
 ! of the velocities of the image particles.  Note that none of the
 ! terms includes the charge.
-        aux = aux*(/ mpx*mpx,mpy*mpy,mpz*mpz,mpx*mpy,mpy*mpz,mpx*mpz /)
-        aux2 = aux2*(/ mpx,mpy,mpz /)
-        TOGRIDTEMPLATE(`pressure(:,',mass*weight*gamma*aux(:))
-        TOGRIDTEMPLATE(`momentum(:,',mass*weight*gamma*aux2(:))
-        TOGRIDTEMPLATE(`velocity(:,',weight*aux2(:))
-        TOGRIDTEMPLATE(`density(',weight)
+          aux = aux*(/ mpx*mpx,mpy*mpy,mpz*mpz,mpx*mpy,mpy*mpz,mpx*mpz /)
+          aux2 = aux2*(/ mpx,mpy,mpz /)
+          TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
+          TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
+	  TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+          TOGRIDTEMPLATE(`density(',weight,`)')
 #ifdef heatfluxmovies
-        aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
-        TOGRIDTEMPLATE(`heatflux(:,',(mass/2.)*weight*aux3(:))
+          aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+          TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
 #endif
+        endif
       endif
-    endif
 #ifdef mult_species
     endif
 #endif
@@ -763,12 +767,12 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! transfer pressure in boundary layer to adjacent PEs
 ! Keep old, misleading routine name for historical continuity.
   do i = 1,3
-    call bound_rho_j(pressure(i,:,:,:))
-    call bound_rho_j(pressure(i+3,:,:,:))
-    call bound_rho_j(momentum(i,:,:,:))
-    call bound_rho_j(velocity(i,:,:,:))
+    call bound_rho_j(pressure(:,:,:,i))
+    call bound_rho_j(pressure(:,:,:,i+3))
+    call bound_rho_j(momentum(:,:,:,i))
+    call bound_rho_j(velocity(:,:,:,i))
 #ifdef heatfluxmovies
-    call bound_rho_j(heatflux(i,:,:,:))
+    call bound_rho_j(heatflux(:,:,:,i))
 #endif
   enddo
   call bound_rho_j(density)
@@ -804,34 +808,34 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! calculation.
 #ifdef heatfluxmovies
     vel2 = sum(velocity**2,1)
-    do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
+    do z=0,nz+1; do y=0,ny+1; do x=0,nx+1
       if (density(x,y,z) .ne. 0.) then
-        heatflux(1,x,y,z) = heatflux(1,x,y,z) + &
-			     mass*vel2(x,y,z)*velocity(1,x,y,z)/density(x,y,z)**2 - &
-                           (velocity(1,x,y,z)*pressure(1,x,y,z)/2. + &
-                            velocity(1,x,y,z)*pressure(2,x,y,z)/2. + &
-                            velocity(1,x,y,z)*pressure(3,x,y,z)/2. + &
-                            velocity(1,x,y,z)*pressure(1,x,y,z) + &
-                            velocity(2,x,y,z)*pressure(4,x,y,z) + &
-                            velocity(3,x,y,z)*pressure(6,x,y,z) )/density(x,y,z)
-        heatflux(2,x,y,z) = heatflux(2,x,y,z) + &
-                            mass*vel2(x,y,z)*velocity(2,x,y,z)/density(x,y,z)**2 - &
-                           (velocity(2,x,y,z)*pressure(1,x,y,z)/2. + &
-                            velocity(2,x,y,z)*pressure(2,x,y,z)/2. + &
-                            velocity(2,x,y,z)*pressure(3,x,y,z)/2. + &
-                            velocity(1,x,y,z)*pressure(4,x,y,z) + &
-                            velocity(2,x,y,z)*pressure(2,x,y,z) + &
-                            velocity(3,x,y,z)*pressure(5,x,y,z) )/density(x,y,z)
-        heatflux(3,x,y,z) = heatflux(3,x,y,z) + &
-                            mass*vel2(x,y,z)*velocity(3,x,y,z)/density(x,y,z)**2 - &
-                           (velocity(3,x,y,z)*pressure(1,x,y,z)/2. + &
-                            velocity(3,x,y,z)*pressure(2,x,y,z)/2. + &
-                            velocity(3,x,y,z)*pressure(3,x,y,z)/2. + &
-                            velocity(1,x,y,z)*pressure(6,x,y,z) + &
-                            velocity(2,x,y,z)*pressure(5,x,y,z) + &
-                            velocity(3,x,y,z)*pressure(3,x,y,z) )/density(x,y,z)
+	heatflux(x,y,z,1) = heatflux(x,y,z,1) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,1)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,1)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,1) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,4) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,6) )/density(x,y,z)
+	heatflux(x,y,z,2) = heatflux(x,y,z,2) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,2)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,2)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,2)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,2)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,4) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,2) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,5) )/density(x,y,z)
+	heatflux(x,y,z,3) = heatflux(x,y,z,3) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,3)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,3)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,3)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,3)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,6) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,5) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,3) )/density(x,y,z)
       else
-        heatflux(:,x,y,z) = 0.
+        heatflux(x,y,z,:) = 0.
       endif
     enddo; enddo; enddo
 #endif
@@ -839,25 +843,25 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! Convert the stress tensor to the pressure tensor.  Off-diagonal terms need to 
 ! have symmetric dyad subtracted off, hence the multiple terms.  Diagonal 
 ! components are simpler.
-    do x=0,nx+1; do y=0,ny+1; do z=0,nz+1
+    do z=0,nz+1; do y=0,ny+1; do x=0,nx+1
       if (density(x,y,z) .ne. 0.) then
-        pressure(1,x,y,z) = pressure(1,x,y,z) - &
-      		      velocity(1,x,y,z)*momentum(1,x,y,z)/density(x,y,z)
-        pressure(2,x,y,z) = pressure(2,x,y,z) - &
-    		      velocity(2,x,y,z)*momentum(2,x,y,z)/density(x,y,z)
-        pressure(3,x,y,z) = pressure(3,x,y,z) - &
-      		      velocity(3,x,y,z)*momentum(3,x,y,z)/density(x,y,z)
-        pressure(4,x,y,z) = pressure(4,x,y,z) - ( &
-    		      velocity(2,x,y,z)*momentum(1,x,y,z) + &
-		      velocity(1,x,y,z)*momentum(2,x,y,z))/2./density(x,y,z)
-	pressure(5,x,y,z) = pressure(5,x,y,z) - ( &
-    		      velocity(2,x,y,z)*momentum(3,x,y,z) + &
-		      velocity(3,x,y,z)*momentum(2,x,y,z))/2./density(x,y,z)
-	pressure(6,x,y,z) = pressure(6,x,y,z) - ( &
-    		      velocity(1,x,y,z)*momentum(3,x,y,z) + &
-		      velocity(3,x,y,z)*momentum(1,x,y,z))/2./density(x,y,z)
+	pressure(x,y,z,1) = pressure(x,y,z,1) - &
+			    velocity(x,y,z,1)*momentum(x,y,z,1)/density(x,y,z)
+	pressure(x,y,z,2) = pressure(x,y,z,2) - &
+			    velocity(x,y,z,2)*momentum(x,y,z,2)/density(x,y,z)
+        pressure(x,y,z,3) = pressure(x,y,z,3) - &
+			    velocity(x,y,z,3)*momentum(x,y,z,3)/density(x,y,z)
+	pressure(x,y,z,4) = pressure(x,y,z,4) - ( &
+			    velocity(x,y,z,2)*momentum(x,y,z,1) + &
+			    velocity(x,y,z,1)*momentum(x,y,z,2))*0.5/density(x,y,z)
+	pressure(x,y,z,5) = pressure(x,y,z,5) - ( &
+			    velocity(x,y,z,2)*momentum(x,y,z,3) + &
+			    velocity(x,y,z,3)*momentum(x,y,z,2))*0.5/density(x,y,z)
+	pressure(x,y,z,6) = pressure(x,y,z,6) - ( &
+			    velocity(x,y,z,1)*momentum(x,y,z,3) + &
+			    velocity(x,y,z,3)*momentum(x,y,z,1))*0.5/density(x,y,z)
       else
-        pressure(:,x,y,z) = 0.
+        pressure(x,y,z,:) = 0.
       endif
     enddo; enddo; enddo
   endif
@@ -889,10 +893,10 @@ Subroutine bound_rho_j(f)
 ! delete exterior boundary layers in y
   if (non_periodic()) then
     if (my_pey==0) then
-      do x=0,nx+1; do z=0,nz+1; f(x,0,z)=0.; enddo; enddo
+      do z=0,nz+1; do x=0,nx+1; f(x,0,z)=0.; enddo; enddo
     endif
     if (my_pey==pey-1) then
-      do x=0,nx+1; do z=0,nz+1; f(x,ny+1,z)=0.; enddo; enddo
+      do z=0,nz+1; do x=0,nx+1; f(x,ny+1,z)=0.; enddo; enddo
     endif
   endif
 
@@ -926,7 +930,6 @@ Subroutine bound_rho_j(f)
                     tmpyr,icnt,mpi_drk,nb_pe(0,-1,0),444, &
                     MPI_COMM_WORLD,mpi_status,mpi_err)
   f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
-
 
 ! Exchange in Z-Direction
   icnt = nx*ny
