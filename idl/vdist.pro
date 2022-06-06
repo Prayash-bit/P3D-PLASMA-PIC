@@ -9,14 +9,18 @@ read,vdfile
 vdfile = 'vd.'+vdfile
 
 ; Strip out the number of velocity bins by counting the lines in the
-; file, subtracting off the (13) lines containing other stuff.  NEW:
+; file and subtracting off the lines containing other stuff.  NEW:
 ; This is more complicated when the energy is added in.  Hence the
-; more complicated formula. Now it's 19 lines of fluff.  
-; MS, 4/09: With added flags for the max energy there are now two more
-; lines.
+; more complicated formula.
 spawn,'cat '+vdfile+' | wc -l',nbins
-;nbins = (fix(nbins(0))-19)/3+1
-nbins = (fix(nbins(0))-21)/3+1
+; Check to see if this version uses particle weights.
+; This will accommodate both versions of vd.* files.
+spawn,'grep '+'weighti '+vdfile+' | wc -l',boolweight
+if fix(boolweight[0]) then begin
+   nbins = (fix(nbins(0))-24)/3
+endif else begin
+   nbins = (fix(nbins(0))-18)/3
+endelse
 
 string=''
 close,1
@@ -49,9 +53,17 @@ readf,1,string
 print,strcompress(string)
 emaxe = float(strmid(string,strpos(string,':')+1,80))
 
-readf,1,string
-readf,1,string
-
+; This could be done neater, but may be clearer this way.
+if fix(boolweight[0]) then begin
+  FOR i = 1,8 DO BEGIN
+     readf,1,string
+  ENDFOR
+endif else begin
+  FOR i = 1,2 DO BEGIN
+     readf,1,string
+  ENDFOR
+endelse
+   
 ; Read the distribution functions
 idist = fltarr(4,nbins)
 temp = fltarr(4)
