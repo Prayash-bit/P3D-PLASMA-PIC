@@ -206,10 +206,10 @@ Module partfield
 ! run as full particle code
   Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1) :: &
     e1x,e1y,e1z,b1x,b1y,b1z,e2x,e2y,e2z,b2x,b2y,b2z,esx,esy,esz,rho
-  Real(kind=drk), Save, Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: curden
-  Real(kind=drk), Save, Dimension(6,0:nx+1,0:ny+1,0:nz+1) :: pressure
+  Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: curden
+  Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1,6) :: pressure
 #ifdef heatfluxmovies
-  Real(kind=drk), Save, Dimension(3,0:nx+1,0:ny+1,0:nz+1) :: heatflux
+  Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: heatflux
 #endif
 !     electric and magnetic field ([eb]..), smoothed electric field (es.)
 !     at two different times (.[12].), three components (..[xyz]), 
