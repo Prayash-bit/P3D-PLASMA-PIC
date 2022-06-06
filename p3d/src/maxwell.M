@@ -103,9 +103,9 @@ Subroutine stepfield()
 !    e2x(x,y,z) = e2x(x,y,z) - dtc*jx(x,y,z)
 !    e2y(x,y,z) = e2y(x,y,z) - dtc*jy(x,y,z)
 !    e2z(x,y,z) = e2z(x,y,z) - dtc*jz(x,y,z)
-    e2x(x,y,z) = e2x(x,y,z) - dtc*curden(1,x,y,z)
-    e2y(x,y,z) = e2y(x,y,z) - dtc*curden(2,x,y,z)
-    e2z(x,y,z) = e2z(x,y,z) - dtc*curden(3,x,y,z)
+    e2x(x,y,z) = e2x(x,y,z) - dtc*curden(x,y,z,1)
+    e2y(x,y,z) = e2y(x,y,z) - dtc*curden(x,y,z,2)
+    e2z(x,y,z) = e2z(x,y,z) - dtc*curden(x,y,z,3)
     X(e2y(x,y,z)=e2y(x,y,z)-dtc*DX(b1z); e2z(x,y,z)=e2z(x,y,z)+dtc*DX(b1y))
     Y(e2x(x,y,z)=e2x(x,y,z)+dtc*DY(b1z); e2z(x,y,z)=e2z(x,y,z)-dtc*DY(b1x))
     Z(e2x(x,y,z)=e2x(x,y,z)-dtc*DZ(b1y); e2y(x,y,z)=e2y(x,y,z)+dtc*DZ(b1x))
@@ -137,14 +137,15 @@ Subroutine stepfield()
 !    e1x(x,y,z) = e1x(x,y,z) - dtc*jx(x,y,z)
 !    e1y(x,y,z) = e1y(x,y,z) - dtc*jy(x,y,z)
 !    e1z(x,y,z) = e1z(x,y,z) - dtc*jz(x,y,z)
-    e1x(x,y,z) = e1x(x,y,z) - dtc*curden(1,x,y,z)
-    e1y(x,y,z) = e1y(x,y,z) - dtc*curden(2,x,y,z)
-    e1z(x,y,z) = e1z(x,y,z) - dtc*curden(3,x,y,z)
+    e1x(x,y,z) = e1x(x,y,z) - dtc*curden(x,y,z,1)
+    e1y(x,y,z) = e1y(x,y,z) - dtc*curden(x,y,z,2)
+    e1z(x,y,z) = e1z(x,y,z) - dtc*curden(x,y,z,3)
     X(e1y(x,y,z)=e1y(x,y,z)-dtc*DX(b2z); e1z(x,y,z)=e1z(x,y,z)+dtc*DX(b2y))
     Y(e1x(x,y,z)=e1x(x,y,z)+dtc*DY(b2z); e1z(x,y,z)=e1z(x,y,z)-dtc*DY(b2x))
     Z(e1x(x,y,z)=e1x(x,y,z)-dtc*DZ(b2y); e1y(x,y,z)=e1y(x,y,z)+dtc*DZ(b2x))
   enddo; enddo; enddo
-! connect leapfrog grids
+
+  ! connect leapfrog grids
   do z=1,nz; do y=1,ny; do x=1,nx
     e2x(x,y,z) = (e2x(x,y,z)+e1x(x,y,z))/2
     e2y(x,y,z) = (e2y(x,y,z)+e1y(x,y,z))/2
@@ -157,12 +158,55 @@ Subroutine stepfield()
 End Subroutine stepfield
 
 !------------------------------------------------------------------------------
+!                    MS: Step E2 and B2 back a half timestep
+!                        Used when runs start to separate
+!                        E2/B2 from E1/B1
+!------------------------------------------------------------------------------
+
+! e2, b2: E, B at time t (on entry); at time t-dts (on exit)
+! Note minus sign on definition of dts
+  
+Subroutine stepfieldback()
+  Use pe_env
+  Use partfield
+  Use timer
+  Implicit None
+
+  Integer x,y,z
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez), &
+                               dts=-1*dt/(2*substeps), dtc=dts*c_2
+
+  call start_timer()
+! Amperes Law: dE/dt = curl B - j
+  call bound_b(b1x,b1y,b1z)
+  do z=1,nz; do y=1,ny; do x=1,nx
+    e2x(x,y,z) = e2x(x,y,z) - dtc*curden(x,y,z,1)
+    e2y(x,y,z) = e2y(x,y,z) - dtc*curden(x,y,z,2)
+    e2z(x,y,z) = e2z(x,y,z) - dtc*curden(x,y,z,3)
+    X(e2y(x,y,z)=e2y(x,y,z)-dtc*DX(b1z); e2z(x,y,z)=e2z(x,y,z)+dtc*DX(b1y))
+    Y(e2x(x,y,z)=e2x(x,y,z)+dtc*DY(b1z); e2z(x,y,z)=e2z(x,y,z)-dtc*DY(b1x))
+    Z(e2x(x,y,z)=e2x(x,y,z)-dtc*DZ(b1y); e2y(x,y,z)=e2y(x,y,z)+dtc*DZ(b1x))
+  enddo; enddo; enddo
+
+! Faradays Law: dB/dt=-curl E
+  call bound_e(e1x,e1y,e1z)
+  do z=1,nz; do y=1,ny; do x=1,nx
+    X(b2y(x,y,z)=b2y(x,y,z)+dts*DX(e1z); b2z(x,y,z)=b2z(x,y,z)-dts*DX(e1y))
+    Y(b2x(x,y,z)=b2x(x,y,z)-dts*DY(e1z); b2z(x,y,z)=b2z(x,y,z)+dts*DY(e1x))
+    Z(b2x(x,y,z)=b2x(x,y,z)+dts*DZ(e1y); b2y(x,y,z)=b2y(x,y,z)-dts*DZ(e1x))
+  enddo; enddo; enddo
+
+  call stop_timer(t_stepfield,n_stepfield)
+End Subroutine stepfieldback
+
+    
+!------------------------------------------------------------------------------
 !                    MS: Alternative form of Maxwell.  
 !                Conceptually simpler, shorter track record.
 !                    step electric and magnetic field
 !------------------------------------------------------------------------------
 
-! advance E,B according to Maxwells equations (leapfrog algorithm)
+! advance E,B according to Maxwells equations
 ! e1, b1, j, rho: E, B at time t (on entry); at time t+dts (on exit)
 
 Subroutine stepfieldalt_1()
@@ -174,16 +218,15 @@ Subroutine stepfieldalt_1()
   Integer x,y,z
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez), &
                                dts=dt/(2*substeps), dtc=dts*c_2
-  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: bsx,bsy,bsz
 
   call start_timer()
 ! first half step: e1,b1 t --> t+dts
 ! Amperes Law: dE/dt = curl B - j
   call bound_b(b1x,b1y,b1z)
   do z=1,nz; do y=1,ny; do x=1,nx
-    e1x(x,y,z) = e1x(x,y,z) - dtc*curden(1,x,y,z)
-    e1y(x,y,z) = e1y(x,y,z) - dtc*curden(2,x,y,z)
-    e1z(x,y,z) = e1z(x,y,z) - dtc*curden(3,x,y,z)
+    e1x(x,y,z) = e1x(x,y,z) - dtc*curden(x,y,z,1)
+    e1y(x,y,z) = e1y(x,y,z) - dtc*curden(x,y,z,2)
+    e1z(x,y,z) = e1z(x,y,z) - dtc*curden(x,y,z,3)
     X(e1y(x,y,z)=e1y(x,y,z)-dtc*DX(b1z); e1z(x,y,z)=e1z(x,y,z)+dtc*DX(b1y))
     Y(e1x(x,y,z)=e1x(x,y,z)+dtc*DY(b1z); e1z(x,y,z)=e1z(x,y,z)-dtc*DY(b1x))
     Z(e1x(x,y,z)=e1x(x,y,z)-dtc*DZ(b1y); e1y(x,y,z)=e1y(x,y,z)+dtc*DZ(b1x))
@@ -200,6 +243,7 @@ Subroutine stepfieldalt_1()
   call stop_timer(t_stepfield,n_stepfield)
 End Subroutine stepfieldalt_1
 
+
 Subroutine stepfieldalt_2()
   Use pe_env
   Use partfield
@@ -209,7 +253,6 @@ Subroutine stepfieldalt_2()
   Integer x,y,z
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez), &
                                dts=dt/(2*substeps), dtc=dts*c_2
-  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: bsx,bsy,bsz
 
   call start_timer()
 ! second half step: e1,b1 t+dts --> t+2*dts
@@ -225,18 +268,16 @@ Subroutine stepfieldalt_2()
 ! Amperes Law: dE/dt = curl B - j
   call bound_b(b1x,b1y,b1z)
   do z=1,nz; do y=1,ny; do x=1,nx
-    e1x(x,y,z) = e1x(x,y,z) - dtc*curden(1,x,y,z)
-    e1y(x,y,z) = e1y(x,y,z) - dtc*curden(2,x,y,z)
-    e1z(x,y,z) = e1z(x,y,z) - dtc*curden(3,x,y,z)
+    e1x(x,y,z) = e1x(x,y,z) - dtc*curden(x,y,z,1)
+    e1y(x,y,z) = e1y(x,y,z) - dtc*curden(x,y,z,2)
+    e1z(x,y,z) = e1z(x,y,z) - dtc*curden(x,y,z,3)
     X(e1y(x,y,z)=e1y(x,y,z)-dtc*DX(b1z); e1z(x,y,z)=e1z(x,y,z)+dtc*DX(b1y))
     Y(e1x(x,y,z)=e1x(x,y,z)+dtc*DY(b1z); e1z(x,y,z)=e1z(x,y,z)-dtc*DY(b1x))
     Z(e1x(x,y,z)=e1x(x,y,z)-dtc*DZ(b1y); e1y(x,y,z)=e1y(x,y,z)+dtc*DZ(b1x))
   enddo; enddo; enddo
 
-
   call stop_timer(t_stepfield,n_stepfield)
 End Subroutine stepfieldalt_2
-
 
 
 !------------------------------------------------------------------------------
