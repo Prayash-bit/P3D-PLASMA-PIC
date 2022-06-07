@@ -259,10 +259,9 @@
     call calc_rho(rve,np_e,-1,1,.true.)
     call calc_j(rve,np_e,-1,1,.true.)
     call calc_p(rve,np_e,-1,1,.true.,.false.)
-! The absolute value of the charge density
-! Putting the negative sign inside the volume_z
-! triggers warnings about an array temporary being created
-! in volume_z
+! The absolute value of the charge density.
+! Putting the negative sign inside the volume_z trigggers
+! warnings about an array temporary being created.
     rho = -rho
     call volume_z(rho,fh(11),10,offset)
     call volume_z(curden(:,:,:,1),fh(12),10,offset)
