@@ -115,6 +115,6 @@ nraux.o ran_num.o inout.o misc.o multigrid.o boundary.o initmisc.o $(initfile).o
 # The main routines also depend on the movie header file.
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
 
-# Recompile routines below if particle_tags.txt has been updated
+# Recompile certain routines if particle_tags.txt has been updated
 p3d.o modules.o inout.o particles.o: particle_tags.txt
 
