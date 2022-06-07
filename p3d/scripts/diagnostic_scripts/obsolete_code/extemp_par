@@ -1,0 +1,78 @@
+#!/bin/csh
+
+# Script for finding temperature based on distribution 
+# functions.  Uses parallel processing to speed things up.
+# Run with qsub extemp_par
+
+# When called as a batch script, these options are used. 
+# -q: normal options are debug, regular, premium, and low
+# -l mppwidth: number of processors (not nodes; should equal pex*pey*pez 
+# 		from param file)
+# -l walltime: maximum wallclock time in form HH:MM:SS
+# -S: The shell. Overrides the user's.
+# -m: mail when job (a)borts, (b)egins, and (e)nds
+# -j: merge stdout and stderr into stderr file
+#PBS -q debug
+# The number of processors must also be set in the aprun line at the bottom.
+#PBS -l mppwidth=16
+#PBS -l walltime=00:05:00
+#PBS -S /bin/csh
+#PBS -m abe
+#PBS -j eo
+
+set ROOT=$HOME/p3d-2.2
+switch (`uname`)
+  case Linux:
+    echo running on Linux
+    set RUNROOT=$SCRATCH
+    set MACH=franklin
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-franklin
+    
+# Set for franklin at the recommendation of consult staff
+    setenv MPICH_UNEX_BUFFER_SIZE 120000000
+
+    breaksw
+  default:  	    
+    echo I do not know on which machine I am running: abort.
+    exit
+    breaksw
+endsw
+
+# Initialize options.
+set REUSE=0
+# Gridding for temperature calculation.  If 2-D, set ngridz=1.
+# More gridpoints means better resolution, but worse statistics.
+set NGRIDX=64
+set NGRIDY=64
+set NGRIDZ=1
+
+set RUN=basic
+set FILE=001
+
+# compile with parameter-file param_$RUN, unless $REUSE=1 
+if ( $REUSE == 0 ) then
+  cd $ROOT/prog
+  ln -fs src/$MAKEFILE makefile
+  ln -fs src/param_$RUN param
+  make par=$RUN mach=$MACH temperature
+  cp -f temperature $RUNROOT/$RUN/staging
+else
+  echo 'No compilation. Old temperature executable used.'
+endif
+# run temperature
+cd $RUNROOT/$RUN/staging
+aprun -n 16 ./temperature $FILE $NGRIDX $NGRIDY $NGRIDZ > temperature.$FILE
+rm temperature
+
+
+
+
+
+
+
+
+
+
+

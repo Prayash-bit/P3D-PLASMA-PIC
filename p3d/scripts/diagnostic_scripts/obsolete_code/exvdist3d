@@ -1,0 +1,117 @@
+# Based on Andreas' shell script.  I have just rewritten it in csh (the
+# original was in sh) to accommodate my own system of doing things.
+
+# Run this script with csh exvdist3d ...
+
+#!/bin/csh
+set ROOT=$HOME/p3d-2.2
+switch (`uname`)
+  case sn6711:
+    echo Running on mcurie.nersc.gov     
+    set RUNROOT = $TMPDIR
+    set MACH=sn6711
+    breaksw
+  case sn6311:
+    echo Running on pc.rzg.mpg.de
+    set RUNROOT = $ROOT
+    set MACH = sn6311
+    breaksw
+  case AIX:
+    echo Running on AIX
+    set RUNROOT=$SCRATCH
+    set MACH=AIX
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-ibm
+    breaksw
+  default:
+    echo I do not know on which machine I am running: abort.
+    exit
+    breaksw
+endsw
+
+# Initialize options.
+set REUSE=1
+set VMAXI=1
+set VMAXE=1
+set XMIN=0
+set XMAX=1
+set YMIN=0
+set YMAX=1
+set ZMIN=0
+set ZMAX=1
+set USAGE="Usage: $0 [-c] [-i vi] [-e ve] [-x min] [-X max] [-yYzZ] name fileno"
+
+# Get options.
+set argv=`getopt ci:e:x:y:z:X:Y:Z: $*`
+set err=$?argv
+
+if ( $err == 1 ) then
+  while ( "$1" != "--" )
+   switch ("$1")
+      case -i:
+	set VMAXI=$2; shift
+	breaksw
+      case -e:
+	set VMAXE=$2; shift
+	breaksw
+      case -x:
+	set XMIN=$2; shift
+	breaksw
+      case -y:
+	set YMIN=$2; shift
+	breaksw
+      case -z:
+	set ZMIN=$2; shift
+	breaksw
+      case -X:
+	set XMAX=$2; shift
+	breaksw
+      case -Y:
+	set YMAX=$2; shift
+	breaksw
+      case -Z:
+	set ZMAX=$2; shift
+	breaksw
+      case -c:
+	set REUSE=0
+	breaksw
+      default:
+	echo $USAGE:x
+	exit 1
+    endsw
+    shift
+  end
+  shift
+endif
+
+if ( $err != 1 || $#argv != 2 ) then
+  echo $USAGE:x
+  exit 1
+endif
+set RUN=$1
+set FILE=$2
+
+# compile with parameter-file param_$RUN, unless $REUSE=1 (flag -r)
+if ( $REUSE == 0 ) then
+  cd $ROOT/prog
+  ln -fs src/$MAKEFILE makefile
+  ln -fs src/param_$RUN param
+  make par=$RUN mach=$MACH vdist3d
+  cp -f vdist3d $RUNROOT/$RUN/staging
+else
+  echo 'No compilation. Old vdist3d executable used.'
+endif
+
+# run vdist3d
+cd $RUNROOT/$RUN/staging
+./vdist3d $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vd3d.$FILE
+rm vdist3d
+
+
+
+
+
+
+
+
+
