@@ -807,7 +807,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! we want.  Note that the "pressure" is actually the stress tensor in this 
 ! calculation.
 #ifdef heatfluxmovies
-    vel2 = sum(velocity**2,1)
+    vel2 = sum(velocity**2,4)
     do z=0,nz+1; do y=0,ny+1; do x=0,nx+1
       if (density(x,y,z) .ne. 0.) then
 	heatflux(x,y,z,1) = heatflux(x,y,z,1) + &
