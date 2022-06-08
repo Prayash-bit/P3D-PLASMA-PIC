@@ -17,8 +17,8 @@ in p3d.F90 that writes the version of the master branch from the code
 used for a given run originated (although possibly modified by the
 user) into p3d.stdout.
 
-An obsolete_src directory was created under src/ and several routines
-placed in it.
+An obsolete_code directory was created under src/ and
+diagnostic_scripts and several unnecessary files moved.
 
 **************************
 
@@ -40,11 +40,14 @@ debugging.  The IDL routines awere also made somewhat more general.
 5. The vdist routines now allow for searching by mass, charge, or
 particle weight.
 
+6. The vdist routines now have a parameter, FILEDIR, giving where the
+dump files are lcocated (rather than assuming it's RUN).
+
 **************************
 
 Future Development
 
-Going forward the idea will be that the master branch will only be
+Going forward, the idea will be that the master branch will only be
 modified for releases.  (The git branching model to be used is from
 https://nvie.com/posts/a-successful-git-branching-model/.)  All
 changes will be made on development branches that can then be merged
