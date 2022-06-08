@@ -242,11 +242,12 @@
     call calc_rho(rve,np_e,-1,1,.false.)
 #ifdef mult_species
     call calc_rho(rvi,np_i,qi2,massi2,.false.)
+!		       call calc_rho(rvi,np_i,qi3,massi3,.false.)
 #endif
     call volume_z(rho,fh(1),10,offset)
-    call volume_z(curden(1,:,:,:),fh(2),10,offset)
-    call volume_z(curden(2,:,:,:),fh(3),10,offset)
-    call volume_z(curden(3,:,:,:),fh(4),10,offset)
+    call volume_z(curden(:,:,:,1),fh(2),10,offset)
+    call volume_z(curden(:,:,:,2),fh(3),10,offset)
+    call volume_z(curden(:,:,:,3),fh(4),10,offset)
     call volume_z(b1x,fh(5),10,offset) 
     call volume_z(b1y,fh(6),10,offset)
     call volume_z(b1z,fh(7),10,offset)
@@ -258,22 +259,25 @@
     call calc_rho(rve,np_e,-1,1,.true.)
     call calc_j(rve,np_e,-1,1,.true.)
     call calc_p(rve,np_e,-1,1,.true.,.false.)
-! The absolute value of the charge density
-    call volume_z(-rho,fh(11),10,offset)
-    call volume_z(curden(1,:,:,:),fh(12),10,offset)
-    call volume_z(curden(2,:,:,:),fh(13),10,offset)
-    call volume_z(curden(3,:,:,:),fh(14),10,offset)
-    call volume_z(pressure(1,:,:,:),fh(15),10,offset)
-    call volume_z(pressure(2,:,:,:),fh(16),10,offset)
-    call volume_z(pressure(3,:,:,:),fh(17),10,offset)
-    call volume_z(pressure(4,:,:,:),fh(18),10,offset)
-    call volume_z(pressure(5,:,:,:),fh(19),10,offset)
-    call volume_z(pressure(6,:,:,:),fh(20),10,offset)
+! The absolute value of the charge density.
+! Putting the negative sign inside the volume_z trigggers
+! warnings about an array temporary being created.
+    rho = -rho
+    call volume_z(rho,fh(11),10,offset)
+    call volume_z(curden(:,:,:,1),fh(12),10,offset)
+    call volume_z(curden(:,:,:,2),fh(13),10,offset)
+    call volume_z(curden(:,:,:,3),fh(14),10,offset)
+    call volume_z(pressure(:,:,:,1),fh(15),10,offset)
+    call volume_z(pressure(:,:,:,2),fh(16),10,offset)
+    call volume_z(pressure(:,:,:,3),fh(17),10,offset)
+    call volume_z(pressure(:,:,:,4),fh(18),10,offset)
+    call volume_z(pressure(:,:,:,5),fh(19),10,offset)
+    call volume_z(pressure(:,:,:,6),fh(20),10,offset)
     fh_ind = 20
 #ifdef heatfluxmovies
-    call volume_z(heatflux(1,:,:,:),fh(fh_ind+1),10,offset)
-    call volume_z(heatflux(2,:,:,:),fh(fh_ind+2),10,offset)
-    call volume_z(heatflux(3,:,:,:),fh(fh_ind+3),10,offset)
+    call volume_z(heatflux(:,:,:,1),fh(fh_ind+1),10,offset)
+    call volume_z(heatflux(:,:,:,2),fh(fh_ind+2),10,offset)
+    call volume_z(heatflux(:,:,:,3),fh(fh_ind+3),10,offset)
     fh_ind = fh_ind+3
 #endif
 
@@ -282,20 +286,20 @@
     call calc_j(rvi,np_i,1,1,.true.)
     call calc_p(rvi,np_i,1,1,.true.,.false.)
     call volume_z(rho,fh(fh_ind+1),10,offset)
-    call volume_z(curden(1,:,:,:),fh(fh_ind+2),10,offset)
-    call volume_z(curden(2,:,:,:),fh(fh_ind+3),10,offset)
-    call volume_z(curden(3,:,:,:),fh(fh_ind+4),10,offset)
-    call volume_z(pressure(1,:,:,:),fh(fh_ind+5 ),10,offset)
-    call volume_z(pressure(2,:,:,:),fh(fh_ind+6 ),10,offset)
-    call volume_z(pressure(3,:,:,:),fh(fh_ind+7 ),10,offset)
-    call volume_z(pressure(4,:,:,:),fh(fh_ind+8 ),10,offset)
-    call volume_z(pressure(5,:,:,:),fh(fh_ind+9 ),10,offset)
-    call volume_z(pressure(6,:,:,:),fh(fh_ind+10),10,offset)
+    call volume_z(curden(:,:,:,1),fh(fh_ind+2),10,offset)
+    call volume_z(curden(:,:,:,2),fh(fh_ind+3),10,offset)
+    call volume_z(curden(:,:,:,3),fh(fh_ind+4),10,offset)
+    call volume_z(pressure(:,:,:,1),fh(fh_ind+5 ),10,offset)
+    call volume_z(pressure(:,:,:,2),fh(fh_ind+6 ),10,offset)
+    call volume_z(pressure(:,:,:,3),fh(fh_ind+7 ),10,offset)
+    call volume_z(pressure(:,:,:,4),fh(fh_ind+8 ),10,offset)
+    call volume_z(pressure(:,:,:,5),fh(fh_ind+9 ),10,offset)
+    call volume_z(pressure(:,:,:,6),fh(fh_ind+10),10,offset)
     fh_ind = fh_ind+10
 #ifdef heatfluxmovies
-    call volume_z(heatflux(1,:,:,:),fh(fh_ind+1),10,offset)
-    call volume_z(heatflux(2,:,:,:),fh(fh_ind+2),10,offset)
-    call volume_z(heatflux(3,:,:,:),fh(fh_ind+3),10,offset)
+    call volume_z(heatflux(:,:,:,1),fh(fh_ind+1),10,offset)
+    call volume_z(heatflux(:,:,:,2),fh(fh_ind+2),10,offset)
+    call volume_z(heatflux(:,:,:,3),fh(fh_ind+3),10,offset)
     fh_ind = fh_ind+3
 #endif
 
@@ -303,22 +307,22 @@
 ! Population 2 Ion data
     call calc_rho(rvi,np_i,qi2,massi2,.true.)
     call calc_j(rvi,np_i,qi2,massi2,.true.)
-    call calc_p(rvi,np_i,qi2,massi2,.true.,.true.)
+    call calc_p(rvi,np_i,qi2,massi2,.true.,.false.)
     call volume_z(rho,fh(fh_ind+1),10,offset)
-    call volume_z(curden(1,:,:,:),fh(fh_ind+2),10,offset)
-    call volume_z(curden(2,:,:,:),fh(fh_ind+3),10,offset)
-    call volume_z(curden(3,:,:,:),fh(fh_ind+4),10,offset)
-    call volume_z(pressure(1,:,:,:),fh(fh_ind+5 ),10,offset) !pixx2
-    call volume_z(pressure(2,:,:,:),fh(fh_ind+6 ),10,offset) !piyy2
-    call volume_z(pressure(3,:,:,:),fh(fh_ind+7 ),10,offset) !pizz2
-    call volume_z(pressure(4,:,:,:),fh(fh_ind+8 ),10,offset) !pixy2
-    call volume_z(pressure(5,:,:,:),fh(fh_ind+9 ),10,offset) !piyz2
-    call volume_z(pressure(6,:,:,:),fh(fh_ind+10),10,offset) !pixz2
+    call volume_z(curden(:,:,:,1),fh(fh_ind+2),10,offset)
+    call volume_z(curden(:,:,:,2),fh(fh_ind+3),10,offset)
+    call volume_z(curden(:,:,:,3),fh(fh_ind+4),10,offset)
+    call volume_z(pressure(:,:,:,1),fh(fh_ind+5 ),10,offset) !pixx2
+    call volume_z(pressure(:,:,:,2),fh(fh_ind+6 ),10,offset) !piyy2
+    call volume_z(pressure(:,:,:,3),fh(fh_ind+7 ),10,offset) !pizz2
+    call volume_z(pressure(:,:,:,4),fh(fh_ind+8 ),10,offset) !pixy2
+    call volume_z(pressure(:,:,:,5),fh(fh_ind+9 ),10,offset) !piyz2
+    call volume_z(pressure(:,:,:,6),fh(fh_ind+10),10,offset) !pixz2
     fh_ind=fh_ind+10
 #ifdef heatfluxmovies
-    call volume_z(heatflux(1,:,:,:),fh(fh_ind+1),10,offset)
-    call volume_z(heatflux(2,:,:,:),fh(fh_ind+2),10,offset)
-    call volume_z(heatflux(3,:,:,:),fh(fh_ind+3),10,offset)
+    call volume_z(heatflux(:,:,:,1),fh(fh_ind+1),10,offset)
+    call volume_z(heatflux(:,:,:,2),fh(fh_ind+2),10,offset)
+    call volume_z(heatflux(:,:,:,3),fh(fh_ind+3),10,offset)
     fh_ind = fh_ind+3
 #endif
 #endif
@@ -328,11 +332,12 @@
     call calc_j(rve,np_e,-1,1,.false.)
 #ifdef mult_species
     call calc_j(rvi,np_i,qi2,massi2,.false.)
+!      call calc_j(rvi,np_i,qi3,massi3,.false.)
 #endif
 
 #ifdef smooth_e_j_rho
-  call smooth_j(curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:), &
-		curden(1,:,:,:),curden(2,:,:,:),curden(3,:,:,:))
+  call smooth_j(curden(:,:,:,1),curden(:,:,:,2),curden(:,:,:,3), &
+		curden(:,:,:,1),curden(:,:,:,2),curden(:,:,:,3))
 #endif
 
 ! An XLF routine that flushes the I/O buffer. This way on a code crash

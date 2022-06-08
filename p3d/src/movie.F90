@@ -64,7 +64,7 @@ Subroutine volume_z(f,fh,unit2,offset)
     do z = 1,nz; do y = 1,ny; do x = 1,nx
 
 ! MS: For four_byte the 1d0 is because STEPS is large enough to cause
-! loss of precision in the conversion prcoess.
+! loss of precision in the conversion process.
 #ifdef double_byte
       char_f(x,y,z)= nint(MIN + (f(x,y,z)-lmin)/(lmax-lmin)*STEPS,2)
 #elif defined four_byte
@@ -87,9 +87,6 @@ Subroutine volume_z(f,fh,unit2,offset)
   call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_CHARACTER,&
                              mpi_status,mpi_err)
 #endif
-
-! Not necessary according to Johnathan Carter at NERSC
-!  call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
 
   call stop_timer(t_movie,n_movie)
   return

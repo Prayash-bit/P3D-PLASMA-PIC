@@ -174,6 +174,11 @@ Contains
       write(6,*) ' *** warning: drift velocity exceeds c in maxwellian2'
       write(6,*) ' ux,uy,uz:',ux,uy,uz
     endif
+! MS: Perhaps non-standard test to see if magu is NaN.
+    if (magu .ne. magu) then
+      write(6,*) ' *** warning: drift velocity is NaN in maxwellian2'
+      write(6,*) ' ux,uy,uz:',ux,uy,uz
+    endif
     gammau = 1./sqrt(1-magu**2)
     pu = magu*gammau
 
@@ -436,7 +441,7 @@ Function rtsafe(funcd,x1,x2,xacc)
   Integer, Parameter :: maxit=100
   Integer :: j
   Real(kind=drk) :: dx,dxold,f,df,fh,fl,temp,xh,xl
-
+  
   call funcd(x1,fl,df)
   call funcd(x2,fh,df)
 
@@ -490,7 +495,7 @@ Function rtsafe(funcd,x1,x2,xacc)
       xh = rtsafe
     endif
   enddo
-  write(6,*) 'rtsafe exceeded maximum iterations'
+  write(6,*) 'rtsafe exceeded maximum iterations; xlo,xhi,root',x1,x2,rtsafe
   stop
 End Function rtsafe
 
@@ -598,6 +603,15 @@ Subroutine location(x,y,z)
 ! Commented lines will spam init.stdout when a particle is moved.  It
 ! is likely possible to be clever and present only a total of
 ! moved particles.  
+
+! Later note: Certain combination of n(xyz)/pe(xyz)/l(xyz) can cause
+! problems because (I think) the binary representation can produce
+! round-off errors when q-spacing(q) is not sufficiently removed from
+! the boundary.  This can be easily fixed here by multiplying the
+! spacing calls by, say, 2, but the same problem will likely pop up in
+! redistribute later.  A larger fix is probably needed to completely
+! eliminate the issue.
+
   if (my_pex == pex-1 .and. x .ge. lx) then
 !    write(6,*) myproc,'location: Particle moved from x=',x
     x = lx - spacing(real(lx,prk))
@@ -607,7 +621,7 @@ Subroutine location(x,y,z)
     y = ly - spacing(real(ly,prk))
   endif
   if (my_pez == pez-1 .and. z .ge. lz) then
-!    write(6,*) myproc,'location: Particle moved from z=',z
+!     write(6,*) myproc,'location: Particle moved from z=',z
     z = lz - spacing(real(lz,prk))
   endif
 
@@ -621,6 +635,7 @@ End Subroutine location
 
 Subroutine veloadd(ux,uy,uz,vx,vy,vz)
 ! add velocity v relativistically / nonrelativistically  correct to vector u
+! u is the rv velocity and v is the drift to be added.
   Use pe_env
   Implicit None
   Real(kind=prk) :: ux,uy,uz
@@ -628,16 +643,24 @@ Subroutine veloadd(ux,uy,uz,vx,vy,vz)
 
 #ifdef relativistic
   if (vx**2+vy**2+vz**2 == 0) return
-! check whether v is smaller than c; if so, fail or normalize
-! MS: If v equals or exceeds c, just fail (but print a warning
+! check whether v or u is smaller than c; if so, fail.
+! MS: If v equals or exceeds c, fail (but print a warning
 ! message).
   if ((vx**2+vy**2+vz**2) .ge. c_2) then
-    write(6,*) 'PE ',myproc,' *** warning: velocity exceeds speed of light' 
+    write(6,*) 'PE ',myproc,' *** veloadd: velocity exceeds speed of light' 
     write(6,*) 'PE ',myproc,' vx,vy,vz:',vx,vy,vz 
 ! MS: Calling flush after every instance may have been the cause of some bad
 ! crashes on franklin.  Comment this out to let the computer take care
 ! of unloading the buffer when it wants.
 !    call flush(6)
+    stop
+  endif
+ ! MS: If v equals or exceeds c, just fail (but print a warning
+! message).
+  if ((ux**2+uy**2+uz**2) .ge. c_2) then
+    write(6,*) 'PE ',myproc,' *** veloadd: velocity exceeds speed of light' 
+    write(6,*) 'PE ',myproc,' ux,uy,uz:',ux,uy,uz 
+    stop
   endif
 
 ! MS: Relativistic addition gives result = (v + u_par + u_perp/gamma) /
@@ -798,7 +821,7 @@ Subroutine kappavel(t,m,kappa,ux,uy,uz,vx,vy,vz)
   Logical :: reject
 
   if (kappa .le. 1.5) then
-    write(6,*) 'kappa must be greater than 1.5.'
+    write(6,*) 'kappa must be greater than 1.5. kappa=',kappa
     stop
   endif
 
@@ -833,3 +856,76 @@ Subroutine kappavel(t,m,kappa,ux,uy,uz,vx,vy,vz)
 
   return
 End Subroutine kappavel
+
+
+!------------------------------------------------------------------------------      
+!                          kappa velocity distribution                               
+!------------------------------------------------------------------------------      
+
+Subroutine kappavel2(tx,ty,tz,m,kappa,ux,uy,uz,vx,vy,vz)
+
+! Return a random velocity vector for particle with mass m,
+! temperature components tx, ty, tz, and drift ux, uy, uz drawn from a
+! kappa distribution with index kappa.  Only difference from kappavel
+! is multiple components of temperature.
+
+! The distribution function is not relativistically correct, but this                
+! code ensures that the total velocity does not exceed c.  Hence, the                
+! results do not agree with the theoretical distribution as v                        
+! approaches c.                                                                      
+
+! Method based on the relation between a kappa distribution and the                  
+! Student t distribution desribed in Abdul and Mace,                                 
+! Comp. Phys. Comm., 185, 2383-2386, (2014).  However, that paper only               
+! gives result for a 1-D distribution.  To get a 3-D version, one                    
+! needs to do a little more work.  See notes from Swisdak.                           
+
+  Use pe_env
+  Implicit None
+
+  Real(kind=drk), Intent(In) :: tx,ty,tz,m,kappa,ux,uy,uz
+  Real(kind=prk), Intent(Out) :: vx,vy,vz
+  Real(kind=prk) :: rand_num
+  Real(kind=drk), Parameter :: twopi = 6.283185307
+  Real(kind=drk) :: nu,a1,a2,b,vxthsq, vythsq, vzthsq
+  Logical :: reject
+
+  if (kappa .le. 1.5) then
+    write(6,*) 'kappa must be greater than 1.5.'
+    stop
+  endif
+
+  vxthsq = 2*tx/m
+  vythsq = 2*ty/m
+  vzthsq = 2*tz/m
+  reject = .true.
+
+  do while (reject)
+    nu = 2*kappa - 1.
+    a1 = rand_num()
+    a2 = rand_num()
+    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+    vx = b*sqrt( vxthsq/(2*kappa - 1.)*(kappa-1.5) )
+
+    nu = 2*kappa
+    a1 = rand_num()
+    a2 = rand_num()
+    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+    vy = b*sqrt( vythsq/(2*kappa)*((kappa-1.5) + vx**2/vxthsq) )
+
+    nu = 2*kappa + 1.
+    a1 = rand_num()
+    a2 = rand_num()
+    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+    vz = b*sqrt( vzthsq/(2*kappa + 1.)*((kappa-1.5)+ vx**2/vxthsq + vy**2/vythsq) )
+
+    vx = vx + ux
+    vy = vy + uy
+    vz = vz + uz
+
+    if ( (vx**2+vy**2+vz**2) .lt. c_2) reject=.false.
+  enddo
+
+  return
+End Subroutine kappavel2
+

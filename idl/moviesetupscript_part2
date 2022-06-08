@@ -8,7 +8,7 @@ counter = 0
 ; quantity (bx, ex, ...).  file_search returns a list.  The for loop
 ; takes the elements of the list into an array and the line with uniq
 ; counts the number of extensions.
-movielist = file_search('movie*')
+movielist = file_search('movie.*.*')
 movielist = strsplit(movielist,'.',/extract)
 size = n_elements(movielist)
 tempstr = strarr(3,size)

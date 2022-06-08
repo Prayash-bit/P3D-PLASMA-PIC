@@ -8,11 +8,12 @@
 # -p: queues, options include debug, regular, premium, and low 
 # -n: number of cores 
 # -t: maximum wallclock time in form HH:MM:SS 
-# SBATCH -p debug 
+#SBATCH --hint=nomultithread
+#SBATCH -p debug
 # The number of cores must also be set in the srun line at the bottom.  
-#SBATCH -N 8 
-#SBATCH -n 32 
+#SBATCH -n 24
 #SBATCH -t 00:10:00 
+#SBATCH -C haswell
 #SBATCH --mail-type=begin,end,fail
 
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d
@@ -24,10 +25,6 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-edison
-    breaksw
-  default:  	    
-    echo I do not know on which machine I am running: abort.
-    exit
     breaksw
   case cori:
     echo "Running on cori."
@@ -47,6 +44,21 @@ endsw
 # Initialize options.
 # Lengths normalized to the box size, velocities to the speed of
 # light.
+
+# MASSI and CHARGEI are both 1 for protons (but not other ions) and
+# are to be used for postively charged particles.  MASSE and CHARGEE
+# are both 1 for electrons and are used for negatively charged
+# particles.
+
+# WEIGHTI and WEIGHTE will find particles with a specific weight.  If
+# set to -1 then all particles will be searched.  Note that a WEIGHT
+# of 250 corresponds to a full weight (in other words this is the "a"
+# in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
+# file these values are ignored.
+
+# FILEDIR is the directory in which the dump files are to be found.
+# If no value is given, the default is $RUN.
+
 set REUSE=0
 set VMAXI=0.2
 set VMAXE=12.
@@ -56,9 +68,20 @@ set YMIN=0.
 set YMAX=1.
 set ZMIN=0.
 set ZMAX=1.
+set MASSI=1
+set MASSE=1
+set CHARGEI=1
+set CHARGEE=1
+set WEIGHTI=-1
+set WEIGHTE=-1
 
-set RUN=1024
-set FILE=001
+set RUN=pui014
+set FILE=000
+set FILEDIR=
+
+if( $FILEDIR == "") then
+  set FILEDIR = $RUN
+endif
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
@@ -69,15 +92,15 @@ if ( $REUSE == 0 ) then
   make par=$RUN mach=$MACH vdistgyro_par
 # Move the executable so that, if compile fails we do not inadvertently
 # use an old version.
-  mv -f vdistgyro_par $RUNROOT/$RUN/staging
+  mv -f vdistgyro_par $RUNROOT/$FILEDIR/staging
 else
   echo 'No compilation. Old vdistgyro_par executable used.'
 endif
 
 # run vdistgyro_par
- cd $RUNROOT/$RUN/staging
+ cd $RUNROOT/$FILEDIR/staging
 
-srun -n 32 ./vdistgyro_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX > vdgyro.$FILE
+srun -n 24 ./vdistgyro_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $MASSI $MASSE $CHARGEI $CHARGEE $WEIGHTI $WEIGHTE > vdgyro.$FILE
 rm vdistgyro_par
 
 

@@ -2,13 +2,15 @@
 #                  3D particle code: makefile for NERSC's cori
 #******************************************************************************
 
-OPTIMIZE    = -fast -no-ipo -static
-# -craype-verbose -O3 -no-prec-div -static -fp-model fast=2 -xHost
-# -O3 -fp-model fast=2 -no-ipo
-# -check -traceback
+OPTIMIZE    = -fast -no-ipo
+# -fast is -O3 -fp-model fast=2 -no-ipo -no-prec-div
+# -craype-verbose -static -xHost
+# -check all
 CF90FLAGS   = -free $(OPTIMIZE)
+# CF is the compiler while LD is the linker.  Note that the
+# optimization options are only applied to the former.
 CF          = ftn $(CF90FLAGS)
-SER_F       = ftn
+LD          = ftn 
 
 OBJS_INIT_BASE = nraux.o ran_num.o modules.o inout.o misc.o multigrid.o boundary.o
 OBJS_INIT_FLUID = $(OBJS_INIT_BASE) $(initfile).o init-twofluid.o initharris-f.o
@@ -38,52 +40,56 @@ vpath param% $(HOME)/P3D-PLASMA-PIC/p3d/runtime
 		echo 'Compiling' ${*F}
 
 init: $(OBJS_INIT_PART)
-	$(CF) -o $@ $(OBJS_INIT_PART)
+	$(LD) -o $@ $(OBJS_INIT_PART)
 	make consistency_check
 
 init-hybrid: $(OBJS_INIT_HYB)
-	$(CF) -o $@ $(OBJS_INIT_HYB)
+	$(LD) -o $@ $(OBJS_INIT_HYB)
 	make consistency_check
 
 init-twofluid: $(OBJS_INIT_FLUID)
-	$(CF) -o $@ $(OBJS_INIT_FLUID)
+	$(LD) -o $@ $(OBJS_INIT_FLUID)
 	make consistency_check
 
 consistency_check: consistency_check.o
-	$(SER_F) $(CF90FLAGS) -o $@ consistency_check.o
+	$(LD) -o $@ consistency_check.o
 	./$@
 
+# vdist, vdist2d, vdist3d, temperature, and ener are obsolete and
+# may be removed in a future version
 vdist: vdist.o
-	$(SER_F) $(CF90FLAGS) -o $@ vdist.o
+	$(LD) -o $@ vdist.o
 vdist2d: vdist2d.o
-	$(SER_F) $(CF90FLAGS) -o $@ vdist2d.o
+	$(LD) -o $@ vdist2d.o
 vdist3d: vdist3d.o
-	$(SER_F) $(CF90FLAGS) -o $@ vdist3d.o
+	$(LD) -o $@ vdist3d.o
 vdist_par: nraux.o ran_num.o modules.o vdist_par.o
-	$(CF) -o $@ nraux.o ran_num.o modules.o vdist_par.o
+	$(LD) -o $@ nraux.o ran_num.o modules.o vdist_par.o
 vdist2d_par: nraux.o ran_num.o modules.o vdist2d_par.o
-	$(CF) -o $@ nraux.o ran_num.o modules.o vdist2d_par.o
+	$(LD) -o $@ nraux.o ran_num.o modules.o vdist2d_par.o
 vdistgyro_par: nraux.o ran_num.o modules.o vdistgyro_par.o
-	$(CF) -o $@ nraux.o ran_num.o modules.o vdistgyro_par.o
+	$(LD) -o $@ nraux.o ran_num.o modules.o vdistgyro_par.o
 vdist2dgyro_par: nraux.o ran_num.o modules.o vdist2dgyro_par.o
-	$(CF) -o $@ nraux.o ran_num.o modules.o vdist2dgyro_par.o
+	$(LD) -o $@ nraux.o ran_num.o modules.o vdist2dgyro_par.o
+alldist_par: nraux.o ran_num.o modules.o alldist_par.o
+	$(LD) -o $@ nraux.o ran_num.o modules.o alldist_par.o
 
 ener: ener.o
-	$(SER_F) $(CF90FLAGS) -o $@ ener.o
+	$(LD) -o $@ ener.o
 
 temperature: nraux.o ran_num.o modules.o temperature.o
-	$(CF) -o $@ nraux.o ran_num.o modules.o temperature.o
+	$(LD) -o $@ nraux.o ran_num.o modules.o temperature.o
 findtags_par: nraux.o ran_num.o modules.o findtags_par.o
-	$(CF) -o $@ nraux.o ran_num.o modules.o findtags_par.o
+	$(LD) -o $@ nraux.o ran_num.o modules.o findtags_par.o
 
 p3d: $(OBJS_PART) 
-	$(CF) -o $@ $(OBJS_PART)
+	$(LD) -o $@ $(OBJS_PART)
 
 p3d-hybrid: $(OBJS_HYB)
-	$(CF) -o $@ $(OBJS_HYB)
+	$(LD) -o $@ $(OBJS_HYB)
 
 p3d-twofluid: $(OBJS_FLUID)
-	$(CF) -o $@ $(OBJS_FLUID)
+	$(LD) -o $@ $(OBJS_FLUID)
 
 # This usually needs to be run from the prog directory because there
 # is usually a symlink there pointing "makefile" to the appropriate
@@ -97,18 +103,18 @@ clean:
 	echo "poi(1)=0" >> particle_tags.txt
 
 # Everything depends on param_*, so recompile all files if it changes
-$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o vdist2dgyro_par.o ener.o findtags_par.o: param_$(par)
+$(OBJS_PART) $(OBJS_HYB) $(OBJS_FLUID) $(OBJS_INIT_FLUID) $(OBJS_INIT_HYB) $(OBJS_INIT_PART) consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o vdist2dgyro_par.o alldist_par.o ener.o findtags_par.o: param_$(par)
 
 # Changing modules.F90 also affects many things through the dependence
 # on pe_env.  This is an incredibly ugly way to enforce the rule,
 # motivated by modules.o being buried deep within the various variable
 # names (and hence causing a circular argument if done as for the
-# param file above.  Cleaning this up eventually would be nice.
-nraux.o ran_num.o inout.o misc.o multigrid.o boundary.o initmisc.o $(initfile).o init-twofluid.o initharris-f.o particles.o init-hybrid.o initharris-h.o maxwell.o init.o movie.o misc.o boundary.o twofluid.o p3d-twofluid.o hybrid.o p3d-hybrid.o p3d.o consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o vdist2dgyro_par.o ener.o findtags_par.o: modules.F90
+# param file above).  Cleaning this up eventually would be nice.
+nraux.o ran_num.o inout.o misc.o multigrid.o boundary.o initmisc.o $(initfile).o init-twofluid.o initharris-f.o particles.o init-hybrid.o initharris-h.o maxwell.o init.o movie.o misc.o boundary.o twofluid.o p3d-twofluid.o hybrid.o p3d-hybrid.o p3d.o consistency_check.o temperature.o vdist.o vdist2d.o vdist3d.o vdist_par.o vdist2d_par.o vdistgyro_par.o vdist2dgyro_par.o alldist_par.o ener.o findtags_par.o: modules.F90
 
 # The main routines also depend on the movie header file.
 p3d.o p3d-hybrid.o p3d-twofluid.o: $(movieheader)
 
-# Recompile routines below if particle_tags.txt has been updated
+# Recompile certain routines if particle_tags.txt has been updated
 p3d.o modules.o inout.o particles.o: particle_tags.txt
 

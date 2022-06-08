@@ -15,7 +15,7 @@
 #define nx 32
 #define ny 32
 #define nz 1
-! box dimensions
+! spatial dimensions.  MUST be real numbers.
 #define lx 25.6
 #define ly 12.8
 #define lz 1.

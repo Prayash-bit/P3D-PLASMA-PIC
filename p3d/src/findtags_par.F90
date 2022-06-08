@@ -24,7 +24,8 @@ Program findtags_par
   Integer :: count,n1,n2,n3,n4,n5,ch,i,k,chkk,opench
   Real(kind=drk) :: t,n_avg,emini,emine
 
-  Integer :: mpi_err,loopcount,ch1,y,z,py,pz,massi,masse,chargei,chargee
+  Integer :: mpi_err,loopcount,ch1,y,z,py,pz
+  Integer :: massi,masse,chargei,chargee,weighti,weighte
  
   call init_pe_env()
 
@@ -47,24 +48,11 @@ Program findtags_par
   call our_getarg(8,argbuf); if (argbuf .ne.' ') read(argbuf,*) emini
   call our_getarg(9,argbuf); if (argbuf .ne.' ') read(argbuf,*) massi
   call our_getarg(10,argbuf); if (argbuf .ne.' ') read(argbuf,*) chargei
-  call our_getarg(11,argbuf); if (argbuf .ne.' ') read(argbuf,*) emine
-  call our_getarg(12,argbuf); if (argbuf .ne.' ') read(argbuf,*) masse
-  call our_getarg(13,argbuf); if (argbuf .ne.' ') read(argbuf,*) chargee
-  
-  call MPI_Bcast(xmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(xmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(ymax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmin,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(zmax,1,mpi_drk,0,MPI_COMM_WORLD,mpi_err)
-  call MPI_Bcast(emini,1,mpi_drk,0,mpi_comm_world,mpi_err)
-  call MPI_Bcast(massi,1,mpi_int,0,mpi_comm_world,mpi_err)
-  call MPI_Bcast(chargei,1,mpi_int,0,mpi_comm_world,mpi_err)
-#ifndef hybrid
-  call MPI_Bcast(emine,1,mpi_drk,0,mpi_comm_world,mpi_err)
-  call MPI_Bcast(masse,1,mpi_int,0,mpi_comm_world,mpi_err)
-  call MPI_Bcast(chargee,1,mpi_int,0,mpi_comm_world,mpi_err)
-#endif
+  call our_getarg(11,argbuf); if (argbuf .ne.' ') read(argbuf,*) weighti
+  call our_getarg(12,argbuf); if (argbuf .ne.' ') read(argbuf,*) emine
+  call our_getarg(13,argbuf); if (argbuf .ne.' ') read(argbuf,*) masse
+  call our_getarg(14,argbuf); if (argbuf .ne.' ') read(argbuf,*) chargee
+  call our_getarg(15,argbuf); if (argbuf .ne.' ') read(argbuf,*) weighte
 
   do loopcount = 1,ceiling(nchannels*1./nprocs)
     ch = (myproc+1) + (loopcount-1)*nprocs
@@ -89,10 +77,10 @@ Program findtags_par
     enddo; enddo; enddo; enddo
 
 ! read and diagnose ions
-    call diagparticles(ch,emini,massi,chargei)
+    call diagparticles(ch,emini,massi,chargei,weighti)
 #ifndef hybrid
 ! read and diagnose electrons
-    call diagparticles(ch,emine,masse,chargee)
+    call diagparticles(ch,emine,masse,chargee,weighte)
 #endif
     close(chkk)
     close(unit(ch))
@@ -125,7 +113,7 @@ End Subroutine skipfield
 
 !------------------------------------------------------------------------------
 
-Subroutine diagparticles(inchannel,elow,mass,charge)
+Subroutine diagparticles(inchannel,elow,mass,charge,weight)
   Use channels
   Use pe_env
   Implicit None
@@ -143,7 +131,8 @@ Subroutine diagparticles(inchannel,elow,mass,charge)
   Type(dty) :: buffer
   
   Real(kind=drk) :: elow
-  Integer :: np,pos,n_pes_in,ch,i,j,bin,chkk,opench, mass,charge,massp,chargep
+  Integer :: np,pos,n_pes_in,ch,i,j,bin,chkk,opench
+  Integer :: mass,charge,weight,massp,chargep,weightp
   Real(kind=drk) :: kin_en,vsq,gamma
   Integer :: inchannel,fudge
 
@@ -181,26 +170,37 @@ Subroutine diagparticles(inchannel,elow,mass,charge)
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
 
+! If weights are defined then perhaps refine search by weight.
+! Include particles only if weight is -1 (i.e., no weight refining) or
+! weight equals weightp.
+#ifdef useweights
+        weightp = 250-ibits(rv%tag(i),48,8)
+        if (weight .eq. -1 .or. weightp .eq. weight) then
+#endif
+         
 ! MS: Mass (for case with different species) is added below.
-        vsq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)
+          vsq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)
 #ifdef relativistic
-        if (vsq .ge. c_2) write(6,*) 'Problem:',rv%inf(1:6,i)
-        gamma = 1./sqrt(1.-vsq/c_2)
-        kin_en = gamma**2*vsq/(gamma+1)
+          if (vsq .ge. c_2) write(6,*) 'Problem with v/c:',rv%inf(1:6,i)
+          gamma = 1./sqrt(1.-vsq/c_2)
+          kin_en = gamma**2*vsq/(gamma+1)
 #else
-        kin_en = vsq/2.
+          kin_en = vsq/2.
 #endif
 
-	if (kin_en .gt. elow) then
-          chargep = ibits(rv%tag(i),60,3)
-          massp = ibits(rv%tag(i),56,4)
-          kin_en = kin_en * massp
-          if (rv%tag(i) .lt. 0) kin_en = kin_en*m_e
-	  if (massp .eq. mass .and. chargep .eq. charge) then
-	    write(chkk,"(I20,2I,7G14.6)") &
-  	      rv%tag(i),massp,chargep,kin_en,rv%inf(1:6,i)
-	  endif
+	  if (kin_en .gt. elow) then
+            chargep = ibits(rv%tag(i),60,3)
+            massp = ibits(rv%tag(i),56,4)
+            kin_en = kin_en * massp
+            if (rv%tag(i) .lt. 0) kin_en = kin_en*m_e
+  	      if (massp .eq. mass .and. chargep .eq. charge) then
+	        write(chkk,"(I20,2I,7G14.6)") &
+  	          rv%tag(i),massp,chargep,kin_en,rv%inf(1:6,i)
+              endif
+          endif
+#ifdef useweights
         endif
+#endif
       endif
     enddo  
   enddo
