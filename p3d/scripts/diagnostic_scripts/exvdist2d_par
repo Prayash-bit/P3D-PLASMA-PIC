@@ -58,6 +58,9 @@ endsw
 # in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
 # file these values are ignored.
 
+# FILEDIR is the directory in which the dump files are to be found.
+# If no value is given, the default is $RUN.
+
 set REUSE=0
 set VMAXI=1.
 set VMAXE=1.
@@ -76,6 +79,11 @@ set WEIGHTE=-1
 
 set RUN=pui014
 set FILE=000
+set FILEDIR=
+
+if( $FILEDIR == "") then
+  set FILEDIR = $RUN
+endif
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
@@ -86,13 +94,13 @@ if ( $REUSE == 0 ) then
   make par=$RUN mach=$MACH vdist2d_par
 # Move the executable so that, if compile fails we do not inadvertently
 # use an old version.
-  mv -f vdist2d_par $RUNROOT/$RUN/staging
+  mv -f vdist2d_par $RUNROOT/$FILEDIR/staging
 else
   echo 'No compilation. Old vdist2d_par executable used.'
 endif
 
 # run vdist2d_par
-cd $RUNROOT/$RUN/staging
+cd $RUNROOT/$FILEDIR/staging
 srun -n 24 ./vdist2d_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $MASSI $MASSE $CHARGEI $CHARGEE $WEIGHTI $WEIGHTE > vd2d.$FILE
 rm vdist2d_par
 

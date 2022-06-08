@@ -56,6 +56,9 @@ endsw
 # in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
 # file these values are ignored.
 
+# FILEDIR is the directory in which the dump files are to be found.
+# If no value is given, the default is $RUN.
+
 set REUSE=0
 set VMAXI=0.2
 set VMAXE=12.
@@ -74,6 +77,11 @@ set WEIGHTE=-1
 
 set RUN=pui014
 set FILE=000
+set FILEDIR=
+
+if( $FILEDIR == "") then
+  set FILEDIR = $RUN
+endif
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
@@ -84,13 +92,13 @@ if ( $REUSE == 0 ) then
   make par=$RUN mach=$MACH vdistgyro_par
 # Move the executable so that, if compile fails we do not inadvertently
 # use an old version.
-  mv -f vdistgyro_par $RUNROOT/$RUN/staging
+  mv -f vdistgyro_par $RUNROOT/$FILEDIR/staging
 else
   echo 'No compilation. Old vdistgyro_par executable used.'
 endif
 
 # run vdistgyro_par
- cd $RUNROOT/$RUN/staging
+ cd $RUNROOT/$FILEDIR/staging
 
 srun -n 24 ./vdistgyro_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $MASSI $MASSE $CHARGEI $CHARGEE $WEIGHTI $WEIGHTE > vdgyro.$FILE
 rm vdistgyro_par

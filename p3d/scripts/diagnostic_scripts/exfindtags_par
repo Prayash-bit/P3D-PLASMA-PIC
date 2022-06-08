@@ -59,6 +59,9 @@ endsw
 # in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
 # file these values are ignored.
 
+# FILEDIR is the directory in which the dump files are to be found.
+# If no value is given, the default is $RUN.
+
 set REUSE=0
 set XMIN=0.25
 set XMAX=0.75
@@ -77,6 +80,11 @@ set WEIGHTE=-1
 
 set RUN=gem
 set FILE=001
+set FILEDIR=
+
+if( $FILEDIR == "") then
+  set FILEDIR = $RUN
+endif
 
 # compile with parameter-file param_$RUN, unless $REUSE=1
 if ( $REUSE == 0 ) then
@@ -85,13 +93,13 @@ if ( $REUSE == 0 ) then
   ln -fs $ROOT/runtime/param_$RUN param
   touch param
   make par=$RUN mach=$MACH findtags_par
-  mv -f findtags_par $RUNROOT/$RUN/staging
+  mv -f findtags_par $RUNROOT/$FILEDIR/staging
 else
   echo 'No compilation. Old findtags_par executable used.'
 endif
 
 # run findtags_par
-cd $RUNROOT/$RUN/staging
+cd $RUNROOT/$FILEDIR/staging
 # Remove files from previous calls, if present, to avoid contamination.
 rm -f par_findtags*
 srun -n 16 ./findtags_par $FILE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $EMINI $MASSI $CHARGEI $WEIGHTI $EMINE $MASSE $CHARGEE $WEIGHTE

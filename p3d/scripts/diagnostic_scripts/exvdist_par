@@ -40,9 +40,10 @@ switch (`echo $NERSC_HOST`)
 endsw
 
 
-# Initialize options.
-# Lengths normalized to the box size, velocities to the speed of
-# light, energies to (gamma-1)*c2 = (for non-relativistic) 0.5*v^2
+# Initialize options.  Lengths normalized to the box size, velocities
+# to the speed of light, energies in EMAXI and EMAXE to (gamma-1)*c2 =
+# (for non-relativistic) 0.5*v^2.  Note that the energy normalizations
+# do not include the mass (for either electrons or ions).
 
 # MASSI and CHARGEI are both 1 for protons (but not other ions) and
 # are to be used for postively charged particles.  MASSE and CHARGEE
@@ -55,6 +56,8 @@ endsw
 # in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
 # file these values are ignored.
 
+# FILEDIR is the directory in which the dump files are to be found.
+# If no value is given, the default is $RUN.
 
 set REUSE=0
 set VMAXI=1.
@@ -76,6 +79,11 @@ set WEIGHTE=-1
 
 set RUN=gem
 set FILE=000
+set FILEDIR=
+
+if( $FILEDIR == "") then
+  set FILEDIR = $RUN
+endif
 
 # compile with parameter-file param_$RUN, unless $REUSE=1 
 if ( $REUSE == 0 ) then
@@ -86,13 +94,13 @@ if ( $REUSE == 0 ) then
   make par=$RUN mach=$MACH vdist_par
 # Move the executable so that, if compile fails we do not inadvertently
 # use an old version.
-  mv -f vdist_par $RUNROOT/$RUN/staging
+  mv -f vdist_par $RUNROOT/$FILEDIR/staging
 else
   echo 'No compilation. Old vdist_par executable used.'
 endif
 
 # run vdist_par
-cd $RUNROOT/$RUN/staging
+cd $RUNROOT/$FILEDIR/staging
 srun -n 24 ./vdist_par $FILE $VMAXI $VMAXE $EMAXI $EMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $MASSI $MASSE $CHARGEI $CHARGEE $WEIGHTI $WEIGHTE > vd.$FILE
 rm vdist_par
 
