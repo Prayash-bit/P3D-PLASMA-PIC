@@ -1087,23 +1087,24 @@ Subroutine redistribute(rv,np)
 
 ! MS: Even if non-relativistic, the fast model is still possible.
   if (slow_ex) then
-     slow_ex = .false.
-     ! NEW.  If any particles are to be passed to a processor other than a
-     ! neighbor, default to the old passing model.  This should be rare, 
-     ! except at t = 0 (if the init routine has dumped particles on the 
-     ! grid willy-nilly).
-     bigjump = .false.
-     do i = 0,nprocs-1
-        if (.not. any(nb_pe==i)) then
-           if (ipsend(i) .gt. 0) bigjump = .true.
-           exit     ! No need to waste time once one is found.
-        endif
-     enddo
-     bigjump = reducesum_logical(bigjump)
-     call MPI_Bcast(bigjump,1,mpi_logical,0,MPI_COMM_WORLD,mpi_err)
-     if (bigjump) slow_ex = .true.
+    slow_ex = .false.
+    ! NEW.  If any particles are to be passed to a processor other than a
+    ! neighbor, default to the old passing model.  This should be rare, 
+    ! except at t = 0 (if the init routine has dumped particles on the 
+    ! grid willy-nilly).
+    bigjump = .false.
+    do i = 0,nprocs-1
+      if (.not. any(nb_pe==i)) then
+        if (ipsend(i) .gt. 0) bigjump = .true.
+          exit     ! No need to waste time once one is found.
+      endif
+    enddo
+    ! MS: If reducesum_logical were an AllReduce that would eliminate the
+    ! need for the MPI_Bcast I think.
+    bigjump = reducesum_logical(bigjump)
+    call MPI_Bcast(bigjump,1,mpi_logical,0,MPI_COMM_WORLD,mpi_err)
+    if (bigjump) slow_ex = .true.
   endif
-
 
 ! NEW.  If the slow exchange model is necessary, step over every processor.
     procval  = size(uniq_border_pes)
