@@ -1012,152 +1012,151 @@ Subroutine redistribute(rv,np)
 ! makes the filling-in operation later easier.  Also, i_final gets
 ! smaller with each iteration so that each particle is only examined
 ! once.
-  do i=i_final,1,-1
+    do i=i_final,1,-1
 #if (nz ==1 && pez ==1)
-    dest_pe = int((rv%inf(1,i)/lx)*pex)+&
-	      int((rv%inf(2,i)/ly)*pey)*pex
+      dest_pe = int((rv%inf(1,i)/lx)*pex)+&
+  	        int((rv%inf(2,i)/ly)*pey)*pex
 #else
-    dest_pe = int((rv%inf(1,i)/lx)*pex)+&
-              int((rv%inf(2,i)/ly)*pey)*pex+&
-              int((rv%inf(3,i)/lz)*pez)*pex*pey
+      dest_pe = int((rv%inf(1,i)/lx)*pex)+&
+                int((rv%inf(2,i)/ly)*pey)*pex+&
+                int((rv%inf(3,i)/lz)*pez)*pex*pey
 #endif
-    if(dest_pe < 0 .or. dest_pe >= nprocs) then
+      if(dest_pe < 0 .or. dest_pe >= nprocs) then
         write(6,*) &
-          '***** redistribute: dest_pe out of bounds *****', &
+        '***** redistribute: dest_pe out of bounds *****', &
 	     myproc,i,rv%inf(:,i),rv%tag(i),dest_pe
         call flush(6)
         call exitallpes()
-    endif
+      endif
 
-    if (dest_pe .ne. myproc .and. nps .lt. maxbuff) then
-      nps = nps+1
-      send_index(nps) = i
-      rp(nps) = dest_pe
-      ipsend(dest_pe) = ipsend(dest_pe) + 1
+      if (dest_pe .ne. myproc .and. nps .lt. maxbuff) then
+        nps = nps+1
+        send_index(nps) = i
+        rp(nps) = dest_pe
+        ipsend(dest_pe) = ipsend(dest_pe) + 1
 ! Stop counting when buffer is full.  Will get other particles on
 ! future passes.
-      if (nps .eq. maxbuff) then 
-        again = .true.
-        exit
+        if (nps .eq. maxbuff) then 
+          again = .true.
+          exit
+        endif
       endif
+
+    enddo
+
+    if (nps .eq. 0) then
+      i_final = 0
+    else 
+      i_final = send_index(nps)-1
     endif
 
-  enddo
-
-  if (nps .eq. 0) then
-    i_final = 0
-  else 
-    i_final = send_index(nps)-1
-  endif
-
-  do i = 1,nprocs-1
-    ipstart(i) = ipsend(i-1) + ipstart(i-1)
-  enddo
+    do i = 1,nprocs-1
+      ipstart(i) = ipsend(i-1) + ipstart(i-1)
+    enddo
 
 ! Sort particles to be sent into the send buffer.
 ! At the same time, fill in the gaps left by particles moving to the
 ! send buffer by inserting particles from the bottom of the particle
 ! array.  If a to-be-moved particle is at the bottom, do nothing.  If
 ! not, insert the bottom-most particle.
-  ipsort(:) = 0  ! Auxiliary array for sorting.  
-		 ! Equal to no. of particles going to a remote PE.
+    ipsort(:) = 0  ! Auxiliary array for sorting.  
+  		   ! Equal to no. of particles going to a remote PE.
 
-  maxi = np
-  do i = 1,nps
-    ip = rp(i)
-    ipsort(ip) = ipsort(ip)+1
-    sendbuff%inf(:,ipstart(ip)+ipsort(ip)) = rv%inf(:,send_index(i))
-    sendbuff%tag(ipstart(ip)+ipsort(ip)) = rv%tag(send_index(i))
-    if(send_index(i) < maxi) then
-      rv%inf(:,send_index(i)) = rv%inf(:,maxi)
-      rv%tag(send_index(i)) = rv%tag(maxi)
-    endif
-    maxi = maxi-1
-  enddo
-  np = np-nps
-
+    maxi = np
+    do i = 1,nps
+      ip = rp(i)
+      ipsort(ip) = ipsort(ip)+1
+      sendbuff%inf(:,ipstart(ip)+ipsort(ip)) = rv%inf(:,send_index(i))
+      sendbuff%tag(ipstart(ip)+ipsort(ip)) = rv%tag(send_index(i))
+      if(send_index(i) < maxi) then
+        rv%inf(:,send_index(i)) = rv%inf(:,maxi)
+        rv%tag(send_index(i)) = rv%tag(maxi)
+      endif
+      maxi = maxi-1
+    enddo
+    np = np-nps
 
 ! MS: The quicker version runs if relativistic and t > 0.
 #ifdef relativistic
-  slow_ex = .false.
+    slow_ex = .false.
 #else
-  slow_ex = .true.
+    slow_ex = .true.
 #endif
-  if (t .eq. 0.) slow_ex = .true.
+    if (t .eq. 0.) slow_ex = .true.
 
 ! MS: Even if non-relativistic, the fast model is still possible.
-  if (slow_ex) then
-    slow_ex = .false.
-    ! NEW.  If any particles are to be passed to a processor other than a
-    ! neighbor, default to the old passing model.  This should be rare, 
-    ! except at t = 0 (if the init routine has dumped particles on the 
-    ! grid willy-nilly).
-    bigjump = .false.
-    do i = 0,nprocs-1
-      if (.not. any(nb_pe==i)) then
-        if (ipsend(i) .gt. 0) bigjump = .true.
-          exit     ! No need to waste time once one is found.
-      endif
-    enddo
-    ! MS: If reducesum_logical were an AllReduce that would eliminate the
-    ! need for the MPI_Bcast I think.
-    bigjump = reducesum_logical(bigjump)
-    call MPI_Bcast(bigjump,1,mpi_logical,0,MPI_COMM_WORLD,mpi_err)
-    if (bigjump) slow_ex = .true.
-  endif
+    if (slow_ex) then
+      slow_ex = .false.
+      ! NEW.  If any particles are to be passed to a processor other than a
+      ! neighbor, default to the old passing model.  This should be rare, 
+      ! except at t = 0 (if the init routine has dumped particles on the 
+      ! grid willy-nilly).
+      bigjump = .false.
+      do i = 0,nprocs-1
+        if (.not. any(nb_pe==i)) then
+          if (ipsend(i) .gt. 0) bigjump = .true.
+            exit     ! No need to waste time once one is found.
+        endif
+      enddo
+      ! MS: If reducesum_logical were an AllReduce that would eliminate the
+      ! need for the MPI_Bcast I think.
+      bigjump = reducesum_logical(bigjump)
+      call MPI_Bcast(bigjump,1,mpi_logical,0,MPI_COMM_WORLD,mpi_err)
+      if (bigjump) slow_ex = .true.
+    endif
 
 ! NEW.  If the slow exchange model is necessary, step over every processor.
-    procval  = size(uniq_border_pes)
-    if (slow_ex) procval = nprocs-1
+      procval  = size(uniq_border_pes)
+      if (slow_ex) procval = nprocs-1
 
 !   Exchange particles
-    do i=1,procval
+      do i=1,procval
 ! NEW.  Step over processors correctly.  For slow case, step over
 ! everything but myself, for fast case step over nearest neighbors
 ! (defined in modules.F90)
-      if (slow_ex) then
-        iprocs = mod(myproc+i,nprocs)         ! Number of PE to send to
-        iprocr = mod(myproc+nprocs-i,nprocs)  ! Number of PE to receive from
-      else
-        iprocs = uniq_border_pes(i)
-        iprocr = uniq_border_rev(i)
-      endif
+        if (slow_ex) then
+          iprocs = mod(myproc+i,nprocs)         ! Number of PE to send to
+          iprocr = mod(myproc+nprocs-i,nprocs)  ! Number of PE to receive from
+        else
+          iprocs = uniq_border_pes(i)
+          iprocr = uniq_border_rev(i)
+        endif
 
-      npr = 0	! Number of particles to receive.
+        npr = 0	! Number of particles to receive.
 
 ! Exchange the number of particles we will send in this turn
-      call MPI_Sendrecv (ipsend(iprocs),1,MPI_INTEGER,iprocs,i, &
-        npr,1,MPI_INTEGER,iprocr,i,MPI_COMM_WORLD, &
-        mpi_status,mpi_err)
+        call MPI_Sendrecv (ipsend(iprocs),1,MPI_INTEGER,iprocs,i, &
+          npr,1,MPI_INTEGER,iprocr,i,MPI_COMM_WORLD, &
+          mpi_status,mpi_err)
 
 ! Exchange particle data.  rv and tag are sent separately, although it
 ! would make more sense to define a new MPI type and send them at the
 ! same time.
-      call MPI_Sendrecv ( &
-        sendbuff%inf(:,ipstart(iprocs)+1),6*ipsend(iprocs),mpi_prk,iprocs,i, &
-        recvbuff%inf,6*npr,mpi_prk,iprocr,i,MPI_COMM_WORLD, &
-        mpi_status,mpi_err)
+        call MPI_Sendrecv ( &
+          sendbuff%inf(:,ipstart(iprocs)+1),6*ipsend(iprocs),mpi_prk,iprocs,i, &
+          recvbuff%inf,6*npr,mpi_prk,iprocr,i,MPI_COMM_WORLD, &
+          mpi_status,mpi_err)
 
-      call MPI_Sendrecv ( &
-       sendbuff%tag(ipstart(iprocs)+1),ipsend(iprocs),mpi_integer8,iprocs,i, &
-        recvbuff%tag,npr, mpi_integer8, iprocr, i, MPI_COMM_WORLD, &
-        mpi_status, mpi_err)
+        call MPI_Sendrecv ( &
+          sendbuff%tag(ipstart(iprocs)+1),ipsend(iprocs),mpi_integer8,iprocs,i, &
+          recvbuff%tag,npr, mpi_integer8, iprocr, i, MPI_COMM_WORLD, &
+          mpi_status, mpi_err)
 
-!   Check for particle buffer overflow, exit if that happens
-      if (np+npr > maxparticles) then
-        write(6,*) &
-          '***** redistribute: particle buffer overflow, abort *****', &
+! Check for particle buffer overflow, exit if that happens
+        if (np+npr > maxparticles) then
+          write(6,*) &
+            '***** redistribute: particle buffer overflow, abort *****', &
 		np, npr, myproc,i,slow_ex,ipsend(iprocs)
-        call flush(6)
-        call exitallpes()
-      endif
+          call flush(6)
+          call exitallpes()
+        endif
 
-!     Put the received particles into rv.
-      rv%inf(1:6,np+1:np+npr) = recvbuff%inf(1:6,1:npr)
-      rv%tag(np+1:np+npr) = recvbuff%tag(1:npr)
-      np = np+npr
-      npr = 0
-    enddo
+! Put the received particles into rv.
+        rv%inf(1:6,np+1:np+npr) = recvbuff%inf(1:6,1:npr)
+        rv%tag(np+1:np+npr) = recvbuff%tag(1:npr)
+        np = np+npr
+        npr = 0
+      enddo
 
     again = reducesum_logical(again)
     call MPI_Bcast(again,1,mpi_logical,0,MPI_COMM_WORLD,mpi_err)
