@@ -858,9 +858,9 @@ Subroutine kappavel(t,m,kappa,ux,uy,uz,vx,vy,vz)
 End Subroutine kappavel
 
 
-!------------------------------------------------------------------------------      
-!                          kappa velocity distribution                               
-!------------------------------------------------------------------------------      
+!------------------------------------------------------------------------------
+!                          kappa velocity distribution                         
+!------------------------------------------------------------------------------
 
 Subroutine kappavel2(tx,ty,tz,m,kappa,ux,uy,uz,vx,vy,vz)
 
@@ -869,16 +869,16 @@ Subroutine kappavel2(tx,ty,tz,m,kappa,ux,uy,uz,vx,vy,vz)
 ! kappa distribution with index kappa.  Only difference from kappavel
 ! is multiple components of temperature.
 
-! The distribution function is not relativistically correct, but this                
-! code ensures that the total velocity does not exceed c.  Hence, the                
-! results do not agree with the theoretical distribution as v                        
-! approaches c.                                                                      
+! The distribution function is not relativistically correct, but this
+! code ensures that the total velocity does not exceed c.  Hence, the
+! results do not agree with the theoretical distribution as v
+! approaches c.
 
-! Method based on the relation between a kappa distribution and the                  
-! Student t distribution desribed in Abdul and Mace,                                 
-! Comp. Phys. Comm., 185, 2383-2386, (2014).  However, that paper only               
-! gives result for a 1-D distribution.  To get a 3-D version, one                    
-! needs to do a little more work.  See notes from Swisdak.                           
+! Method based on the relation between a kappa distribution and the
+! Student t distribution desribed in Abdul and Mace,
+! Comp. Phys. Comm., 185, 2383-2386, (2014).  However, that paper only
+! gives result for a 1-D distribution.  To get a 3-D version, one
+! needs to do a little more work.  See notes from Swisdak.
 
   Use pe_env
   Implicit None
