@@ -1098,10 +1098,9 @@ Subroutine redistribute(rv,np)
             exit     ! No need to waste time once one is found.
         endif
       enddo
-      ! MS: If reducesum_logical were an AllReduce that would eliminate the
-      ! need for the MPI_Bcast I think.
-      bigjump = reducesum_logical(bigjump)
-      call MPI_Bcast(bigjump,1,mpi_logical,0,MPI_COMM_WORLD,mpi_err)
+      ! Combine info from all PEs
+      call MPI_AllReduce(MPI_IN_PLACE,bigjump,1,mpi_logical,&
+                         MPI_LOR,MPI_COMM_WORLD,mpi_err)
       if (bigjump) slow_ex = .true.
     endif
 
@@ -1158,9 +1157,9 @@ Subroutine redistribute(rv,np)
         npr = 0
       enddo
 
-    again = reducesum_logical(again)
-    call MPI_Bcast(again,1,mpi_logical,0,MPI_COMM_WORLD,mpi_err)
-
+! Are we doing this loop again?
+      call MPI_AllReduce(MPI_IN_PLACE,again,1,mpi_logical,&
+                         MPI_LOR,MPI_COMM_WORLD,mpi_err)
   enddo
 
   call stop_timer(t_redis,n_redis)
@@ -1222,7 +1221,7 @@ Subroutine partsort(rv,np)
   enddo
 
 ! Sort the particles by cell number
-! The tricky part here ist that we have to do that inplace.
+! The tricky part here is that we have to do that inplace.
 ! If we could use a new array for the sorted particles, the following would be
 ! as simple as:
 !

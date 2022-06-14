@@ -163,7 +163,8 @@ Contains
   End Function totalsumint
 
   Function reducesum_logical(sum)
-    ! MS: Reduction on processor 0.
+    ! MS: Reduction on processor 0.  This routine is obsolete, but kept for
+    ! historical purposes.
     Implicit None
     Logical :: sum, reducesum_logical
     Integer :: mpi_err
