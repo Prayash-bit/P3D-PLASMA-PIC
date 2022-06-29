@@ -320,7 +320,9 @@ if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
 # of what the code looked like when the run began.  Exclude both the 
 # project directory and all files in it.
     cd $ROOT/src
+    cp prog/particle_tags.txt .
     tar cfz $RUNDIR/staging/code.tar.gz --exclude=prog --exclude='prog/*' *
+    rm particle_tags.txt
   else
     echo 'No p3d compilation. Old executable used.'
   endif
@@ -371,7 +373,7 @@ if ($?SLURM_JOB_ID) then
   if ($INIT == 1) then
 # Initialize
     echo "Run $INITNAME on $NPES PEs, stdout redirected to init.stdout."
-    srun -n $NPES ./$INITNAME > init.stdout
+    srun -n $NPES ./$INITNAME >& init.stdout
 # Move these here rather than later since they may not exist in other
 # branches of the script.
     mv $INITNAME staging/
