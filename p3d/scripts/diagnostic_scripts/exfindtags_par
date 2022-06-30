@@ -59,8 +59,11 @@ endsw
 # in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
 # file these values are ignored.
 
-# FILEDIR is the directory in which the dump files are to be found.
-# If no value is given, the default is $RUN.
+# RUN is the name of the param file used to produce the dump files.                         
+# That param file must be in $SCRATCH/staging/$FILEDIR, which is the                        
+# natural place since it was moved there with the dump files at the                         
+# end of the run.  If no value is given for $FILEDIR, the default is                        
+# taken to be $RUN.
 
 set REUSE=0
 set XMIN=0.25
@@ -90,7 +93,7 @@ endif
 if ( $REUSE == 0 ) then
   cd $ROOT/src/prog/
   ln -fs ../$MAKEFILE makefile
-  ln -fs $ROOT/runtime/param_$RUN param
+  ln -fs $RUNROOT/$FILEDIR/staging/param_$RUN param
   touch param
   make par=$RUN mach=$MACH findtags_par
   mv -f findtags_par $RUNROOT/$FILEDIR/staging
