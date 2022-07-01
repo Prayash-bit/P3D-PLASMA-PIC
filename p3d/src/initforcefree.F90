@@ -195,7 +195,7 @@ Subroutine initialize()
         real(0.,drk),real(0.,drk), T_i/(T_i+T_e)* &
         j(real(rvi%inf(2,np_i),drk))/n(real(rvi%inf(2,np_i),drk)))
 
-      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
     endif
   enddo
 
@@ -219,7 +219,7 @@ Subroutine initialize()
         real(0.,drk), real(0.,drk), -T_e/(T_i+T_e)*&
         j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)))
 
-      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
     endif
   enddo
 
