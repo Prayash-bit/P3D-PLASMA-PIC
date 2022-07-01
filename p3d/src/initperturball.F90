@@ -166,7 +166,7 @@ Subroutine init_perturb_all()
 	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
 
-    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+    rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
   enddo
 
   do i=1,nx*ny*nz*ppg
@@ -188,7 +188,7 @@ Subroutine init_perturb_all()
       inter_jx/n_0,  -T_e/(T_i+T_e)*inter_jy/n_0,  -T_e/(T_i+T_e)*&
       (inter_jz-j(real(rve%inf(2,np_e),drk)))/n_0 )
 
-    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
+    rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
   enddo
 #endif
 
@@ -217,7 +217,7 @@ Subroutine init_perturb_all()
         real(0.,drk), real(0.,drk) )
 #endif
 
-      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
     endif
   enddo
 
@@ -245,7 +245,7 @@ Subroutine init_perturb_all()
         -T_e/(T_i+T_e)*j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)), &
         real(0.,drk), real(0.,drk) )
 #endif
-      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
     endif
   enddo
 
