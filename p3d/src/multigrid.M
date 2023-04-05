@@ -190,10 +190,13 @@ Subroutine mg3d_$1(f,b)
   Use mgctrl
   Implicit None
 
+! The max(...,2) in the definition of fc, bc deals with the eventual call
+! to mg3dxy.  At that point the range of z is 0:1, but the call is
+! expecting 0:2.    
   Real(kind=drk), Dimension(0:nx/2**$1+1,0:ny/2**$1+1,0:nz/2**$1+1) :: f,b
   Real(kind=drk), Save, Dimension(0:nx/2**$1+1,0:ny/2**$1+1,0:nz/2**$1+1) :: g
   Real(kind=drk), Save, &
-     Dimension(0:nx/2**($1+1)+1,0:ny/2**($1+1)+1,0:nz/2**($1+1)+1) :: fc,bc
+       Dimension(0:nx/2**($1+1)+1,0:ny/2**($1+1)+1,0:max(nz/2**($1+1)+1,2)) :: fc,bc
   Integer :: x,y,z,i,j,nu4
   Real(kind=drk), Parameter :: dx=lx/(nx*pex)*2**$1, dy=ly/(ny*pey)*2**$1, &
       dz=lz/(nz*pez)*2**$1
