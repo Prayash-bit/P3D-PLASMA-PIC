@@ -36,12 +36,11 @@ IF (ionexist eq 1) THEN BEGIN
   iondata = fltarr(6,n_ionlines,n_ions)
   foo = fltarr(6,n_ionlines)
   FOR i=0,n_ions-1 DO BEGIN
-    lun = i+1
-    openr,lun,ionfiles[i]
-    readf,lun,foo
-  iondata[*,*,i] = foo
+    openr,1,ionfiles[i]
+    readf,1,foo
+    iondata[*,*,i] = foo
+    close,1
   ENDFOR
-  close,/all
 ENDIF
 
 IF (eleexist eq 1) THEN BEGIN
@@ -49,12 +48,11 @@ IF (eleexist eq 1) THEN BEGIN
   eledata = fltarr(6,n_elelines,n_eles)
   foo = fltarr(6,n_elelines)
   FOR i=0,n_eles-1 DO BEGIN
-    lun = i+1
-    openr,lun,elefiles[i]
-    readf,lun,foo
+    openr,1,elefiles[i]
+    readf,1,foo
     eledata[*,*,i] = foo
+    close,1
   ENDFOR
-  close,/all
 ENDIF
 
 end
