@@ -73,38 +73,37 @@ Subroutine energy()
   ionmass = 1
 
   do i=1,np_i
-#ifdef useweights
+  #ifdef useweights
     weight = 1 - ibits(rvi%tag(i),48,8)/250.d0
-#endif
+  #endif
 
-#ifdef mult_species
+  #ifdef mult_species
     ionmass = ibits(rvi%tag(i),56,4)
-#endif
+  #endif
 
-#ifdef relativistic
+  #ifdef relativistic
 ! MS: gamma and fact are prone to round-off error (especially for
 ! ions).  But they are still better than KE = (gamma-1)mc^2.
     gamma=1/sqrt(1-(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
     ekini=ekini+ionmass*weight*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
-#else
+  #else
     ekini=ekini+ionmass*weight*sum(rvi%inf(4:6,i)**2)/(2*n_avg)
-#endif
+  #endif
   enddo
 
-
   do i=1,np_e
-#ifdef useweights
+  #ifdef useweights
     weight = 1 - ibits(rve%tag(i),48,8)/250.d0
-#endif
+  #endif
 
-#ifdef relativistic
+  #ifdef relativistic
     gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
     fact=gamma**2/(gamma+1)
     ekine=ekine+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg
-#else
+  #else
     ekine = ekine+m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
-#endif
+  #endif
   enddo
 
 ! total energy density
@@ -133,9 +132,9 @@ Subroutine energy()
   ekini=0.
   ionmass = 1
   do i=1,np_i
-#ifdef mult_species
+  #ifdef mult_species
     ionmass = ibits(rvi%tag(i),56,4)
-#endif
+  #endif
     ekini=ekini+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
   enddo
 !   total energy density
