@@ -793,7 +793,11 @@ End Subroutine interpolate
 !                          kappa velocity distribution
 !------------------------------------------------------------------------------
 
-Subroutine kappavel(t,m,kappa,ux,uy,uz,vx,vy,vz)
+Module kappa
+  Implicit None
+
+Contains
+  Subroutine kappavel(t,m,kappa,ux,uy,uz,vx,vy,vz)
 
 ! Return a random velocity vector for particle with mass m,
 ! temperature t, and drift ux, uy, uz drawn from a kappa distribution
@@ -809,60 +813,59 @@ Subroutine kappavel(t,m,kappa,ux,uy,uz,vx,vy,vz)
 ! Comp. Phys. Comm., 185, 2383-2386, (2014).  However, that paper only
 ! gives result for a 1-D distribution.  To get a 3-D version, one
 ! needs to do a little more work.  See notes from Swisdak.
+    Use pe_env
+    Implicit None
 
-  Use pe_env
-  Implicit None
+    Real(kind=drk), Intent(In) :: t,m,kappa,ux,uy,uz
+    Real(kind=prk), Intent(Out) :: vx,vy,vz
+    Real(kind=prk) :: rand_num
+    Real(kind=drk), Parameter :: twopi = 6.283185307
+    Real(kind=drk) :: nu,a1,a2,b,vthsq
+    Logical :: reject
 
-  Real(kind=drk), Intent(In) :: t,m,kappa,ux,uy,uz
-  Real(kind=prk), Intent(Out) :: vx,vy,vz
-  Real(kind=prk) :: rand_num
-  Real(kind=drk), Parameter :: twopi = 6.283185307
-  Real(kind=drk) :: nu,a1,a2,b,vthsq
-  Logical :: reject
+    if (kappa .le. 1.5) then
+      write(6,*) 'kappa must be greater than 1.5. kappa=',kappa
+      stop
+    endif
 
-  if (kappa .le. 1.5) then
-    write(6,*) 'kappa must be greater than 1.5. kappa=',kappa
-    stop
-  endif
+    vthsq = 2*t/m
 
-  vthsq = 2*t/m
+    reject = .true.
+    do while (reject)
+      nu = 2*kappa - 1
+      a1 = rand_num()
+      a2 = rand_num()
+      b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+      vx = b*sqrt( vthsq*(kappa-1.5)/(2*kappa - 1.) )
 
-  reject = .true.
-  do while (reject)
-    nu = 2*kappa - 1
-    a1 = rand_num()
-    a2 = rand_num()
-    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
-    vx = b*sqrt( vthsq*(kappa-1.5)/(2*kappa - 1.) )
+      nu = 2*kappa
+      a1 = rand_num()
+      a2 = rand_num()
+      b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+      vy = b*sqrt( vthsq/(2*kappa)*((kappa-1.5) + vx**2/vthsq) )
 
-    nu = 2*kappa
-    a1 = rand_num()
-    a2 = rand_num()
-    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
-    vy = b*sqrt( vthsq/(2*kappa)*((kappa-1.5) + vx**2/vthsq) )
+      nu = 2*kappa + 1
+      a1 = rand_num()
+      a2 = rand_num()
+      b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+      vz = b*sqrt( vthsq/(2*kappa + 1.)*((kappa-1.5)+(vx**2+vy**2)/vthsq) )
 
-    nu = 2*kappa + 1
-    a1 = rand_num()
-    a2 = rand_num()
-    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
-    vz = b*sqrt( vthsq/(2*kappa + 1.)*((kappa-1.5)+(vx**2+vy**2)/vthsq) )
-
-    vx = vx + ux
-    vy = vy + uy
-    vz = vz + uz
+      vx = vx + ux
+      vy = vy + uy
+      vz = vz + uz
        
-    if ( (vx**2+vy**2+vz**2) .lt. c_2) reject=.false.
-  enddo
+      if ( (vx**2+vy**2+vz**2) .lt. c_2) reject=.false.
+    enddo
 
-  return
-End Subroutine kappavel
+    return
+  End Subroutine kappavel
 
 
 !------------------------------------------------------------------------------
 !                          kappa velocity distribution                         
 !------------------------------------------------------------------------------
 
-Subroutine kappavel2(tx,ty,tz,m,kappa,ux,uy,uz,vx,vy,vz)
+  Subroutine kappavel2(tx,ty,tz,m,kappa,ux,uy,uz,vx,vy,vz)
 
 ! Return a random velocity vector for particle with mass m,
 ! temperature components tx, ty, tz, and drift ux, uy, uz drawn from a
@@ -879,53 +882,183 @@ Subroutine kappavel2(tx,ty,tz,m,kappa,ux,uy,uz,vx,vy,vz)
 ! Comp. Phys. Comm., 185, 2383-2386, (2014).  However, that paper only
 ! gives result for a 1-D distribution.  To get a 3-D version, one
 ! needs to do a little more work.  See notes from Swisdak.
+    Use pe_env
+    Implicit None
 
-  Use pe_env
-  Implicit None
+    Real(kind=drk), Intent(In) :: tx,ty,tz,m,kappa,ux,uy,uz
+    Real(kind=prk), Intent(Out) :: vx,vy,vz
+    Real(kind=prk) :: rand_num
+    Real(kind=drk), Parameter :: twopi = 6.283185307
+    Real(kind=drk) :: nu,a1,a2,b,vxthsq, vythsq, vzthsq
+    Logical :: reject
 
-  Real(kind=drk), Intent(In) :: tx,ty,tz,m,kappa,ux,uy,uz
-  Real(kind=prk), Intent(Out) :: vx,vy,vz
-  Real(kind=prk) :: rand_num
-  Real(kind=drk), Parameter :: twopi = 6.283185307
-  Real(kind=drk) :: nu,a1,a2,b,vxthsq, vythsq, vzthsq
-  Logical :: reject
+    if (kappa .le. 1.5) then
+      write(6,*) 'kappa must be greater than 1.5.'
+      stop
+    endif
 
-  if (kappa .le. 1.5) then
-    write(6,*) 'kappa must be greater than 1.5.'
-    stop
-  endif
+    vxthsq = 2*tx/m
+    vythsq = 2*ty/m
+    vzthsq = 2*tz/m
+    reject = .true.
 
-  vxthsq = 2*tx/m
-  vythsq = 2*ty/m
-  vzthsq = 2*tz/m
-  reject = .true.
+    do while (reject)
+      nu = 2*kappa - 1.
+      a1 = rand_num()
+      a2 = rand_num()
+      b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+      vx = b*sqrt( vxthsq/(2*kappa - 1.)*(kappa-1.5) )
 
-  do while (reject)
-    nu = 2*kappa - 1.
-    a1 = rand_num()
-    a2 = rand_num()
-    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
-    vx = b*sqrt( vxthsq/(2*kappa - 1.)*(kappa-1.5) )
+      nu = 2*kappa
+      a1 = rand_num()
+      a2 = rand_num()
+      b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+      vy = b*sqrt( vythsq/(2*kappa)*((kappa-1.5) + vx**2/vxthsq) )
 
-    nu = 2*kappa
-    a1 = rand_num()
-    a2 = rand_num()
-    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
-    vy = b*sqrt( vythsq/(2*kappa)*((kappa-1.5) + vx**2/vxthsq) )
+      nu = 2*kappa + 1.
+      a1 = rand_num()
+      a2 = rand_num()
+      b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
+      vz = b*sqrt( vzthsq/(2*kappa + 1.)*((kappa-1.5)+ vx**2/vxthsq + vy**2/vythsq) )
 
-    nu = 2*kappa + 1.
-    a1 = rand_num()
-    a2 = rand_num()
-    b = sqrt(nu*(a1**(-2/nu)-1))*cos(twopi*a2)
-    vz = b*sqrt( vzthsq/(2*kappa + 1.)*((kappa-1.5)+ vx**2/vxthsq + vy**2/vythsq) )
+      vx = vx + ux
+      vy = vy + uy
+      vz = vz + uz
 
-    vx = vx + ux
-    vy = vy + uy
-    vz = vz + uz
+      if ( (vx**2+vy**2+vz**2) .lt. c_2) reject=.false.
+    enddo
 
-    if ( (vx**2+vy**2+vz**2) .lt. c_2) reject=.false.
-  enddo
+    return
+  End Subroutine kappavel2
 
-  return
-End Subroutine kappavel2
 
+  Function gammagen(k,lambda)
+    Implicit None
+
+! Calculate variates from a gamma distribution with arbitrary k>1.
+! Originally seen in Zenitani and Nakano (2022) but the actual method
+! comes from Marsaglia and Tsang (2000).
+    Real(kind=drk) :: k,lambda,d,c,v,x,gaussian,gammagen
+    Real(kind=prk) :: u,rand_num
+
+    if (k .le. 1.) then
+      write(6,*) 'k must be >1 in gammagen. k=',k
+      stop
+    endif
+
+    d = k - 1./3
+    c = 1/sqrt(9*d)
+
+    do
+      u = rand_num()
+      do
+        x= gaussian()
+        v = 1+c*x
+        if (v .gt. 0.) exit
+      enddo
+
+      v = v**3
+      if ((1-0.0331d0*x**4) .gt. u .or. (0.5*x**2+d*(1-v+log(v))) .gt. log(u)) exit
+    enddo
+
+    gammagen = lambda*d*v
+  End Function gammagen
+
+
+  Function gammln(xx)
+    Implicit None
+!  gammln returns the natural logarithm of Gamma(xx).  From
+!  Section 6.1, p 207 of Numerical Recipes in Fortran, 2nd ed.
+!  xx > 0
+    Real(kind=drk) :: gammln,xx
+    Integer :: j
+    Real(kind=drk) :: ser,stp,tmp,x,y,cof(6)
+    SAVE :: cof,stp
+    DATA cof,stp/76.18009172947146e0,-86.50532032941677e0, &
+      24.01409824083091e0,-1.231739572450155e0,.1208650973866179e-2, &
+      -.5395239384953e-5,2.5066282746310005e0/
+
+    x=xx
+    y=x
+    tmp=x+5.5e0
+    tmp=(x+0.5e0)*log(tmp)-tmp
+    ser=1.000000000190015e0
+    do j= 1, 6
+      y=y+1.e0
+      ser=ser+cof(j)/y
+    enddo
+    gammln=tmp+log(stp*ser/x)
+    return
+  End function gammln
+
+
+  Subroutine relkappa(t,m,kappa,vx,vy,vz)
+    Implicit None
+
+! Return a random velocity vector for particle with mass m and
+! temperature t, drawn from a relativistic kappa distribution with
+! index kappa.  No drift at the moment.
+
+! Method taken from Zenitani and Nakano (2022).
+
+    Real(kind=drk), Intent(In) :: t,m,kappa
+    Real(kind=drk), Parameter :: a = 0.56, b = 0.35, R0 = 0.95, &
+         pi2=6.2831853
+    Real(kind=drk) :: t_norm
+    Real(kind=drk) :: w3,w4,w5,w6,pow4,pow5,pow6,S,pi3,pi4,pi5
+    Real(kind=drk) :: x3,x4,x,R,mod_momentum,mod_vel
+    Real(kind=prk) :: rand_num,x1,x2
+    Real(kind=prk), Intent(Out) :: vx,vy,vz
+    Integer :: i
+
+    if (kappa .le. 3.) then
+      write(6,*) 'kappa must be >3 in relkappa. kappa=',kappa
+      stop
+    endif
+
+    t_norm = t/(m*real(c_2,drk))
+
+    w3 = sqrt(2*pi2)/2
+    w4 = a *                 sqrt(kappa*t_norm)
+    w5 = 3*b*sqrt(2*pi2)/4 * (kappa*t_norm)
+    w6 = 2 *                 (kappa*t_norm)**1.5
+
+    pow4 = exp(gammln(kappa-1.) -gammln(kappa-0.5))
+    pow5 = exp(gammln(kappa-1.5)-gammln(kappa-0.5))
+    pow6 = exp(gammln(kappa-2.) -gammln(kappa-0.5))
+
+    S = w3 + w4*pow4 + w5*pow5 + w6*pow6
+
+    pi3 = w3/S; pi4 = w4*pow4/S; pi5 = w5*pow5/S
+
+    do
+      x1 = rand_num()
+      x2 = rand_num()
+      if (x1 .lt. pi3) then
+         i = 3
+      else if (x1 .lt. (pi3+pi4)) then
+         i = 4
+      else if (x1 .lt. (pi3+pi4+pi5)) then
+         i = 5
+      else
+         i = 6
+      endif
+
+      x3 = gammagen(0.5d0*i,real(1,drk))
+      x4 = gammagen(kappa + 1 - 0.5d0*i,real(1,drk))
+
+      x = kappa*t_norm*x3/x4
+
+      R = (1+x)*sqrt(2+x)/(sqrt(2.d0) + a*sqrt(x) + b*x*sqrt(2.d0) + x**1.5)
+      if (x2 .lt. R0 .or. x2 .lt. R) exit
+    enddo
+
+    mod_momentum = sqrt(x*(x+2))
+    mod_vel = (mod_momentum / sqrt(1+mod_momentum**2))*sqrt(c_2)
+
+    call unisph(mod_vel,vx,vy,vz)
+
+    return
+  End Subroutine relkappa
+
+End Module kappa
