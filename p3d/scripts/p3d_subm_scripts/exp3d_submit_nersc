@@ -10,15 +10,17 @@
 # exp3d_submit_nersc".
 
 # When called as a batch script, these options are used. 
-# -p: The queue.  Normal options are debug, regular, premium, and low
+# -A: The repository to which time will be charged.
+# -q: The queue.  Normal options are debug, regular, premium, and low
 # -t: maximum wallclock time in form HH:MM:SS
+# -C: cpu or gpu nodes
 # -mail-type: mail at various points in job
 # Note: Number of processors is now calculated from the param file
 # and does not need to be separately entered here.
-#SBATCH -L SCRATCH
-#SBATCH -p debug
+#SBATCH -A mp217
+#SBATCH -q debug
 #SBATCH -t 00:20:00
-#SBATCH -C haswell
+#SBATCH -C cpu
 #SBATCH --mail-type=begin,end,fail
 
 # Options
@@ -122,22 +124,20 @@ set ROOT=$HOME/P3D-PLASMA-PIC/p3d
 
 # Change a few machine-dependent things.
 switch (`\echo $NERSC_HOST`)
-  case edison:
-    echo "Running on edison."
+  case perlmutter:
+    echo "Running on perlmutter."
     set RUNROOT=$SCRATCH
-    set MACH=edison
+    set MACH=perlmutter
 # for cpp
     setenv PATH "$PATH":/lib
-    set MAKEFILE=makefile-edison
-    breaksw
-
-  case cori:
-    echo "Running on cori."
-    set RUNROOT=$SCRATCH
-    set MACH=cori
-# for cpp
-    setenv PATH "$PATH":/lib
-    set MAKEFILE=makefile-cori
+    set MAKEFILE=makefile-perlmutter
+# According to https://docs.nersc.gov/environment/lmod/ this line is
+# necessary for tcsh users on perlmutter.
+    source $LMOD_PKG/init/csh
+# The default version as of April 2023, 11.2.0, causes much badness in
+# conjunction with "Use mpi_f08".  Moving to a later version fixes the
+# issue.
+    module load gcc/12.1.0
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
@@ -231,8 +231,10 @@ if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
 # pre-processor.
   if ( $RECOMPILE == 0 ) then 
     ln -fs $RUNDIR/param_$RUN param
-  else 
-    dos2unix -q -k $ROOT/runtime/param_$RUN
+  else
+    if ( `where dos2unix` != "" ) then
+      dos2unix -q -k $ROOT/runtime/param_$RUN
+    endif
     if ( `\tail -c1 $ROOT/runtime/param_$RUN` != '' ) then
       echo "" >> $ROOT/runtime/param_$RUN
     endif
@@ -252,6 +254,14 @@ if ($?SLURM_JOB_ID == 0 && ! -e $RUNDIR/staging) then
     echo "Allocate( poi (1))" > particle_tags.txt
     echo "poi(1)=0" >> particle_tags.txt
   else if (`\grep "poi(1)=0" particle_tags.txt | \wc -l` != 1) then
+    if (`\wc -l < particle_tags.txt` > 1001) then
+      echo
+      echo '**** Limit of 1000 tracked particles exceeded. ****'
+      echo '**** To change, modify size of part_data and p_data ****'
+      echo '**** in modules.F90 before continuing. ****'
+      echo
+      exit
+    endif
     echo
     echo '**** Particle tracking will occur. ****'
     echo
