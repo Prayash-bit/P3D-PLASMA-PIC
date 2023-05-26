@@ -63,7 +63,7 @@ Program p3d
   if (myproc == 0) then
     call date_and_time(DATE=date,TIME=systemtime)
     write(6,*) 'Run began on ',date,' at time ',systemtime
-    write(6,*) 'Code for this run originated from release v3.1.0.'
+    write(6,*) 'Code for this run originated from release v3.1.1.'
     write(6,*) '(But may have been since modified by the user.)'
   endif
 
@@ -275,7 +275,7 @@ Program p3d
   endif
 
 
-  
+
 ! **** MAIN LOOP ****
   do n=1,nsteps
     if(mod(n,steps_per_energy_out)==0) call energy()

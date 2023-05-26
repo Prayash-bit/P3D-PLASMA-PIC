@@ -28,7 +28,8 @@ Subroutine volume_z(f,fh,unit2,offset)
   Use timer
   Implicit None
 
-  Integer :: unit2,fh,x,y,z
+  Integer :: unit2,x,y,z
+  Type(mpi_file) :: fh
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: f
   Integer(kind=MPI_OFFSET_KIND) :: offset
 
@@ -41,7 +42,7 @@ Subroutine volume_z(f,fh,unit2,offset)
 #endif
 
   Real(kind=drk) :: lmin, lmax
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
+  Type(mpi_status) :: status
   Integer :: mpi_err
 
   call start_timer()
@@ -79,13 +80,13 @@ Subroutine volume_z(f,fh,unit2,offset)
 
 #ifdef double_byte
   call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_INTEGER2,&
-                             mpi_status,mpi_err)
+                             status,mpi_err)
 #elif defined four_byte
   call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_INTEGER4,&
-                             mpi_status,mpi_err)
+                             status,mpi_err)
 #else
   call MPI_FILE_WRITE_AT_ALL(fh,offset,char_f,nx*ny*nz,MPI_CHARACTER,&
-                             mpi_status,mpi_err)
+                             status,mpi_err)
 #endif
 
   call stop_timer(t_movie,n_movie)

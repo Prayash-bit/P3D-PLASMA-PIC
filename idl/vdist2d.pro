@@ -15,11 +15,11 @@ vdixyfile = 'vdixy.'+vdext
 spawn,'cat '+vdixyfile+' | wc -l',nbins
 nbins = sqrt(1l*nbins(0))
 
-IF (fix(nbins)-nbins ne 0.) THEN BEGIN
+IF (long(nbins)-nbins ne 0.) THEN BEGIN
   print,'There is a discrepancy in the number of velocity bins.'
   print,'Four shalt thou not count, nor either count thou two, excepting that thou then proceed to three. Five is right out.'
 ENDIF 
-nbins=fix(nbins)
+nbins=long(nbins)
 
 string=''
 close,1
@@ -46,15 +46,15 @@ vebyc = float(strmid(string,strpos(string,':')+1,80))
 readf,1,string
 print,string
 xbin = float(strmid(strcompress(string),strpos(strcompress(string),':')+1,5))
-xbin=fix(xbin)
+xbin=long(xbin)
 readf,1,string
 print,string
 ybin = float(strmid(strcompress(string),strpos(strcompress(string),':')+1,5))
-ybin=fix(ybin)
+ybin=long(ybin)
 readf,1,string
 print,string
 zbin = float(strmid(strcompress(string),strpos(strcompress(string),':')+1,5))
-zbin=fix(zbin)
+zbin=long(zbin)
 
 
 ; read length of interest in position

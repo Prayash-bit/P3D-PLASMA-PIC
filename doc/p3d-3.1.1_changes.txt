@@ -1,0 +1,53 @@
+Version 3.1.1 of p3d
+
+See p3d-3.0_changes.txt for a much fuller description.
+
+**************************
+
+Structure
+
+NERSC's move to perlmutter and retirement of cori forced some changes.
+The default GNU compiler on perlmutter is pickier than the Intel
+compiler used on cori.  While switching from the default was an
+option, it was good motivation to make some changes.  These included
+moving from "include mpi.h" to "Use mpi_f08", which triggered a series
+of knock-on effects in how MPI commands were written.  
+
+**************************
+
+Various small bugs and inelegancies have been fixed for this version.
+These include:
+
+1. Putting up an error when more than 1000 particles are being tracked
+so the user knows to change the hard-coded limit.
+
+2. readtrcks.pro was opening a file for each particle and then closing
+all at the end.  This was dumb.
+
+3. vdist.pro and associated routines were using int rather than long
+for the number of bins.
+
+4. initgem now includes b0, which it should have done all along.  It
+also did not include mass and charge in the tag correctly, but now
+does.
+
+5. vdist3d.F90 and associated exvdist and .pro files have been added
+for looking at 3D distribution functions.
+
+6. relativistic (isotropic) kappa support has been added to initmisc
+
+**************************
+
+Future Development
+
+Going forward, the idea will be that the master branch will only be
+modified for releases.  (The git branching model to be used is from
+https://nvie.com/posts/a-successful-git-branching-model/.)  All
+changes will be made on development branches that can then be merged
+into master when a new release is ready.  The numbering system will,
+to the extent possible, follow the Semantic Versioning described at
+https://semver.org/.
+
+
+
+

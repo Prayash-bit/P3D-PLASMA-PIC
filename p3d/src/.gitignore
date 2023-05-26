@@ -10,3 +10,4 @@ init*
 !initperturball.F90
 !initplasmoid.F90
 !initspeed.F90
+!obsolete_code/initgemold.F90

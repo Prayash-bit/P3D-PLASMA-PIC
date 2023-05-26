@@ -136,8 +136,8 @@ Subroutine initialize()
     call veloadd(rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i), &
     	 	real(0.,drk),real(0.,drk),-1*real(inter_jz,drk))
 
-    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
-    rve%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+    rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
+    rve%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
   enddo
   np_e = np_i
 

@@ -364,7 +364,7 @@ Subroutine boundary(levelxy,levelz,f)
   Real(kind=drk), Dimension(1:ny/2**levelxy  ,1:nz/2**levelz  )  :: tmpxs, tmpxr
   Real(kind=drk), Dimension(0:nx/2**levelxy+1,1:nz/2**levelz  )  :: tmpys, tmpyr
   Real(kind=drk), Dimension(0:nx/2**levelxy+1,0:ny/2**levelxy+1) :: tmpzs, tmpzr
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
+  Type(mpi_status) :: status
   Integer :: mpi_err
 
   nnx=nx/2**levelxy; nny=ny/2**levelxy; nnz=nz/2**levelz
@@ -376,13 +376,13 @@ Subroutine boundary(levelxy,levelz,f)
   tmpxs(1:nny,1:nnz) = f(1,1:nny,1:nnz)
   call MPI_Sendrecv(tmpxs,icnt,mpi_drk,nb_pe(-1,0,0),111, &
                     tmpxr,icnt,mpi_drk,nb_pe( 1,0,0),111, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(nnx+1,1:nny,1:nnz) = tmpxr(1:nny,1:nnz)
 
   tmpxs(1:nny,1:nnz) = f(nnx,1:nny,1:nnz)
   call MPI_Sendrecv(tmpxs,icnt,mpi_drk,nb_pe( 1,0,0),222, &
                     tmpxr,icnt,mpi_drk,nb_pe(-1,0,0),222, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(0,1:nny,1:nnz) = tmpxr(1:nny,1:nnz)
 
 ! Exchange in Y-Direction
@@ -392,13 +392,13 @@ Subroutine boundary(levelxy,levelz,f)
   tmpys(0:nnx+1,1:nnz) = f(0:nnx+1,1,1:nnz)
   call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0,-1,0),333, &
                     tmpyr,icnt,mpi_drk,nb_pe(0, 1,0),333, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(0:nnx+1,nny+1,1:nnz) = tmpyr(0:nnx+1,1:nnz)
 
   tmpys(0:nnx+1,1:nnz) = f(0:nnx+1,nny,1:nnz)
   call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0, 1,0),444, &
                     tmpyr,icnt,mpi_drk,nb_pe(0,-1,0),444, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(0:nnx+1,0,1:nnz) = tmpyr(0:nnx+1,1:nnz)
 
 ! Exchange in Z-Direction
@@ -408,13 +408,13 @@ Subroutine boundary(levelxy,levelz,f)
     tmpzs(0:nnx+1,0:nny+1) = f(0:nnx+1,0:nny+1,1)
     call MPI_Sendrecv(tmpzs,icnt,mpi_drk,nb_pe(0,0,-1),555, &
                       tmpzr,icnt,mpi_drk,nb_pe(0,0, 1),555, &
-                      MPI_COMM_WORLD,mpi_status,mpi_err)
+                      MPI_COMM_WORLD,status,mpi_err)
     f(0:nnx+1,0:nny+1,nnz+1) = tmpzr(0:nnx+1,0:nny+1)
 
     tmpzs(0:nnx+1,0:nny+1) = f(0:nnx+1,0:nny+1,nnz)
     call MPI_Sendrecv(tmpzs,icnt,mpi_drk,nb_pe(0,0, 1),666, &
                       tmpzr,icnt,mpi_drk,nb_pe(0,0,-1),666, &
-                      MPI_COMM_WORLD,mpi_status,mpi_err)
+                      MPI_COMM_WORLD,status,mpi_err)
     f(0:nnx+1,0:nny+1,0) = tmpzr(0:nnx+1,0:nny+1)
   endif
 

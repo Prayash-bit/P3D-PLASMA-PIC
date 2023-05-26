@@ -35,17 +35,15 @@
 Subroutine init_perturb_all()
   Use pe_env
   Use partfield
+  Use distribution
   Implicit None
 
-  Real(kind=drk) gx,gy,yy,b,n,sech,nsup,j
+  Real(kind=drk) gx,gy,yy,b,n,sech,nsup,vex,vey,vez,vix,viy,viz
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez),&
                           pi2=6.2831853, pi4=2.*pi2
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: curl_x,curl_y,curl_z,gridn
-  Integer i,x,y,z,pe,mpi_err
-  Real(kind=drk) :: realx,realy,realz
-  Integer :: xval,yval,zval
-  Real(kind=drk) :: xp,yp,zp,xm,ym,zm,inter_n,inter_jx,inter_jy,inter_jz
-
+  Integer :: i,x,y,z,weight
+  Real(kind=drk) :: inter_jx,inter_jy,inter_jz
   Real(kind=prk) :: rand_num
 
   gx(x)=((x-0.5)+my_pex*nx)*dx
@@ -55,11 +53,11 @@ Subroutine init_perturb_all()
 ! shape of the sheet
   b(yy)=Breconn*(tanh((yy-ly*.25)/w0)-tanh((yy-ly*.75)/w0)+&
 	tanh((yy-ly*1.25)/w0)-tanh((yy+ly*.25)/w0)+1)
-  j(yy) = -1.*Breconn*(sech((yy-ly*.25)/w0)**2-sech((yy-ly*.75)/w0)**2+&
-        sech((yy-ly*1.25)/w0)**2-sech((yy+ly*.25)/w0)**2)/w0
-  n(yy) = (Breconn**2-(b(yy))**2)/(2*(T_i+T_e))
+!  j(yy) = -1.*Breconn*(sech((yy-ly*.25)/w0)**2-sech((yy-ly*.75)/w0)**2+&
+!        sech((yy-ly*1.25)/w0)**2-sech((yy+ly*.25)/w0)**2)/w0
+  n(yy) = (Breconn**2-(b(yy))**2)/(2*(T_i+T_e)) + n_0
 ! nsup is the global density maximum
-  nsup=Breconn**2/(2.*(T_i+T_e))
+  nsup=Breconn**2/(2.*(T_i+T_e)) + n_0
 
 ! Anything processor dependent must be done after this next line.
   call init_pe_env()
@@ -142,114 +140,61 @@ Subroutine init_perturb_all()
   call bound_j(curl_x,curl_y,curl_z)
 
   np_i=0; np_e=0
-! load particles, background density.  Note that the perturbation is
-! made in the background density.  If there is no such thing, J will not
-! be curl B.
-#ifndef no_background_density
+! load particles, both background and current sheet
+  
   do i=1,nx*ny*nz*ppg
     np_i=np_i+1
+    np_e=np_e+1
     if (np_i .gt. maxparticles) then
       write(6,*) '***** init: particle buffer overflow *****'
       call exitallpes()
     endif
-
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
 
-! Find value of J (curl_x, etc.) at position of particle
-    call interpolate(rvi%inf(1:3,np_i),curl_x,inter_jx)
-    call interpolate(rvi%inf(1:3,np_i),curl_y,inter_jy)
-    call interpolate(rvi%inf(1:3,np_i),curl_z,inter_jz)
+    weight = ceiling( (250/nsup) * n(real(rvi%inf(2,np_i),drk)) )
 
-    call maxwellian(real(T_i,drk), real(1.,drk), &
-                    rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-    call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
-	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
-	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
-
-    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
-  enddo
-
-  do i=1,nx*ny*nz*ppg
-    np_e=np_e+1
-    if (np_e .gt. maxparticles) then
-      write(6,*) '***** init: particle buffer overflow *****'
-      call exitallpes()
-    endif
-    call location(rve%inf(1,np_e),rve%inf(2,np_e),rve%inf(3,np_e))
+    if (rand_num() .ge. ( (1 - 1d0/weight) + (250.d0/nsup)/weight*&
+         ( n(real(rvi%inf(2,np_i),drk)) - floor( (250/nsup) * &
+           n(real(rvi%inf(2,np_i),drk)) )/(250.d0/nsup) ))) then
+      np_i=np_i-1
+      np_e=np_e-1
+    else
 
 ! Find value of J (curl_x, etc.) at position of particle
-    call interpolate(rve%inf(1:3,np_e),curl_x,inter_jx)
-    call interpolate(rve%inf(1:3,np_e),curl_y,inter_jy)
-    call interpolate(rve%inf(1:3,np_e),curl_z,inter_jz)
+      call interpolate(rvi%inf(1:3,np_i),curl_x,inter_jx)
+      call interpolate(rvi%inf(1:3,np_i),curl_y,inter_jy)
+      call interpolate(rvi%inf(1:3,np_i),curl_z,inter_jz)
 
-    call maxwellian(real(T_e,drk), real(m_e,drk), &
-                    rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
-    call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), -T_e/(T_i+T_e)*&
-      inter_jx/n_0,  -T_e/(T_i+T_e)*inter_jy/n_0,  -T_e/(T_i+T_e)*&
-      (inter_jz-j(real(rve%inf(2,np_e),drk)))/n_0 )
+! First the ions
+      vix = T_i/(T_i+T_e)*inter_jx/n(real(rvi%inf(2,np_i),drk))
+      viy = T_i/(T_i+T_e)*inter_jy/n(real(rvi%inf(2,np_i),drk))
+      viz = T_i/(T_i+T_e)*inter_jz/n(real(rvi%inf(2,np_i),drk))
 
-    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
-  enddo
-#endif
+      call maxwellian2(real(T_i,drk),real(1.,drk),vix, &
+         viy, viz,&
+         rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
-! load ions in current sheets
-  do i=1,nx*ny*nz*ppg*nsup/n_0
-    np_i=np_i+1
-    if (np_i .gt. maxparticles) then
-      write(6,*) '***** init: particle buffer overflow *****'
-      call exitallpes()
-    endif
-! accept or reject particle according to local density
-    call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
+      rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
+      rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250-weight,8),48)
 
-    if (rand_num()*real(nsup,prk) .ge. n(real(rvi%inf(2,np_i),prk))) then
-      np_i=np_i-1 
-    else
-      call maxwellian(real(T_i,drk), real(1.,drk), &
-                      rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-#if (init_scheme == initperturb)
-      call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), &
-        real(0.,drk),real(0.,drk), T_i/(T_i+T_e)* &
-        j(real(rvi%inf(2,np_i),drk))/n(real(rvi%inf(2,np_i),drk)))
-#elif (init_scheme == initperturb2)
-      call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), &
-        T_i/(T_i+T_e)*j(real(rvi%inf(2,np_i),drk))/n(real(rvi%inf(2,np_i),drk)), &
-        real(0.,drk), real(0.,drk) )
-#endif
+! Then the electrons at the same location
+      rve%inf(1:3,np_e) = rvi%inf(1:3,np_i)
 
-      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      vex = -T_e/(T_i+T_e)*inter_jx/n(real(rve%inf(2,np_e),drk))
+      vey = -T_e/(T_i+T_e)*inter_jy/n(real(rve%inf(2,np_e),drk))
+      vez = -T_e/(T_i+T_e)*inter_jz/n(real(rve%inf(2,np_e),drk))
+
+      call maxwellian2(real(T_e,drk),real(m_e,drk),vex,vey,vez, &
+         rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
+
+      rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
+      rve%tag(np_e) = rve%tag(np_e) + ishft(int(250-weight,8),48)
+
     endif
   enddo
 
-! load electrons in current sheets
-  do i=1,nx*ny*nz*ppg*nsup/n_0
-    np_e=np_e+1
-    if (np_e .gt. maxparticles) then
-      write(6,*) '***** init: particle buffer overflow *****'
-      call exitallpes()
-    endif
-! accept or reject particle according to local density
-    call location(rve%inf(1,np_e),rve%inf(2,np_e),rve%inf(3,np_e))
 
-    if (rand_num()*real(nsup,prk) .ge. n(real(rve%inf(2,np_e),prk))) then
-      np_e=np_e-1 
-    else
-      call maxwellian(real(T_e,drk), real(m_e,drk), &
-                      rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
-#if (init_scheme == initperturb)
-      call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), &
-        real(0.,drk), real(0.,drk), -T_e/(T_i+T_e)*&
-        j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)))
-#elif (init_scheme == initperturb2)
-      call veloadd(rve%inf(4,np_e),rve%inf(5,np_e),rve%inf(6,np_e), &
-        -T_e/(T_i+T_e)*j(real(rve%inf(2,np_e),drk))/n(real(rve%inf(2,np_e),drk)), &
-        real(0.,drk), real(0.,drk) )
-#endif
-      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
-    endif
-  enddo
-
-  n_avg=ppg/n_0
+  n_avg=ppg/nsup
 #ifndef subtract_average_rho
 ! force global charge neutrality
   np_i=min(np_i,np_e)

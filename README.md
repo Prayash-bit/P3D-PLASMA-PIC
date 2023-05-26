@@ -1,3 +1,6 @@
+05/26/2023: Releasing version 3.1.1.  The big change is the move to
+perlmutter which required changes to accommodate the more finicky GNU
+compiler.  And, of course, there are the usual addition and bugfixes.
 
 3/30/2020: Setting up semantic versioning.  Version 3.0 (which should
 have been 3.0.0) has been tagged on github.  A development branch has

@@ -1,14 +1,8 @@
 !******************************************************************************
-!            3D particle code: single harris sheet initialization
-!                           Andreas Zeiler, 1999
-!
-!                        LATEST CHANGE: July 16, 2001
-!
+!            3D particle code: GEM challenge initialization
 !******************************************************************************
 
 #include "param"
-#define initgem 1
-#define initgem2 2
 #ifndef psi0
 #define psi0 0.
 #endif
@@ -22,8 +16,7 @@
 #define T_e 0.
 #endif
 #ifndef n_0
-#define n_0 1.
-#define no_background_density
+#define n_0 0.
 #endif
 
 Subroutine initialize()
@@ -32,13 +25,13 @@ Subroutine initialize()
   Use distribution
   Implicit None
 
-  Real(kind=drk) gx,gy,yy,b,n,sech
+  Real(kind=drk) :: gx,gy,yy,b,n,sech,nsup,vix,viy,viz,vex,vey,vez
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey),dz=lz/(nz*pez),&
                                pi2=6.2831853, pi1=pi2/2
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: curl_x,curl_y,curl_z
-  Real(kind=drk) :: xp,yp,zp,xm,ym,zm,inter_jx,inter_jy,inter_jz
+  Real(kind=drk) :: inter_jx,inter_jy,inter_jz
   Real(kind=prk) :: rand_num
-  Integer i,x,y,z,pe,nsup,xval,yval,zval
+  Integer :: i,x,y,z,weight
 
   gx(x)=((x-0.5)+my_pex*nx)*dx
   gy(y)=((y-0.5)+my_pey*ny)*dy
@@ -46,8 +39,8 @@ Subroutine initialize()
 
 ! shape of the sheet
   b(yy)=tanh((yy-ly*.5)/w0)
-  n(yy)=(sech(real(((yy-ly*.5)/w0),drk))**2)/(2*(T_i+T_e))
-  nsup=int(1./(2*(T_i+T_e))+1.)
+  n(yy)=(sech(real(((yy-ly*.5)/w0),drk))**2)/(2*(T_i+T_e)) + n_0
+  nsup = 1.d0 + n_0
 
   call init_pe_env()
   if (nprocs .ne. n_pes .and. myproc == 0) then
@@ -57,7 +50,7 @@ Subroutine initialize()
 
 ! write parameters to log-file
   if (myproc==0) then
-     write(6,*) '**********  initgem   **********'
+     write(6,*) '**********  initgem  **********'
      write(6,*) '********** parameters **********'
      write(6,*) '     grid points nx = ',nx
      write(6,*) '     grid points ny = ',ny
@@ -86,15 +79,18 @@ Subroutine initialize()
 
 ! set electric and magnetic field
   do z=1,nz; do y=1,ny; do x=1,nx
-    b1x(x,y,z)=b(gy(y)); b1y(x,y,z)=0.; b1z(x,y,z)=0.
+    b1x(x,y,z)=b(gy(y)); b1y(x,y,z)=0.; b1z(x,y,z)=b0
     e1x(x,y,z)=0.; e1y(x,y,z)=0.; e1z(x,y,z)=0.
   enddo; enddo; enddo
 
 ! add perturbation to magnetic field to start reconnection
+! Commented perturbation is original GEM version.  Uncommented
+! is smoother, simpler choice. 
   do z=1,nz; do y=1,ny; do x=1,nx
-    b1x(x,y,z)=b1x(x,y,z)-psi0*pi1/ly*cos(pi2*gx(x)/lx)*cos(pi1*gy(y)/ly)
-    b1y(x,y,z)=b1y(x,y,z)-psi0*pi2/lx*sin(pi2*gx(x)/lx)*sin(pi1*gy(y)/ly)
-  enddo; enddo; enddo
+!    b1x(x,y,z)=b1x(x,y,z)-psi0*pi1/ly*cos(pi2*gx(x)/lx)*cos(pi1*gy(y)/ly)
+!    b1y(x,y,z)=b1y(x,y,z)-psi0*pi2/lx*sin(pi2*gx(x)/lx)*sin(pi1*gy(y)/ly)
+     b1y(x,y,z)=b1y(x,y,z)-psi0*pi2/lx*sin(pi2*gx(x)/lx)
+   enddo; enddo; enddo
 
 !this updates the ghost_cells x=0,x=nx+1,...
   call bound_b(b1x,b1y,b1z)
@@ -109,11 +105,8 @@ Subroutine initialize()
   call bound_j(curl_x,curl_y,curl_z)
 
 
-
   np_i=0; np_e=0
-
-! load particles, background density
-#ifndef no_background_density
+! load particles, both background and current sheet
   do i=1,nx*ny*nz*ppg
     np_i=np_i+1
     np_e=np_e+1
@@ -123,61 +116,49 @@ Subroutine initialize()
     endif
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
 
-! Find value of J (curl_x, etc.) at position of particle
-    call interpolate(rvi%inf(1:3,np_i),curl_x,inter_jx)
-    call interpolate(rvi%inf(1:3,np_i),curl_y,inter_jy)
-    call interpolate(rvi%inf(1:3,np_i),curl_z,inter_jz)
+    weight = ceiling( (250/nsup) * n(real(rvi%inf(2,np_i),drk)) )
 
-! First the ions 
-   call maxwellian2(real(T_i,drk),real(1.,drk),T_i/(T_i+T_e)*inter_jx/n_0, &
-       T_i/(T_i+T_e)*inter_jy/n_0, T_i/(T_i+T_e)*&
-       (inter_jz + 2.*(T_i+T_e)*n(real(rvi%inf(2,np_i),drk))/w0)/n_0, &
-       rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-
-    rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
-
-! Then the electrons at the same location
-    rve%inf(1:3,np_e) = rvi%inf(1:3,np_i)
-    call maxwellian2(real(T_e,drk),real(m_e,drk),-T_e/(T_i+T_e)*inter_jx/n_0, &
-       -T_e/(T_i+T_e)*inter_jy/n_0, -T_e/(T_i+T_e)*&
-       (inter_jz + 2.*(T_i+T_e)*n(real(rve%inf(2,np_e),drk))/w0)/n_0, &
-       rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
-
-    rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
-
-  enddo
-#endif
-
-! load ions in current sheet
-  do i=1,nx*ny*nz*ppg*nsup/n_0
-    np_i=np_i+1
-    np_e=np_e+1
-    if (np_i .gt. maxparticles) then
-      write(6,*) '***** init: particle buffer overflow *****'
-      call exitallpes()
-    endif
-!        accept or reject particle according to local density
-    call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
-    if (rand_num()*nsup .ge. n(real(rvi%inf(2,np_i),drk))) then
-      np_i=np_i-1
+    if (rand_num() .ge. ( (1 - 1d0/weight) + (250.d0/nsup)/weight*&
+         ( n(real(rvi%inf(2,np_i),drk)) - floor( (250/nsup) * &
+           n(real(rvi%inf(2,np_i),drk)) )/(250.d0/nsup) ))) then
+      np_i=np_i-1 
       np_e=np_e-1
     else
-      call maxwellian2(real(T_i,drk),real(1.,drk),real(0.,drk), &
-        real(0.,drk), real(-2*T_i/w0,drk),&
-        rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
-      rvi%tag(np_i) = ishft(ishft(int(1,8),8)+int(1,8),48)
+! Find value of J (curl_x, etc.) at position of particle
+      call interpolate(rvi%inf(1:3,np_i),curl_x,inter_jx)
+      call interpolate(rvi%inf(1:3,np_i),curl_y,inter_jy)
+      call interpolate(rvi%inf(1:3,np_i),curl_z,inter_jz)
 
+      vix = T_i/(T_i+T_e)*inter_jx/n(real(rvi%inf(2,np_i),drk))
+      viy = T_i/(T_i+T_e)*inter_jy/n(real(rvi%inf(2,np_i),drk))
+      viz = T_i/(T_i+T_e)*inter_jz/n(real(rvi%inf(2,np_i),drk))
+
+! First the ions 
+      call maxwellian2(real(T_i,drk),real(1.,drk),vix, &
+         viy, viz,&
+         rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
+
+      rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
+      rvi%tag(np_i) = rvi%tag(np_i) + ishft(int(250-weight,8),48)
+
+! Then the electrons at the same location
       rve%inf(1:3,np_e) = rvi%inf(1:3,np_i)
-      call maxwellian2(real(T_e,drk),real(m_e,drk),real(0.,drk), &
-        real(0.,drk), real(2*T_e/w0,drk),&
-        rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
 
-      rve%tag(np_e) = ishft(ishft(int(1,8),8)+int(1,8),48)
+      vex = -T_e/(T_i+T_e)*inter_jx/n(real(rve%inf(2,np_e),drk))
+      vey = -T_e/(T_i+T_e)*inter_jy/n(real(rve%inf(2,np_e),drk))
+      vez = -T_e/(T_i+T_e)*inter_jz/n(real(rve%inf(2,np_e),drk))
+
+      call maxwellian2(real(T_e,drk),real(m_e,drk),vex,vey,vez, &
+         rve%inf(4,np_e), rve%inf(5,np_e), rve%inf(6,np_e))
+
+      rve%tag(np_e) = ishft(ishft(int(1,8),4)+int(1,8),56)
+      rve%tag(np_e) = rve%tag(np_e) + ishft(int(250-weight,8),48)
+
     endif
   enddo
 
-  n_avg=ppg/n_0
+  n_avg=ppg/nsup
 #ifndef subtract_average_rho
 ! force global charge neutrality
   np_i=min(np_i,np_e); np_e=min(np_i,np_e)

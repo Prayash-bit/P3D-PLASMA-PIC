@@ -17,9 +17,9 @@ spawn,'cat '+vdfile+' | wc -l',nbins
 ; This will accommodate both versions of vd.* files.
 spawn,'grep '+'weighti '+vdfile+' | wc -l',boolweight
 if fix(boolweight[0]) then begin
-   nbins = (fix(nbins(0))-24)/3
+   nbins = (long(nbins(0))-24)/3
 endif else begin
-   nbins = (fix(nbins(0))-18)/3
+   nbins = (long(nbins(0))-18)/3
 endelse
 
 string=''

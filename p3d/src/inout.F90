@@ -122,7 +122,7 @@ Subroutine writefield(f)
   Integer x,y,z,px,py,pz,ch
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: f
   Real(kind=drk), Dimension(1:nx*pex) :: tmp
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
+  Type(mpi_status) :: status
   Integer :: mpi_err
   Integer npe
 
@@ -137,7 +137,7 @@ Subroutine writefield(f)
         do px=0,pex-1
           npe = px+pex*py+pex*pey*pz
           if (npe /= myproc) then
-            call MPI_Recv(tmp(px*nx+1),nx,mpi_drk,npe,123,MPI_COMM_WORLD,mpi_status,mpi_err)
+            call MPI_Recv(tmp(px*nx+1),nx,mpi_drk,npe,123,MPI_COMM_WORLD,status,mpi_err)
           else
             tmp(px*nx+1:px*nx+nx) = f(1:nx,y,z)
           endif
@@ -155,8 +155,7 @@ Subroutine writefield(f)
 #else
 
 ! New I/O scheme: slices of data are distributed across the output files
-
-  Integer :: mpi_request
+  Type(mpi_request) :: request
   Real(kind=drk), Dimension(0:nx+1,1:ny,0:pex-1) :: tmpr
 
 ! Every PE sends all of its slices to the receiving PE using MPI_Isend
@@ -169,8 +168,8 @@ Subroutine writefield(f)
 
   do z=1,nz
     ch = mod(my_pez*nz+z-1,nchannels)+1
-    call MPI_Isend(f(0,1,z),(nx+2)*ny,mpi_drk,pe(ch),123,MPI_COMM_WORLD,mpi_request,mpi_err)
-    call MPI_Request_free(mpi_request,mpi_err)
+    call MPI_Isend(f(0,1,z),(nx+2)*ny,mpi_drk,pe(ch),123,MPI_COMM_WORLD,request,mpi_err)
+    call MPI_Request_free(request,mpi_err)
   enddo
 
 ! The PEs responsible for output gather the slices and write them out
@@ -182,7 +181,7 @@ Subroutine writefield(f)
         do py=0,pey-1
           do px=0,pex-1
             npe = px+pex*py+pex*pey*pz
-            call MPI_Recv(tmpr(0,1,px),(nx+2)*ny,mpi_drk,npe,123,MPI_COMM_WORLD,mpi_status,mpi_err)
+            call MPI_Recv(tmpr(0,1,px),(nx+2)*ny,mpi_drk,npe,123,MPI_COMM_WORLD,status,mpi_err)
           enddo
           do y=1,ny
             do px=0,pex-1
@@ -219,7 +218,7 @@ Subroutine writeparticles(rv,np)
 
   Integer :: npp
   Integer :: np,ppe,pos,i,j,ch
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
+  Type(mpi_status) :: status
   Integer :: mpi_err
 
   rv%inf(1:6,np+1:maxparticles)=0.
@@ -250,9 +249,9 @@ Subroutine writeparticles(rv,np)
 #else
     do ppe=myproc,n_pes-1,nchannels
 #endif
-      if(ppe /= myproc) then
-        call MPI_Recv(npp,1,MPI_INTEGER,ppe,456,MPI_COMM_WORLD,mpi_status,mpi_err)
-      else
+       if(ppe /= myproc) then
+          call MPI_Recv(npp,1,MPI_INTEGER,ppe,456,MPI_COMM_WORLD,status,mpi_err)
+       else
         npp = np
       endif
       write(unit(ch)) npp
@@ -260,9 +259,9 @@ Subroutine writeparticles(rv,np)
       do while (pos<npp)
         if(ppe /= myproc) then
           call MPI_Recv(buffer%inf,6*bufsize,mpi_prk     ,ppe,457,&
-	                MPI_COMM_WORLD,mpi_status,mpi_err)
+	                MPI_COMM_WORLD,status,mpi_err)
           call MPI_Recv(buffer%tag,  bufsize,mpi_integer8,ppe,458,&
-                        MPI_COMM_WORLD,mpi_status,mpi_err)
+                        MPI_COMM_WORLD,status,mpi_err)
         else
           buffer%inf(:,:) = rv%inf(:,pos+1:pos+bufsize)
           buffer%tag(:) =   rv%tag(  pos+1:pos+bufsize)
@@ -272,17 +271,15 @@ Subroutine writeparticles(rv,np)
         pos=pos+bufsize
       enddo
     enddo
-  else
+ else
     ! We have to send our stuff to PE mod(myproc,nchannels)
     ! Use MPI_Ssend here to avoid congestion on the receiving side
-
 #ifdef USE_IO_V2
     call MPI_Ssend(np,1,MPI_INTEGER,&
     	 myproc-minval(myproc-pe,mask=(myproc-pe) .gt. 0),456,MPI_COMM_WORLD,mpi_err)
 #else
     call MPI_Ssend(np,1,MPI_INTEGER,mod(myproc,nchannels),456,MPI_COMM_WORLD,mpi_err)
 #endif
-
     pos=0
     do while (pos<np)
 
@@ -375,6 +372,7 @@ Subroutine input(count,verbose)
   call readfield(pe1); call readfield(pi1); call readfield(n1)
   call readfield(j1x); call readfield(j1y); call readfield(j1z)
 #endif
+
 ! close files
   do ch=1,nchannels
     if (myproc == pe(ch)) close(unit(ch))
@@ -382,6 +380,7 @@ Subroutine input(count,verbose)
   call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
   time2 = MPI_Wtime()
   if (myproc == 0) write(6,*) 'input took ',(time2-time1),' seconds'
+
   return
 End Subroutine input
 
@@ -401,8 +400,8 @@ Subroutine readfield(f)
 
 ! Old I/O scheme: lines of data are distributed across the output files
 
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
-
+  Type(mpi_status) :: status
+  
   do pz=0,pez-1; do z=1,nz
     do py=0,pey-1; do y=1,ny
       ch=mod(py*ny+y-1,nchannels)+1
@@ -417,7 +416,7 @@ Subroutine readfield(f)
           endif
         enddo
       elseif (my_pez==pz .and. my_pey==py) then
-        call MPI_Recv(f(1,y,z),nx,mpi_drk,pe(ch),789,MPI_COMM_WORLD,mpi_status,mpi_err)
+        call MPI_Recv(f(1,y,z),nx,mpi_drk,pe(ch),789,MPI_COMM_WORLD,status,mpi_err)
       endif
     enddo; enddo
   enddo; enddo
@@ -425,9 +424,8 @@ Subroutine readfield(f)
 #else
 
 ! New I/O scheme: slices of data are distributed across the output files
-
-  Integer, Dimension(MPI_STATUS_SIZE,nz) :: mpi_status
-  Integer, Dimension(nz) :: mpi_request
+  Type(mpi_status), Dimension(nz) :: status
+  Type(mpi_request), Dimension(nz) :: request
   Real(kind=drk), Dimension(0:nx+1,1:ny,0:pex-1) :: tmps
 
 ! Every PE sets up a nonblocking receive for all of its slices using MPI_Irecv
@@ -440,7 +438,7 @@ Subroutine readfield(f)
 
   do z=1,nz
     ch = mod(my_pez*nz+z-1,nchannels)+1
-    call MPI_Irecv(f(0,1,z),(nx+2)*ny,mpi_drk,pe(ch),789,MPI_COMM_WORLD,mpi_request(z),mpi_err)
+    call MPI_Irecv(f(0,1,z),(nx+2)*ny,mpi_drk,pe(ch),789,MPI_COMM_WORLD,request(z),mpi_err)
   enddo
 
 ! The PEs responsible for input read and scatter the slices
@@ -466,7 +464,7 @@ Subroutine readfield(f)
   enddo
 
 ! All PEs have to wait until all requests are completed
-  call MPI_Waitall(nz,mpi_request,mpi_status,mpi_err)
+  call MPI_Waitall(nz,request,status,mpi_err)
 
 ! MS: Not, I believe, necessary.
   call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
@@ -493,7 +491,7 @@ Subroutine readparticles(rv,np)
 
   Integer :: npp, n_pes_in
   Integer :: np,ppe,pos,ch,i
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
+  Type(mpi_status) :: status
   Integer :: mpi_err, dest_pe, num
 
   np=0
@@ -504,8 +502,8 @@ Subroutine readparticles(rv,np)
 
 ! We use the fact that:  pe(ch)=mod(ch-1,n_pes)
   call MPI_Bcast(n_pes_in,1,MPI_INTEGER,0,MPI_COMM_WORLD,mpi_err)
-  do ppe=0,n_pes_in-1
 
+  do ppe=0,n_pes_in-1
 #ifdef USE_IO_V2
     do i = 1,nchannels
       if (i .ne. 1 .and. pe(i) .eq. 0) exit
@@ -539,8 +537,8 @@ Subroutine readparticles(rv,np)
           call exitallpes()
         endif
       endif
-      pos=0
 
+      pos=0
       do while (pos<npp)
         read(unit(ch)) buffer%inf
         read(unit(ch)) buffer%tag
@@ -556,7 +554,7 @@ Subroutine readparticles(rv,np)
       enddo
       if(myproc == dest_pe) np=np+npp
     elseif(myproc == dest_pe) then
-      call MPI_Recv(npp,1,MPI_INTEGER,pe(ch),1234,MPI_COMM_WORLD,mpi_status,mpi_err)
+      call MPI_Recv(npp,1,MPI_INTEGER,pe(ch),1234,MPI_COMM_WORLD,status,mpi_err)
       if(np+npp .gt. maxparticles) then
         write(6,*) '***** input: particle buffer overflow, B *****'
         write(6,*) myproc,dest_pe,np,npp,maxparticles
@@ -566,9 +564,9 @@ Subroutine readparticles(rv,np)
       do while (pos<npp)
         num = min(bufsize,npp-pos)
         call MPI_Recv(rv%inf(1,np+pos+1),6*num,mpi_prk,     pe(ch),5678,MPI_COMM_WORLD, &
-                      mpi_status,mpi_err)
+                      status,mpi_err)
         call MPI_Recv(rv%tag(np+pos+1)  ,  num,mpi_integer8,pe(ch),5679,MPI_COMM_WORLD, &
-	              mpi_status,mpi_err)
+	              status,mpi_err)
         pos=pos+bufsize
       enddo
       np=np+npp
@@ -611,7 +609,9 @@ Subroutine print_particles
         open(unit=777,file=filename,action='write',form='formatted', &
 	     position='append')
         write(777, "(6E14.6)") p_data(1:6,j)
-        call flush(777)
+        !MS: Flushing the buffer after every write slows matters down.
+        !It likely makes sense to not do so.
+        ! call flush(777)
         close(777)
      enddo
   endif

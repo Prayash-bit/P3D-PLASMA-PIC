@@ -1,0 +1,113 @@
+#!/bin/csh
+
+# Script for finding the 3D distribution function in parallel.
+# Run with sbatch exvdist3d_par
+
+# When called as a batch script (which is usually the case), these                   
+# options are used.                                                                  
+# -p: queues, options include debug, regular, premium, and low                       
+# -n: number of cores                                                                
+# -t: maximum wallclock time in form HH:MM:SS                                        
+#SBATCH -p debug                                                                     
+# The number of cores must also be set in the srun line at the bottom.               
+#SBATCH -n 24                                                                        
+#SBATCH -t 00:30:00
+#SBATCH -C haswell                                                                 
+#SBATCH --mail-type=begin,end,fail  
+
+set ROOT=$HOME/P3D-PLASMA-PIC/p3d
+switch (`echo $NERSC_HOST`)
+  case edison:
+    echo "Running on edison."
+    set RUNROOT=$SCRATCH
+    set MACH=edison
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-edison
+    breaksw
+  case cori:
+    echo "Running on cori."
+    set RUNROOT=$SCRATCH
+    set MACH=cori
+# for cpp
+    setenv PATH "$PATH":/lib
+    set MAKEFILE=makefile-cori
+    breaksw
+  default:  	    
+    echo I do not know on which machine I am running: abort.
+    exit
+    breaksw
+endsw
+
+
+# Initialize options.
+# Lengths normalized to the box size, velocities to the speed of
+# light.
+
+# MASSI and CHARGEI are both 1 for protons (but not other ions) and                      
+# are to be used for postively charged particles.  MASSE and CHARGEE                     
+# are both 1 for electrons and are used for negatively charged                           
+# particles.                                                                             
+
+# WEIGHTI and WEIGHTE will find particles with a specific weight.  If                    
+# set to -1 then all particles will be searched.  Note that a WEIGHT                     
+# of 250 corresponds to a full weight (in other words this is the "a"                    
+# in "ishft(nint(250-a,8),48)".  If useweights is not set in the param                   
+# file these values are ignored.                                                         
+
+# FILEDIR is the directory in which the dump files are to be found.                      
+# If no value is given, the default is $RUN.     
+
+set REUSE=0
+set VMAXI=0.2
+set VMAXE=1.
+set XMIN=0.
+set XMAX=1.
+set YMIN=0.
+set YMAX=1.
+set ZMIN=0.
+set ZMAX=1.
+set MASSI=1
+set MASSE=1
+set CHARGEI=1
+set CHARGEE=1
+set WEIGHTI=-1
+set WEIGHTE=-1
+
+set RUN=gem
+set FILE=001
+set FILEDIR=gem
+
+if( $FILEDIR == "") then
+  set FILEDIR = $RUN
+endif
+
+# compile with parameter-file param_$RUN, unless $REUSE=1 
+if ( $REUSE == 0 ) then
+  cd $ROOT/src/prog
+  ln -fs $ROOT/src/$MAKEFILE makefile
+  ln -fs $ROOT/runtime/param_$RUN param
+  touch param
+  make par=$RUN mach=$MACH vdist3d_par
+# Move the executable so that, if compile fails we do not inadvertently
+# use an old version.
+  mv -f vdist3d_par $RUNROOT/$FILEDIR/staging
+else
+  echo 'No compilation. Old vdist3d_par executable used.'
+endif
+
+# run vdist3d_par
+cd $RUNROOT/$FILEDIR/staging
+srun -n 24 ./vdist3d_par $FILE $VMAXI $VMAXE $XMIN $XMAX $YMIN $YMAX $ZMIN $ZMAX $MASSI $MASSE $CHARGEI $CHARGEE $WEIGHTI $WEIGHTE > vd3d.$FILE
+rm vdist3d_par
+
+
+
+
+
+
+
+
+
+
+
