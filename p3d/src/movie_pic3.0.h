@@ -34,10 +34,12 @@
     Integer, Parameter :: nmovies = 10 + 2*speciesmovienum
   #endif
 
-    Integer :: fileinfo,filetype,i_movie,moviecount,fh_ind
-    Integer, Dimension(3) :: sizes,subsizes,starts
-    Integer, Dimension(nmovies) :: fh
-    Integer(kind=MPI_OFFSET_KIND) :: disp,offset
+  Type(mpi_info) :: fileinfo
+  Type(mpi_datatype) :: filetype
+  Type(mpi_file), Dimension(nmovies) :: fh
+  Integer(kind=MPI_OFFSET_KIND) :: disp,offset
+  Integer, Dimension(3) :: sizes,subsizes,starts
+  Integer :: i_movie,moviecount,fh_ind
 #endif
 
 #ifdef movie_open

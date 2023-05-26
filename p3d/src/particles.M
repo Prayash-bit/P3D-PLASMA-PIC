@@ -338,7 +338,7 @@ Subroutine stepv(rv,np)
 ! basecharge and basemass are only used if mult_species is set
   basecharge = charge
   basemass = mass
-
+! omp parallel
   do i=1, np
     x = GRIDX
     y = GRIDY
@@ -410,7 +410,7 @@ Subroutine stepv(rv,np)
 #endif
 
   enddo
-
+! omp end parallel
   call stop_timer(t_stepv,n_stepv)
 End Subroutine stepv
 
@@ -887,7 +887,7 @@ Subroutine bound_rho_j(f)
   Real(kind=drk), Dimension(1:nx,  1:ny  ) :: tmpzs, tmpzr
   Logical :: non_periodic
   Integer :: x, y, z, icnt
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
+  Type(mpi_status) :: status
   Integer :: mpi_err
 
 ! delete exterior boundary layers in y
@@ -906,13 +906,13 @@ Subroutine bound_rho_j(f)
   tmpxs(0:ny+1,0:nz+1) = f(0,0:ny+1,0:nz+1)
   call MPI_Sendrecv(tmpxs,icnt,mpi_drk,nb_pe(-1,0,0),111, &
                     tmpxr,icnt,mpi_drk,nb_pe( 1,0,0),111, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(nx,0:ny+1,0:nz+1) = f(nx,0:ny+1,0:nz+1) + tmpxr(0:ny+1,0:nz+1)
 
   tmpxs(0:ny+1,0:nz+1) = f(nx+1,0:ny+1,0:nz+1)
   call MPI_Sendrecv(tmpxs,icnt,mpi_drk,nb_pe( 1,0,0),222, &
                     tmpxr,icnt,mpi_drk,nb_pe(-1,0,0),222, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(1,0:ny+1,0:nz+1) = f(1,0:ny+1,0:nz+1) + tmpxr(0:ny+1,0:nz+1)
 
 
@@ -922,13 +922,13 @@ Subroutine bound_rho_j(f)
   tmpys(1:nx,0:nz+1) = f(1:nx,0,0:nz+1)
   call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0,-1,0),333, &
                     tmpyr,icnt,mpi_drk,nb_pe(0, 1,0),333, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(1:nx,ny,0:nz+1) = f(1:nx,ny,0:nz+1) + tmpyr(1:nx,0:nz+1)
 
   tmpys(1:nx,0:nz+1) = f(1:nx,ny+1,0:nz+1)
   call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0, 1,0),444, &
                     tmpyr,icnt,mpi_drk,nb_pe(0,-1,0),444, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
 
 ! Exchange in Z-Direction
@@ -937,13 +937,13 @@ Subroutine bound_rho_j(f)
   tmpzs(1:nx,1:ny) = f(1:nx,1:ny,0)
   call MPI_Sendrecv(tmpzs,icnt,mpi_drk,nb_pe(0,0,-1),555, &
                     tmpzr,icnt,mpi_drk,nb_pe(0,0, 1),555, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(1:nx,1:ny,nz) = f(1:nx,1:ny,nz) + tmpzr(1:nx,1:ny)
 
   tmpzs(1:nx,1:ny) = f(1:nx,1:ny,nz+1)
   call MPI_Sendrecv(tmpzs,icnt,mpi_drk,nb_pe(0,0, 1),666, &
                     tmpzr,icnt,mpi_drk,nb_pe(0,0,-1),666, &
-                    MPI_COMM_WORLD,mpi_status,mpi_err)
+                    MPI_COMM_WORLD,status,mpi_err)
   f(1:nx,1:ny,1) = f(1:nx,1:ny,1) + tmpzr(1:nx,1:ny)
 
   return
@@ -984,7 +984,7 @@ Subroutine redistribute(rv,np)
 
   Integer :: i, ip, iprocs, iprocr, i_final
   Integer, Dimension(0:pex*pey*pez-1) :: ipsend, ipstart, ipsort
-  Integer, Dimension(MPI_STATUS_SIZE) :: mpi_status
+  Type(mpi_status) :: status
   Integer :: mpi_err
   Integer :: nps, npr, maxi, dest_pe, procval
   Logical :: slow_ex, again, bigjump
@@ -1041,7 +1041,6 @@ Subroutine redistribute(rv,np)
           exit
         endif
       endif
-
     enddo
 
     if (nps .eq. 0) then
@@ -1126,7 +1125,7 @@ Subroutine redistribute(rv,np)
 ! Exchange the number of particles we will send in this turn
         call MPI_Sendrecv (ipsend(iprocs),1,MPI_INTEGER,iprocs,i, &
           npr,1,MPI_INTEGER,iprocr,i,MPI_COMM_WORLD, &
-          mpi_status,mpi_err)
+          status,mpi_err)
 
 ! Exchange particle data.  rv and tag are sent separately, although it
 ! would make more sense to define a new MPI type and send them at the
@@ -1134,12 +1133,12 @@ Subroutine redistribute(rv,np)
         call MPI_Sendrecv ( &
           sendbuff%inf(:,ipstart(iprocs)+1),6*ipsend(iprocs),mpi_prk,iprocs,i, &
           recvbuff%inf,6*npr,mpi_prk,iprocr,i,MPI_COMM_WORLD, &
-          mpi_status,mpi_err)
+          status,mpi_err)
 
         call MPI_Sendrecv ( &
           sendbuff%tag(ipstart(iprocs)+1),ipsend(iprocs),mpi_integer8,iprocs,i, &
           recvbuff%tag,npr, mpi_integer8, iprocr, i, MPI_COMM_WORLD, &
-          mpi_status, mpi_err)
+          status, mpi_err)
 
 ! Check for particle buffer overflow, exit if that happens
         if (np+npr > maxparticles) then

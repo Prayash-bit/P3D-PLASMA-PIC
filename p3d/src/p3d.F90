@@ -275,7 +275,7 @@ Program p3d
   endif
 
 
-  
+
 ! **** MAIN LOOP ****
   do n=1,nsteps
     if(mod(n,steps_per_energy_out)==0) call energy()
