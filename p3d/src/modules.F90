@@ -22,12 +22,11 @@
 !------------------------------------------------------------------------------
 
 Module pe_env
+  Use mpi_f08
   Implicit None
 
-  include "mpif.h"
-
   Integer, Save :: myproc, nprocs
-  Integer, Save :: mpi_drk, mpi_prk
+  Type(mpi_datatype), Save :: mpi_drk, mpi_prk
 
   Integer,Save	:: my_pex, my_pey, my_pez
   Integer, Dimension (-1:+1,-1:+1,-1:+1), Save :: nb_pe
@@ -47,6 +46,7 @@ Contains
   Subroutine init_pe_env
     Use ran_state
     Implicit None
+
     Integer :: s_pex, s_pey, s_pez, x, y, z
     Integer :: mpi_err
     Integer :: seedarray, k
@@ -68,18 +68,18 @@ Contains
     call MPI_Comm_rank(MPI_COMM_WORLD,myproc,mpi_err)
 
     if (drk==4) then
-      mpi_drk = MPI_REAL4
+      mpi_drk = MPI_REAL
     else if(drk==8) then
-      mpi_drk = MPI_REAL8
+      mpi_drk = MPI_DOUBLE_PRECISION
     else
       if(myproc==0) write(6,*) 'Default real kind = ',drk,' unsupported'
       stop
     endif
 
     if (prk==4) then
-      mpi_prk = MPI_REAL4
+      mpi_prk = MPI_REAL
     else if(prk==8) then
-      mpi_prk = MPI_REAL8
+      mpi_prk = MPI_DOUBLE_PRECISION
     else
       if(myproc==0) write(6,*) 'Particle real kind = ',prk,' unsupported'
       stop
@@ -148,19 +148,11 @@ Contains
 
   Function totalsum(sum)
     Implicit None
-    Real(kind=drk) :: sum, sumtotal, totalsum
+    Real(kind=drk) :: sum, totalsum
     Integer :: mpi_err
-    call MPI_Allreduce(sum,sumtotal,1,mpi_drk,MPI_SUM,MPI_COMM_WORLD,mpi_err)
-    totalsum=sumtotal
+    call MPI_Allreduce(sum,totalsum,1,mpi_drk,MPI_SUM,&
+         MPI_COMM_WORLD,mpi_err)
   End Function totalsum
-
-  Function totalsumint(sum)
-    Implicit None
-    Integer :: sum, sumtotal, totalsumint
-    Integer :: mpi_err
-    call MPI_Allreduce(sum,sumtotal,1,mpi_integer,MPI_SUM,MPI_COMM_WORLD,mpi_err)
-    totalsumint = sumtotal
-  End Function totalsumint
 
   Function reducesum_logical(sum)
     ! MS: Reduction on processor 0.  This routine is obsolete, but kept for
@@ -174,18 +166,18 @@ Contains
 
   Function totalmax(data)
     Implicit None
-    Real(kind=drk) :: data, maxtotal, totalmax
+    Real(kind=drk) :: data, totalmax
     Integer :: mpi_err
-    call MPI_Allreduce(data,maxtotal,1,mpi_drk,MPI_MAX,MPI_COMM_WORLD,mpi_err)
-    totalmax=maxtotal
+    call MPI_Allreduce(data,totalmax,1,mpi_drk,MPI_MAX,&
+         MPI_COMM_WORLD,mpi_err)
   End Function totalmax
 
   Function totalmin(data)
     Implicit None
-    Real(kind=drk) :: data, mintotal, totalmin
+    Real(kind=drk) :: data, totalmin
     Integer :: mpi_err
-    call MPI_Allreduce(data,mintotal,1,mpi_drk,MPI_MIN,MPI_COMM_WORLD,mpi_err)
-    totalmin=mintotal
+    call MPI_Allreduce(data,totalmin,1,mpi_drk,MPI_MIN,&
+         MPI_COMM_WORLD,mpi_err)
   End Function totalmin
 
   Subroutine exitallpes()
@@ -464,47 +456,72 @@ Contains
 
       if (total_time .ne. 0.) then
         write(6,*) '***** time spent in subroutines (avg, max, min) ****'
-	    write(6,"(A,F9.1,A,F9.1,A,F9.1,A)") '  diagnosed time: ', total_time,' s', maxtotal_time,' s  ', mintotal_time,' s'
+        write(6,"(A,F9.1,A,F9.1,A,F9.1,A)") '  diagnosed time: ', &
+             total_time,' s', maxtotal_time,' s  ', mintotal_time,' s'
         if (t_stepfield .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") &
-                  '  stepfield:  ',t_stepfield/total_time*100.,' %',maxstepfield/total_time*100.,' %',minstepfield/total_time*100.,' %'
+          '  stepfield:  ',t_stepfield/total_time*100.,' %', &
+          maxstepfield/total_time*100.,' %',minstepfield/total_time*100.,' %'
         if (t_stepx .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") &
-	  '  stepx:      ',t_stepx/total_time*100.,' %',maxstepx/total_time*100.,' %',minstepx/total_time*100.,' %'
+	  '  stepx:      ',t_stepx/total_time*100.,' %',maxstepx/total_time*100.,&
+          ' %',minstepx/total_time*100.,' %'
         if (t_calc_rho .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_rho:   ',t_calc_rho/total_time*100.,' %',maxcalc_rho/total_time*100.,' %',mincalc_rho/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_rho:   ',&
+             t_calc_rho/total_time*100.,' %',maxcalc_rho/total_time*100.,' %',&
+             mincalc_rho/total_time*100.,' %'
         if (t_smooth_rho .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") & 
-                  '  smooth_rho: ',t_smooth_rho/total_time*100.,' %',maxsmooth_rho/total_time*100.,' %',minsmooth_rho/total_time*100.,' %'
+          '  smooth_rho: ',t_smooth_rho/total_time*100.,' %',&
+          maxsmooth_rho/total_time*100.,' %',minsmooth_rho/total_time*100.,' %'
         if (t_divergence .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") &
-                  '  divergence: ',t_divergence/total_time*100.,' %',maxdivergence/total_time*100.,' %',mindivergence/total_time*100.,' %'
+          '  divergence: ',t_divergence/total_time*100.,' %',&
+          maxdivergence/total_time*100.,' %',mindivergence/total_time*100.,' %'
         if (t_stepv .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  stepv:      ',t_stepv/total_time*100.,' %',maxstepv/total_time*100.,' %',minstepv/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  stepv:      ',&
+             t_stepv/total_time*100.,' %',maxstepv/total_time*100.,' %',minstepv/total_time*100.,' %'
         if (t_calc_j .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_j:     ',t_calc_j/total_time*100.,' %',maxcalc_j/total_time*100.,' %',mincalc_j/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_j:     ',&
+             t_calc_j/total_time*100.,' %',maxcalc_j/total_time*100.,' %',&
+             mincalc_j/total_time*100.,' %'
         if (t_calc_p .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_p:     ',t_calc_p/total_time*100.,' %',maxcalc_p/total_time*100.,' %',mincalc_p/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_p:     ',&
+             t_calc_p/total_time*100.,' %',maxcalc_p/total_time*100.,' %',&
+             mincalc_p/total_time*100.,' %'
         if (t_smooth_j .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  smooth_j:   ',t_smooth_j/total_time*100.,' %',maxsmooth_j/total_time*100.,' %',minsmooth_j/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  smooth_j:   ',&
+             t_smooth_j/total_time*100.,' %',maxsmooth_j/total_time*100.,' %',&
+             minsmooth_j/total_time*100.,' %'
         if (t_calc_e .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_e:     ',t_calc_e/total_time*100.,' %',maxcalc_e/total_time*100.,' %',mincalc_e/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  calc_e:     ',&
+             t_calc_e/total_time*100.,' %',maxcalc_e/total_time*100.,' %',&
+             mincalc_e/total_time*100.,' %'
         if (t_energy .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  energy:     ',t_energy/total_time*100.,' %',maxenergy/total_time*100.,' %',minenergy/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  energy:     ',&
+             t_energy/total_time*100.,' %',maxenergy/total_time*100.,' %',&
+             minenergy/total_time*100.,' %'
         if (t_movie .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  movie:      ',t_movie/total_time*100.,' %',maxmovie/total_time*100.,' %',minmovie/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  movie:      ',t_movie/total_time*100.,&
+             ' %',maxmovie/total_time*100.,' %',minmovie/total_time*100.,' %'
         if (t_partsort .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  partsort:   ',t_partsort/total_time*100.,' %',maxpartsort/total_time*100.,' %',minpartsort/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  partsort:   ',&
+             t_partsort/total_time*100.,' %',maxpartsort/total_time*100.,' %',&
+             minpartsort/total_time*100.,' %'
         if (t_redis .ne. 0.) &
-             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  redistrib.: ',t_redis/total_time*100.,' %',maxredis/total_time*100.,' %',minredis/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  redistrib.: ',t_redis/total_time*100.,&
+             ' %',maxredis/total_time*100.,' %',minredis/total_time*100.,' %'
         if (t_printpart .ne. 0.) &
-          write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  print_part: ',t_printpart/total_time*100.,' %',maxprintpart/total_time*100.,' %',minprintpart/total_time*100.,' %'
+             write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") '  print_part: ',t_printpart/total_time*100.,&
+             ' %',maxprintpart/total_time*100.,' %',minprintpart/total_time*100.,' %'
         if (t_stephybrid .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") &
-                  '  stephybrid: ',t_stephybrid/total_time*100.,' %',maxstephybrid/total_time*100.,' %',minstephybrid/total_time*100.,' %'
+          '  stephybrid: ',t_stephybrid/total_time*100.,' %',&
+          maxstephybrid/total_time*100.,' %',minstephybrid/total_time*100.,' %'
         if (t_step2fluid .ne. 0.) &
           write(6,"(A,F11.2,A,F11.2,A,F11.2,A)") &
-                  '  step2fluid: ',t_step2fluid/total_time*100.,' %',maxstep2fluid/total_time*100.,' %',minstep2fluid/total_time*100.,' %'
+          '  step2fluid: ',t_step2fluid/total_time*100.,' %',&
+          maxstep2fluid/total_time*100.,' %',minstep2fluid/total_time*100.,' %'
 	    write(6,*) '******************* performance ********************'
       endif
     endif
