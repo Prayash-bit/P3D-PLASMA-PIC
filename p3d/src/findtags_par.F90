@@ -194,7 +194,7 @@ Subroutine diagparticles(inchannel,elow,mass,charge,weight)
             kin_en = kin_en * massp
             if (rv%tag(i) .lt. 0) kin_en = kin_en*m_e
   	      if (massp .eq. mass .and. chargep .eq. charge) then
-	        write(chkk,"(I20,2I,7G14.6)") &
+	        write(chkk,"(I20,2I4,7G14.6)") &
   	          rv%tag(i),massp,chargep,kin_en,rv%inf(1:6,i)
               endif
           endif
