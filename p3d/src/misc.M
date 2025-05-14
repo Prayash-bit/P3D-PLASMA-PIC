@@ -42,7 +42,8 @@ Subroutine energy()
   Implicit none
 
   Integer :: i,x,y,z
-  Real(kind=drk) :: eem, ekini, ekine, eges, gamma, fact
+  Real(kind=prk) :: gamma
+  Real(kind=drk) :: eem, ekini, ekine, eges
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
 #ifdef twofluid
   Real(kind=drk), Save, Dimension(0:nx+1,0:ny+1,0:nz+1) :: jtx,jty,jtz
@@ -53,7 +54,6 @@ Subroutine energy()
 #ifdef useweights
   Real(kind=drk) :: weight
 #endif
-
   Real(kind=drk) :: rhosum,intersum,totrho,residsum
 
   call start_timer()
@@ -82,11 +82,9 @@ Subroutine energy()
   #endif
 
   #ifdef relativistic
-! MS: gamma and fact are prone to round-off error (especially for
-! ions).  But they are still better than KE = (gamma-1)mc^2.
-    gamma=1/sqrt(1-(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
-    fact=gamma**2/(gamma+1)
-    ekini=ekini+ionmass*weight*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)*fact/n_avg
+    gamma=sqrt(1+(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
+    ekini=ekini+ionmass*weight*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)&
+       /(gamma+1)/n_avg
   #else
     ekini=ekini+ionmass*weight*sum(rvi%inf(4:6,i)**2)/(2*n_avg)
   #endif
@@ -98,9 +96,9 @@ Subroutine energy()
   #endif
 
   #ifdef relativistic
-    gamma=1/sqrt(1-(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
-    fact=gamma**2/(gamma+1)
-    ekine=ekine+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)*fact/n_avg
+    gamma=sqrt(1+(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)/c_2)
+    ekine=ekine+m_e*weight*(rve%inf(4,i)**2+rve%inf(5,i)**2+rve%inf(6,i)**2)&
+       /(gamma+1)/n_avg
   #else
     ekine = ekine+m_e*weight*sum(rve%inf(4:6,i)**2)/(2*n_avg)
   #endif
@@ -135,7 +133,9 @@ Subroutine energy()
   #ifdef mult_species
     ionmass = ibits(rvi%tag(i),56,4)
   #endif
-    ekini=ekini+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/(2*n_avg)
+    gamma=sqrt(1+(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)/c_2)
+    ekini=ekini+ionmass*(rvi%inf(4,i)**2+rvi%inf(5,i)**2+rvi%inf(6,i)**2)&
+       /(gamma+1)/n_avg
   enddo
 !   total energy density
   eem=totalsum(eem)*(dx*dy*dz)/(lx*ly*lz) 
