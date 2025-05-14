@@ -38,7 +38,7 @@ Program vdist3d_par
   Real(kind=drk), Dimension(-vbin:vbin,-vbin:vbin,-vbin:vbin) :: sumfi_xyz
   Real(kind=drk), Dimension(-vbin:vbin,-vbin:vbin,-vbin:vbin) :: sumfe_xyz
   Real(kind=drk) :: tot
-
+  
   call init_pe_env()
 
 ! read filenumber, vmax and subvolume
@@ -218,6 +218,7 @@ Subroutine diagparticles(f_xyz,vmax,mass,charge,weight,inchannel)
   End type bufftype
   Type(bufftype) :: buffer
   Real(kind=drk) :: vmax,tot,xlen,ylen,zlen
+  Real(kind=prk) :: gamma,vxfrompx,vyfrompy,vzfrompz
   Integer :: np,ppe,pos,n_pes_in,ch,i,j,k,binx,biny,binz
   Integer :: mass,charge,weight,massp,chargep,weightp
   
@@ -263,13 +264,10 @@ Subroutine diagparticles(f_xyz,vmax,mass,charge,weight,inchannel)
       if (rv%inf(1,i) .ge. xmin*lx .and. rv%inf(1,i) .le. xmax*lx .and. &
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
-        binx=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
-        biny=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
-        binz=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))
 
-! If weights are defined then perhaps refine search by weight.                           
-! Include particles only if weight is -1 (i.e., no weight refining) or                   
-! weight equals weightp.                                                                 
+! If weights are defined then perhaps refine search by weight.     
+! Include particles only if weight is -1 (i.e., no weight refining) or
+! weight equals weightp.
 #ifdef useweights
         weightp = 250-ibits(rv%tag(i),48,8)
         if (weight .eq. -1 .or. weightp .eq. weight) then
@@ -278,7 +276,21 @@ Subroutine diagparticles(f_xyz,vmax,mass,charge,weight,inchannel)
           massp = ibits(rv%tag(i),56,4)
           if (massp .eq. mass .and. chargep .eq. charge) then
 
-            if (abs(binx) .le. vbin .and. abs(biny) .le. vbin .and. abs(binz) .le. vbin) &
+#ifdef relativistic
+            gamma = sqrt(1+ (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+#else
+            gamma = 1.
+#endif
+            vxfrompx = rv%inf(4,i)/gamma
+            vyfrompy = rv%inf(5,i)/gamma
+            vzfrompz = rv%inf(6,i)/gamma
+
+            binx=int(abs(vxfrompx)/vmax*vbin+0.5)*sign(real(1.0,prk),vxfrompx)
+            biny=int(abs(vyfrompy)/vmax*vbin+0.5)*sign(real(1.0,prk),vyfrompy)
+            binz=int(abs(vzfrompz)/vmax*vbin+0.5)*sign(real(1.0,prk),vzfrompz)
+
+            if (abs(binx) .le. vbin .and. abs(biny) .le. vbin .and. &
+                 abs(binz) .le. vbin) &
                 f_xyz(binx,biny,binz)=f_xyz(binx,biny,binz)+weight
 
           endif
