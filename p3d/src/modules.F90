@@ -17,6 +17,14 @@
 #define extra_ran_seed 0
 #endif
 
+! assign unique number to each set of boundary conditions
+! MS: For now only klein is used below.
+#define periodic 0
+#define gem_reconnection 1
+#define gem_3d 2
+#define klein 3
+
+
 !------------------------------------------------------------------------------
 !           standard PE related information, global sum/min/max
 !------------------------------------------------------------------------------
@@ -72,7 +80,7 @@ Contains
     else if(drk==8) then
       mpi_drk = MPI_DOUBLE_PRECISION
     else
-      if(myproc==0) write(6,*) 'Default real kind = ',drk,' unsupported'
+      if(myproc==0) write(6,*) 'Default real kind = ',drk,' should be 4 or 8'
       stop
     endif
 
@@ -81,7 +89,7 @@ Contains
     else if(prk==8) then
       mpi_prk = MPI_DOUBLE_PRECISION
     else
-      if(myproc==0) write(6,*) 'Particle real kind = ',prk,' unsupported'
+      if(myproc==0) write(6,*) 'Particle real kind = ',prk,' should be 4 or 8'
       stop
     endif
 
@@ -89,9 +97,30 @@ Contains
     my_pey = Mod(myproc,pex*pey)/pex
     my_pez = myproc/(pex*pey)
     do x=-1,1; do y=-1,1; do z=-1,1
-      nb_pe(x,y,z) = &
-             s_pex(my_pex+x)+pex*s_pey(my_pey+y)+(pex*pey)*s_pez(my_pez+z)
+       nb_pe(x,y,z) = &
+         s_pex(my_pex+x)+pex*s_pey(my_pey+y)+(pex*pey)*s_pez(my_pez+z)
     enddo; enddo; enddo
+
+!MS: Shifted Klein processor map.  At the top and bottom boundaries a
+!processor maps to a counterpart shifted by pex/2 processors in the
+!horizontal direction.
+#if (boundary_condition == klein)
+    if (my_pey == 0) then
+      do x=-1,1; do z=-1,1
+        nb_pe(x,-1,z) = &
+          s_pex((pex/2-1)-(my_pex+x))+pex*s_pey(my_pey-1)+ &
+             (pex*pey)*s_pez(my_pez+z)
+      enddo; enddo
+    endif
+
+    if (my_pey == pey-1) then
+      do x=-1,1; do z=-1,1
+        nb_pe(x,1,z) = &
+          s_pex((pex/2-1)-(my_pex+x))+pex*s_pey(my_pey+1)+ &
+            (pex*pey)*s_pez(my_pez+z)
+      enddo; enddo
+    endif
+#endif
 
 !   Nearest neighbors in 1-D, not including the processor itself
     alt_nb = (/ reshape(nb_pe(:,:,-1),(/9/)), &
@@ -141,7 +170,8 @@ Contains
 ! routine.)
 ! MS: Added extra_ran_seed to param file to allow user to change, if
 !  desired.
-    seedarray = myproc*12345+myproc*myproc+54321 + extra_ran_seed
+! MS: The myproc*myproc term adds little, at least for myproc < 12345.
+    seedarray = myproc*12345 + myproc*myproc + 54321 + extra_ran_seed
     call ran_seed(sequence=seedarray)
     return
   End Subroutine init_pe_env
