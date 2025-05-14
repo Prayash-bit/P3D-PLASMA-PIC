@@ -8,12 +8,13 @@
 # -p: queues, options include debug, regular, premium, and low
 # -n: number of cores
 # -t: maximum wallclock time in form HH:MM:SS
-#SBATCH --hint=nomultithread
 #SBATCH -p debug
 # The number of cores must also be set in the srun line at the bottom.
 #SBATCH -n 32
 #SBATCH -t 00:10:00
-#SBATCH -C haswell
+#SBATCH -C cpu
+#SBATCH -A mp217
+#SBATCH -c 2
 #SBATCH --mail-type=begin,end,fail
 
 set ROOT=$HOME/P3D-PLASMA-PIC/p3d
@@ -33,6 +34,20 @@ switch (`echo $NERSC_HOST`)
 # for cpp
     setenv PATH "$PATH":/lib
     set MAKEFILE=makefile-cori
+    breaksw
+  case perlmutter:
+    echo "Running on perlmutter."
+    set RUNROOT=$SCRATCH
+    set MACH=perlmutter
+    set MAKEFILE=makefile-perlmutter
+
+# According to https://docs.nersc.gov/environment/lmod/ this line is
+# necessary for tcsh users on perlmutter.
+    source $LMOD_PKG/init/csh
+# The default version as of April 2023, 11.2.0, causes much badness in
+# conjunction with "Use mpi_f08".  Moving to a later version fixes the
+# issue.
+#    module load gcc/12.2.0
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
@@ -56,10 +71,10 @@ endsw
 # in "ishft(nint(250-a,8),48)".  If useweights is not set in the param
 # file these values are ignored.
 
-# RUN is the name of the param file used to produce the dump files.                         
-# That param file must be in $SCRATCH/staging/$FILEDIR, which is the                        
-# natural place since it was moved there with the dump files at the                         
-# end of the run.  If no value is given for $FILEDIR, the default is                        
+# RUN is the name of the param file used to produce the dump files.
+# That param file must be in $SCRATCH/staging/$FILEDIR, which is the
+# natural place since it was moved there with the dump files at the
+# end of the run.  If no value is given for $FILEDIR, the default is
 # taken to be $RUN.       
 
 set REUSE=0
@@ -78,7 +93,7 @@ set CHARGEE=1
 set WEIGHTI=-1
 set WEIGHTE=-1
 
-set RUN=pui014
+set RUN=gem
 set FILE=001
 set FILEDIR=
 
