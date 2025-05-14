@@ -90,10 +90,9 @@ Subroutine initialize()
 !    b1x(x,y,z)=b1x(x,y,z)-psi0*pi1/ly*cos(pi2*gx(x)/lx)*cos(pi1*gy(y)/ly)
 !    b1y(x,y,z)=b1y(x,y,z)-psi0*pi2/lx*sin(pi2*gx(x)/lx)*sin(pi1*gy(y)/ly)
      b1y(x,y,z)=b1y(x,y,z)-psi0*pi2/lx*sin(pi2*gx(x)/lx)
-   enddo; enddo; enddo
-
-!this updates the ghost_cells x=0,x=nx+1,...
+  enddo; enddo; enddo
   call bound_b(b1x,b1y,b1z)
+
   do z=1,nz; do y=1,ny; do x=1,nx
     curl_x(x,y,z)=(b1z(x,y+1,z)-b1z(x,y-1,z))/(2.*dy)- &
                   (b1y(x,y,z+1)-b1y(x,y,z-1))/(2.*dz) 
@@ -103,7 +102,6 @@ Subroutine initialize()
                   (b1x(x,y+1,z)-b1x(x,y-1,z))/(2.*dy)
   enddo; enddo; enddo
   call bound_j(curl_x,curl_y,curl_z)
-
 
   np_i=0; np_e=0
 ! load particles, both background and current sheet
