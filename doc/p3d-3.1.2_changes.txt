@@ -1,0 +1,64 @@
+Version 3.1.2 of p3d
+
+**************************
+
+Structure
+
+The biggest change is the move from a particle representation in
+(position, velocity space) -- hence the variables named rvi and rve --
+to a representation in (position, specific momentum = gamma*v) space,
+where gamma is the usual Lorentz factor.  In the latter formulation
+calculations are much less prone to errors associated with approaching
+c.  In velocity space, gamma = 1/sqrt(1-v^2/c^2) and so when v gets
+very close to c the radicand can be 0 or even negative.  In momentum
+space gamma = sqrt(1+p^2/c^2), which behaves much nicer.
+
+The changes in this version preserve backwards compatibility as much
+as possible.  Variable names remain the same (perhaps confusingly for
+rvi and rve) and the outputs of the vdist routines are in velocity
+space.  However, the algorithm in particles.M, the calculation of the
+energy in misc.M, and the outputs of the distribution function
+generators in initmisc.F90 have been modified to give momenta and not
+velocities.  One possible issue: The veloadd routine assumes that
+velocities are being fed into it and not momenta.  Old init routines
+may not realize that.
+
+On a pleasant note, the changes seem to have made the code 5-10%
+faster on test runs, with the speedup in the stepv routine more than
+counter-acting a minor slowdown in stepx.
+
+**************************
+
+Various small bugs and inelegancies have been fixed for this version.
+These include:
+
+1. The header of the various exvdist files were not correct for
+perlmutter in the last release.  They have been updated.
+
+2. The option for Klein boundaries have been added (see the Xia and
+Swisdak paper).  These only work in 2x3v simulations.
+
+3. Compiler complaints meant thet findtags_par.F90 needed a "2I" in a
+write command changed to a "2I8" or "2I4".
+
+4. exvdist_par (and others) now have the capability of using a param
+file of one name (e.g., param_foo) in an arbitrarily name directory
+(e.g., $SCRATCH/bar/staging).  In addition these files have been
+standardized, with a future aim of perhaps moving many of the common
+features to a single file.
+
+**************************
+
+Future Development
+
+Going forward, the idea will be that the master branch will only be
+modified for releases.  (The git branching model to be used is from
+https://nvie.com/posts/a-successful-git-branching-model/.)  All
+changes will be made on development branches that can then be merged
+into master when a new release is ready.  The numbering system will,
+to the extent possible, follow the Semantic Versioning described at
+https://semver.org/.
+
+
+
+
