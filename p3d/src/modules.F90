@@ -241,9 +241,11 @@ Module partfield
 !     MS: heatflux: components of heat flux vector
 
 ! Define the derived datatype for the rve and rvi arrays. 6 columns
-! (the position/velocity values) are real, and the 7th (tag) is an
-! integer. It has to be kind=8 because we often have more than 2^32
-! particles.
+! (the position/specific momentum values) are real, and the 7th (tag)
+! is an integer.  The latter has to be kind=8 because we often have
+! more than 2^32 particles.
+! NOTE: rvi and rve are now in (specific) MOMENTUM space and not
+! VELOCITY space.
   Type rvtype
     Real(kind=prk), Dimension(6,maxparticles) :: inf
     Integer(kind=8), Dimension(maxparticles) :: tag
@@ -258,13 +260,9 @@ Module partfield
 ! Number of particles on PE
   Integer, Save :: np_e, np_i
 
-! Comment out when using Seaborg data
-  Real(kind=drk), Save :: t, n_avg
-! uncomment when using Seaborg data
-!  Double Precision, Save :: t, n_avg
 ! global time, number of particles per grid point (one species) according to
 ! normalization (n_avg=n0*dx*dy*dz)
-
+  Real(kind=drk), Save :: t, n_avg
 #endif
 
 #ifdef hybrid
