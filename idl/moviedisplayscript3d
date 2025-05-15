@@ -1,0 +1,190 @@
+print,'Enter desired plot type.'
+print,'(1 for grey scale, 2 for cuts, 3 for PNG output)'
+read, type
+type = fix(type)
+
+; grey scale plot
+IF type eq 1 THEN BEGIN
+  typef = size(f,/type)
+; If we scaled the data (despite being told not to), scale it back If
+; it is byte data, ignore.  If it is an integer and double_byte was
+; set (these should always be true together) do one option, if it is
+; real, do the final option.
+  IF (typef eq 1) THEN BEGIN
+  ENDIF ELSE IF (typef eq 2 and double_byte ne 0) THEN BEGIN
+      FOR k = 0,nplots-1 DO BEGIN
+          f(*,*,k) =  (f(*,*,k) +32768.)*255./65535.
+      ENDFOR
+      f = byte(f)
+  ENDIF ELSE IF (typef eq 4) THEN BEGIN
+      FOR k = 0,nplots-1 DO BEGIN
+          f(*,*,k) =  (f(*,*,k) - minmax(0,k))*255./(minmax(1,k)-minmax(0,k))
+      ENDFOR
+      f = byte(f)
+  ENDIF ELSE BEGIN
+      print,'Uh-oh, Spaghetti-Os.'
+  ENDELSE
+
+  f=congrid(temporary(f),win1,win2,nplots,/minus_one,/center,cubic=-0.5,interp=2) 
+  CASE planetype of 
+    1: BEGIN
+      xv = congrid(xv(nx1:nx2),win1)
+      yv = congrid(yv(ny1:ny2),win2)      
+    END
+    2: BEGIN
+      yv = congrid(yv(ny1:ny2),win1)
+      zv = congrid(zv(nz1:nz2),win2)            
+    END
+    3: BEGIN
+      xv = congrid(xv(nx1:nx2),win1)
+      zv = congrid(zv(nz1:nz2),win2)            
+    END    
+  ENDCASE
+  window,0,xsize=win1,ysize=win2 
+  xinteranimate,set=[win1,win2,nplots],track=1
+  FOR k = 0,nplots-1 DO BEGIN
+    CASE planetype of
+      1: if (!version.release ge '5.4') then image2,f(*,*,k),xv,yv,title='' $
+      else image2_53,f(*,*,k),xv,yv,title='file'
+      2: if (!version.release ge '5.4') then image2,f(*,*,k),yv,zv,title='' $
+      else image2_53,f(*,*,k),yv,zv,title='file'
+      3: if (!version.release ge '5.4') then image2,f(*,*,k),xv,zv,title='' $
+      else image2_53,f(*,*,k),xv,zv,title='file'
+    ENDCASE
+    xinteranimate,frame=k,window=0
+    kstr = strcompress(k,/remove_all)
+; To output a PNG files, uncomment the next two lines.
+;    pngname = strcompress(kstr+'.png')
+;    write_png,pngname,tvrd(),red,green,blue
+     print,k
+  ENDFOR
+   xinteranimate,10
+;  xinteranimate,20,/keep_pixmaps
+ENDIF
+
+;**********************************
+; cut:
+IF type eq 2 THEN BEGIN
+  print,'Enter 0 for a horizontal cut, 1 for a vertical cut.'
+  read,cutdir
+  IF (cutdir eq 0) THEN BEGIN
+    CASE planetype of
+      1: BEGIN
+        print,'Enter the data value (not gridpoint) at which to make the cut.'
+        print,'Value muxt be >min_y and <max_y.'
+        read,yval
+        cutpoint = fix(moviefval(yv,yval)-ny1)
+        window,0,xsize=win1,ysize=win2
+        xinteranimate,set=[win1,win2,nplots],track=1
+        FOR k=0,nplots-1 DO BEGIN
+          plot,xv(nx1:nx2),f(*,cutpoint,k),xstyle=1,ystyle=1,$
+            yr=[min(f(*,cutpoint,*)),max(f(*,cutpoint,*))]
+          xinteranimate,frame=k,window=0
+        ENDFOR
+      END
+      2: BEGIN
+        print,'Enter the data value (not gridpoint) at which to make the cut.'
+        print,'Value muxt be >min_z and <max_z.'
+        read,zval
+        cutpoint = fix(moviefval(zv,zval)-nz1)
+        window,0,xsize=win1,ysize=win2
+        xinteranimate,set=[win1,win2,nplots],track=1
+        FOR k=0,nplots-1 DO BEGIN
+          plot,yv(ny1:ny2),f(*,cutpoint,k),xstyle=1,ystyle=1,$
+            yr=[min(f(*,cutpoint,*)),max(f(*,cutpoint,*))]
+          xinteranimate,frame=k,window=0
+        ENDFOR       
+      END
+      3: BEGIN
+        print,'Enter the data value (not gridpoint) at which to make the cut.'
+        print,'Value muxt be >min_z and <max_z.'
+        read,zval
+        cutpoint = fix(moviefval(zv,zval)-nz1)
+        window,0,xsize=win1,ysize=win2
+        xinteranimate,set=[win1,win2,nplots],track=1
+        FOR k=0,nplots-1 DO BEGIN
+          plot,xv(nx1:nx2),f(*,cutpoint,k),xstyle=1,ystyle=1,$
+            yr=[min(f(*,cutpoint,*)),max(f(*,cutpoint,*))]
+          xinteranimate,frame=k,window=0
+        ENDFOR              
+      END
+    ENDCASE
+    xinteranimate,20,/keep_pixmaps
+  ENDIF ELSE BEGIN
+    CASE planetype of
+      1: BEGIN
+        print,'Enter the data value (not gridpoint) at which to make the cut.'
+        print,'Value muxt be >min_x and <max_x.'
+        read,xval
+        cutpoint = fix(moviefval(xv,xval)-nx1)  
+        window,0,xsize=win1,ysize=win2
+        xinteranimate,set=[win1,win2,nplots],track=1
+        FOR k=0,nplots-1 DO BEGIN
+          plot,yv(ny1:ny2),f(cutpoint,*,k),ystyle=1,xstyle=1,$
+            yr=[min(f(cutpoint,*,*)),max(f(cutpoint,*,*))]
+          xinteranimate,frame=k,window=0
+        ENDFOR 
+      END
+      2: BEGIN
+        print,'Enter the data value (not gridpoint) at which to make the cut.'
+        print,'Value muxt be >min_y and <max_y.'
+        read,yval
+        cutpoint = fix(moviefval(yv,yval)-ny1)  
+        window,0,xsize=win1,ysize=win2
+        xinteranimate,set=[win1,win2,nplots],track=1
+        FOR k=0,nplots-1 DO BEGIN
+          plot,zv(nz1:nz2),f(cutpoint,*,k),ystyle=1,xstyle=1,$
+            yr=[min(f(cutpoint,*,*)),max(f(cutpoint,*,*))]
+          xinteranimate,frame=k,window=0
+        ENDFOR 
+      END        
+      3: BEGIN
+        print,'Enter the data value (not gridpoint) at which to make the cut.'
+        print,'Value muxt be >min_x and <max_x.'
+        read,xval
+        cutpoint = fix(moviefval(xv,xval)-nx1)  
+        window,0,xsize=win1,ysize=win2
+        xinteranimate,set=[win1,win2,nplots],track=1
+        FOR k=0,nplots-1 DO BEGIN
+          plot,zv(nz1:nz2),f(cutpoint,*,k),ystyle=1,xstyle=1,$
+            yr=[min(f(cutpoint,*,*)),max(f(cutpoint,*,*))]
+          xinteranimate,frame=k,window=0
+        ENDFOR 
+      END        
+      ENDCASE
+    xinteranimate,20,/keep_pixmaps
+  ENDELSE
+ENDIF
+
+; PNG plots
+IF type eq 3 THEN BEGIN
+
+; Color, if wanted
+  loadct,3
+  tvlct,red,green,blue,/get
+  rr = reverse(red)
+  gg = reverse(green)
+  bb = reverse(blue)
+  tvlct,rr,gg,bb
+
+; Z buffer is much faster as it's internal memory and so doesn't have
+; to go over SSH connection.
+  set_plot,'Z'
+; Need to play with interplay of set_resolution and aspect
+  device,Z_Buffer=0,Set_Resolution=[4096,2048]
+  FOR k = 0,nplots-1 DO BEGIN
+; Put whatever fancy commands are wanted here --- color bars, symbol
+; size, and so on
+    image2,transpose(f(*,*,k)),40.*zv,40.*yv,xtitle='z/de',ytitle='y/de',title='z Electron Current Density',yticks=2
+    kstr = strcompress(k+12,/remove_all)
+    pngname = strcompress(kstr+'.png')
+    write_png,pngname,tvrd(),rr,gg,bb
+
+; Black and white version
+;    write_png,pngname,tvrd()
+ENDFOR
+  set_plot,'X'
+ENDIF
+
+
+
