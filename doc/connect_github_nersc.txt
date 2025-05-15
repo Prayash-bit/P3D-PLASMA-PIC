@@ -1,0 +1,37 @@
+How to get the code on github connected to a NERSC account.  This
+description has been slightly modified from text appearing at the end
+of p3d-3.0_changes.txt and browkn out separately for easy reference.
+
+1. On NERSC, generate an ssh public key: (a) Type ssh-keygen (and hit
+enter whenever asked a question), (b) Add the following to
+~/.ssh/config
+
+Host github.com
+  IdentityFile ~/.ssh/id_rsa
+
+2. After getting an account on github either Mike Shay or Marc Swisdak
+can invite you to the spudam repository.
+
+3. On github, add the contents of ~/.ssh/id_rsa.pub to the ssh keys in
+your github account. (Click on your user symbol in the upper right,
+then Settings, and "SSH and GPG keys".  Click "New SSH key", name the
+key under title, and add the contents of ~/.ssh/id_rsa.pub to the box
+labeled "Key"),
+
+4. Still on github, go to spudam/P3D-PLASMA-PIC and fork the
+repository (click "Fork", but you can also see
+https://help.github.com/articles/fork-a-repo).
+
+5. Back on NERSC, clone your forked repository by running the command
+"git clone git@github.com:(username)/P3D-PLASMA-PIC.git" where
+(username) is your NERC username.  This should produce a local version
+of the code.  In order to keep linked to the main code repository, it
+should be added as an upstream reference "git remote add upstream
+git@github.com:spudam/P3D-PLASMA-PIC.git"
+
+
+At this point it's possible to make changes, push code up to the
+remote (i.e., github version) of your forked repository or pull down
+changes from the upstream repository (spudam) or from your forked
+version.  Since this is not a git tutorial details are best left to
+the many, many references available on the Web.
