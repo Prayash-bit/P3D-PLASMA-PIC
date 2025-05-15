@@ -123,52 +123,54 @@ ry = yo + findgen(ybin+1)/ybin*ylen
 rz = zo + findgen(zbin+1)/zbin*zlen
 
 print,'*************************************'
-print,'Enter the number of the desired distribution function.'
+print,'Enter the # of the df to plot or 0 for none.'
 print,'1. Ion xy (xyi)   2. Ion xz (xzi)   3. Ion yz (yzi)'
 print,'4. Elec. xy (xye)   5. Elec. xz (xze)   6. Elec. yz (yze)'
 read,dfunc
 dfunc=fix(dfunc)
 
-print
-print,'*************************************'
-print,'What type of plot?'
-print,'1. Greyscale   2. Contour'
-read,ptype
-ptype=fix(ptype)
+IF (dfunc ne 0) THEN BEGIN
 
-CASE dfunc OF
-  1: arr = xyi
-  2: arr = xzi
-  3: arr = yzi
-  4: arr = xye
-  5: arr = xze
-  6: arr = yze 
-  ELSE: BEGIN
-    print,'What we have here is a failure to communicate.'
-    stop
-  ENDELSE
-ENDCASE
+  print
+  print,'*************************************'
+  print,'What type of plot?'
+  print,'1. Greyscale   2. Contour'
+  read,ptype
+  ptype=fix(ptype)
+
+  CASE dfunc OF
+    1: arr = xyi
+    2: arr = xzi
+    3: arr = yzi
+    4: arr = xye
+    5: arr = xze
+    6: arr = yze 
+    ELSE: BEGIN
+      print,'What we have here is a failure to communicate.'
+      stop
+    ENDELSE
+  ENDCASE
  
-IF (dfunc le 3) THEN axis = xi ELSE axis = xe
+  IF (dfunc le 3) THEN axis = xi ELSE axis = xe
 
-CASE ptype OF
-  1: BEGIN
-    image2,arr,axis,axis, /aspect, title=vdext 
+  CASE ptype OF
+    1: BEGIN
+      image2,arr,axis,axis, /aspect, title=vdext 
    
-  END
-  2: BEGIN
+    END
+    2: BEGIN
   
-    contour,arr,axis,axis,nlevels=200, title=vdext 
+      contour,arr,axis,axis,nlevels=200, title=vdext 
   END
 
 
-ENDCASE
-
+  ENDCASE
+ENDIF
+  
 print,'***************************************'
 print,''
-print,'** Find position-velocity distributions: xvxi,xvxe,yvyi,etc by > help.'
-print,'** position axes are rx,ry,rz; velocity axes: xi,xe'
-print,'** for e.g., > contour, xvxe,rx,xe, nlevels=100'
+print,'** Position-velocity distributions: xvxi, xvxe, yvyi, etc.'
+print,'** Position axes are rx,ry,rz; velocity axes: xi,xe'
 print,''
 print,'****************************************'    
 

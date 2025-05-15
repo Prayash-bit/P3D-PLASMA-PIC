@@ -11,8 +11,15 @@ vdfile = 'vdgyro.'+vdfile
 ; Strip out the number of velocity bins by counting the lines in the
 ; file, subtracting off the lines containing other stuff.
 spawn,'cat '+vdfile+' | wc -l',nbins
-;nbins = (fix(nbins(0))-18)/6+1
-nbins = (long(nbins(0))-28)/14+1
+; Check to see if this version uses particle weights.  This will
+; accommodate both versions of vd.* files.
+spawn,'grep '+'weighti '+vdfile+' | wc -l',boolweight
+if fix(boolweight[0]) then begin
+   nbins = (long(nbins(0))-21)/14
+endif else begin
+   nbins = (long(nbins(0))-15)/14+1
+endelse
+
 
 string=''
 close,1
@@ -35,8 +42,14 @@ readf,1,string
 print,strcompress(string)
 vebyc = float(strmid(string,strpos(string,':')+1,80))
 
-readf,1,string
-readf,1,string
+if fix(boolweight[0]) then begin
+   for i = 1,8 do begin
+      readf,1,string
+   endfor
+endif else begin
+  readf,1,string
+  readf,1,string 
+endelse
 
 ; Read the distribution functions
 ivpardist = fltarr(2,2*nbins-1)
