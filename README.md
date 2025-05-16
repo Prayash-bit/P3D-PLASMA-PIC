@@ -1,3 +1,12 @@
+Note: A detailed list of changes and instructions for connecting
+github to NERSC are in the doc/ directory.
+
+
+05/16/2025: Releasing version 3.1.2.  The biggest change is that
+particles are now moving in (position, specific momentum = gamma*v)
+space rather than (position, velocity) space.  See
+doc/p3d-3.1.2_changes.txt for details.
+
 05/26/2023: Releasing version 3.1.1.  The big change is the move to
 perlmutter which required changes to accommodate the more finicky GNU
 compiler.  And, of course, there are the usual addition and bugfixes.

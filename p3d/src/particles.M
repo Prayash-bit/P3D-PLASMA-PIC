@@ -16,7 +16,8 @@
 #define periodic 0
 #define gem_reconnection 1
 #define gem_3d 2
-
+#define klein 3
+  
 ! Calculate the grid point below/to the left of a particle.
 define(GRIDX,&
     `#'ifdef qspline
@@ -220,6 +221,7 @@ Subroutine stepx(rv,np,printtag)
   Implicit none
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=prk) :: gamma
   Integer :: np,i,ix,iy,iz,j
   Logical :: non_periodic,printtag
 
@@ -234,15 +236,30 @@ Subroutine stepx(rv,np,printtag)
   call bound_particle(ix,iy,iz)
 
   do i=1, np
-    rv%inf(1:3,i)=rv%inf(1:3,i)+0.5*(dt)*rv%inf(4:6,i)
-					 
+    gamma = sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+    rv%inf(1:3,i)=rv%inf(1:3,i)+0.5*(dt)*rv%inf(4:6,i)/gamma
+
 ! Deal with the y boundary.  Either wrap particles (if periodic) 
 ! or reflect from the walls.  If exactly at ly in latter case, move 
 ! slightly away from boundary to prevent particle from being moved
 ! to y=0.
 #if (boundary_condition == periodic)
     if(rv%inf(2,i)<0. .or. rv%inf(2,i)>=ly) &
-    		      rv%inf(2,i)=mod(rv%inf(2,i)+ly,real(ly,prk))
+       rv%inf(2,i)=mod(rv%inf(2,i)+ly,real(ly,prk))
+
+#elif (boundary_condition == klein)
+    if(rv%inf(2,i)<0. .or. rv%inf(2,i)>=ly) &
+       rv%inf(2,i)=mod(rv%inf(2,i)+ly,real(ly,prk))
+    if(rv%inf(1,i) .ge. lx/2) then
+      rv%inf(1,i) = lx - rv%inf(1,i) + lx/2
+    else
+      rv%inf(1,i) = lx - rv%inf(1,i) -  lx/2
+    endif 
+
+      rv%inf(4,i)=-1*rv%inf(4,i)
+!      rv%inf(6,i)=1*rv%inf(6,i)
+     rv%inf(6,i)=-1*rv%inf(6,i)
+    endif
 #else
     do while(rv%inf(2,i) .lt. 0. .or. rv%inf(2,i) .ge. ly)
       if (rv%inf(2,i) .lt. 0.) then
@@ -367,17 +384,17 @@ Subroutine stepv(rv,np)
     bz = FROMGRIDTEMPLATE(b1z)
     bz = bz*(dt)/(2*mass)*charge
 
-#ifdef relativistic
-! Calculate gamma for all particles at once.
-    gamma = 1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
-#else
-    gamma = 1.
-#endif
+!#ifdef relativistic
+!! Calculate gamma for all particles at once.
+!    gamma = sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+!#else
+!    gamma = 1.
+!#endif
 		    
 ! first half of electric impulse
-    rv%inf(4,i) = gamma*rv%inf(4,i) + ex
-    rv%inf(5,i) = gamma*rv%inf(5,i) + ey
-    rv%inf(6,i) = gamma*rv%inf(6,i) + ez
+    rv%inf(4,i) = rv%inf(4,i) + ex
+    rv%inf(5,i) = rv%inf(5,i) + ey
+    rv%inf(6,i) = rv%inf(6,i) + ez
 
 ! magnetic rotation, matrix A: transpose a1, inverse a2/a
 #ifdef relativistic
@@ -403,11 +420,11 @@ Subroutine stepv(rv,np)
     rv%inf(5,i) = rv%inf(5,i) + ey
     rv%inf(6,i) = rv%inf(6,i) + ez
 
-#ifdef relativistic
-! convert relativistic momentum back into velocity
-    gamma = sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
-    rv%inf(4:6,i) = rv%inf(4:6,i)/gamma
-#endif
+!#ifdef relativistic
+!! convert relativistic momentum back into velocity
+!    gamma = sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+!    rv%inf(4:6,i) = rv%inf(4:6,i)/gamma
+!#endif
 
   enddo
 ! omp end parallel
@@ -516,6 +533,7 @@ Subroutine calc_j(rv,np,charge,mass,reset)
   Type(rvtype) :: rv
   Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
   Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, xpr, xpl, ypr, ypl, zpr, zpl
+  Real(kind=drk) :: gamma
   Integer :: np,i,x,y,z,mcx,mcy,mcz
   Logical :: reset
   Real(kind=drk), Dimension(3) :: aux
@@ -559,7 +577,12 @@ Subroutine calc_j(rv,np,charge,mass,reset)
       x = GRIDX
       y = GRIDY
       z = GRIDZ
-      aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
+#ifdef relativistic
+      gamma = sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+#else
+      gamma = 1.
+#endif
+      aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)/gamma
 
       TOGRIDTEMPLATE(`curden(',charge*weight*aux(:),`,:)')
 
@@ -576,9 +599,14 @@ Subroutine calc_j(rv,np,charge,mass,reset)
 #endif
   enddo
 ! transfer current in boundary layer to adjacent PEs
+#if (boundary_condition == klein)
+  call bound_rho_j_alt(curden(:,:,:,1))
+  call bound_rho_j_alt(curden(:,:,:,3))
+#else
   call bound_rho_j(curden(:,:,:,1))
-  call bound_rho_j(curden(:,:,:,2))
   call bound_rho_j(curden(:,:,:,3))
+#endif
+  call bound_rho_j(curden(:,:,:,2))
 
   call stop_timer(t_calc_j,n_calc_j)
 End Subroutine calc_j
@@ -719,24 +747,24 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
                rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
 ! For relativistically correct pressure, gamma is needed
 #ifdef relativistic
-      gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+      gamma=sqrt(1+(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
 #else
       gamma = 1.
 #endif
 
-      TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
+      TOGRIDTEMPLATE(`pressure(',mass*weight*aux(:)/gamma,`,:)')
 
 ! Calculate the fluid velocity and momentum.  To be subtracted off below.
 ! Note that "velocity" is actually "density*velocity", etc.
       aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
     
-      TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
-      TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+      TOGRIDTEMPLATE(`momentum(',mass*weight*aux2(:),`,:)')
+      TOGRIDTEMPLATE(`velocity(',weight*aux2(:)/gamma,`,:)')
       TOGRIDTEMPLATE(`density(',weight*1.,`)')
 
 #ifdef heatfluxmovies
       aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
-      TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
+      TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:)/gamma**2,`,:)')
 #endif
  
       if ((mpx.ne.0) .or. (mpy.ne.0) .or. (mpz.ne.0)) then
@@ -749,13 +777,13 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 ! terms includes the charge.
           aux = aux*(/ mpx*mpx,mpy*mpy,mpz*mpz,mpx*mpy,mpy*mpz,mpx*mpz /)
           aux2 = aux2*(/ mpx,mpy,mpz /)
-          TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
-          TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
-	  TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+          TOGRIDTEMPLATE(`pressure(',mass*weight*aux(:)/gamma,`,:)')
+          TOGRIDTEMPLATE(`momentum(',mass*weight*aux2(:),`,:)')
+	  TOGRIDTEMPLATE(`velocity(',weight*aux2(:)/gamma,`,:)')
           TOGRIDTEMPLATE(`density(',weight,`)')
 #ifdef heatfluxmovies
           aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
-          TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
+          TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:)/gamma**2,`,:)')
 #endif
         endif
       endif
@@ -766,6 +794,12 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
 ! transfer pressure in boundary layer to adjacent PEs
 ! Keep old, misleading routine name for historical continuity.
+
+! Note that Klein boundaries are likely incorporated incorrectly here.
+! The reversal f some velocity components across the y boundary means
+! that (I think) some of the off-diagonal pressures, the momentum and
+! velocity should use bound_rho_j_alt.  But since pressure is just a
+! diagnostic, the possible error is small.
   do i = 1,3
     call bound_rho_j(pressure(:,:,:,i))
     call bound_rho_j(pressure(:,:,:,i+3))
@@ -800,7 +834,6 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 
 ! Finally, the heatflux calculation is not relativistically correct
 ! (the pressure calculation is).  
-
   if (.not. stress_tensor) then
 
 ! Convert the equivalent of the heat flux stress tensor to the heat flux 
@@ -869,6 +902,7 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
   call stop_timer(t_calc_p,n_calc_p)
 End Subroutine calc_p
 
+      
 !-----------------------------------------------------------------------------
 !                         3D-boundary condition
 !-----------------------------------------------------------------------------
@@ -887,6 +921,109 @@ Subroutine bound_rho_j(f)
   Real(kind=drk), Dimension(1:nx,  1:ny  ) :: tmpzs, tmpzr
   Logical :: non_periodic
   Integer :: x, y, z, icnt
+  Type(mpi_status) :: status
+  Integer :: mpi_err
+  Integer :: i,j
+		    
+! delete exterior boundary layers in y
+  if (non_periodic()) then
+    if (my_pey==0) then
+      do z=0,nz+1; do x=0,nx+1; f(x,0,z)=0.; enddo; enddo
+    endif
+    if (my_pey==pey-1) then
+      do z=0,nz+1; do x=0,nx+1; f(x,ny+1,z)=0.; enddo; enddo
+    endif
+  endif
+
+! Exchange in X-Direction
+  icnt = (ny+2)*(nz+2)
+
+  tmpxs(0:ny+1,0:nz+1) = f(0,0:ny+1,0:nz+1)
+  call MPI_Sendrecv(tmpxs,icnt,mpi_drk,nb_pe(-1,0,0),111, &
+                    tmpxr,icnt,mpi_drk,nb_pe( 1,0,0),111, &
+                    MPI_COMM_WORLD,status,mpi_err)
+  f(nx,0:ny+1,0:nz+1) = f(nx,0:ny+1,0:nz+1) + tmpxr(0:ny+1,0:nz+1)
+
+  tmpxs(0:ny+1,0:nz+1) = f(nx+1,0:ny+1,0:nz+1)
+  call MPI_Sendrecv(tmpxs,icnt,mpi_drk,nb_pe( 1,0,0),222, &
+                    tmpxr,icnt,mpi_drk,nb_pe(-1,0,0),222, &
+                    MPI_COMM_WORLD,status,mpi_err)
+  f(1,0:ny+1,0:nz+1) = f(1,0:ny+1,0:nz+1) + tmpxr(0:ny+1,0:nz+1)
+
+
+! Exchange in Y-Direction
+  icnt = nx*(nz+2)
+
+  tmpys(1:nx,0:nz+1) = f(1:nx,0,0:nz+1)
+  call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0,-1,0),333, &
+                    tmpyr,icnt,mpi_drk,nb_pe(0, 1,0),333, &
+                    MPI_COMM_WORLD,status,mpi_err)
+
+#if (boundary_condition == klein)
+  if (my_pey==(pey-1))then
+    do i = 1, nx
+      f(i,ny,0:nz+1) = f(i,ny,0:nz+1) + tmpyr(nx-i+1,0:nz+1)
+    end do      
+  else
+    f(1:nx,ny,0:nz+1) = f(1:nx,ny,0:nz+1) + tmpyr(1:nx,0:nz+1)
+  endif
+#else
+    f(1:nx,ny,0:nz+1) = f(1:nx,ny,0:nz+1) + tmpyr(1:nx,0:nz+1)
+#endif
+
+  tmpys(1:nx,0:nz+1) = f(1:nx,ny+1,0:nz+1)
+  call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0, 1,0),444, &
+                    tmpyr,icnt,mpi_drk,nb_pe(0,-1,0),444, &
+                    MPI_COMM_WORLD,status,mpi_err)
+
+#if (boundary_condition == klein)
+  if (my_pey==0)then
+    do i = 1, nx
+      f(i,1,0:nz+1) = f(i,1,0:nz+1) + tmpyr(nx-i+1,0:nz+1)
+    end do      
+  else
+    f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
+  endif
+#else
+    f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
+#endif
+
+! Exchange in Z-Direction
+  icnt = nx*ny
+
+  tmpzs(1:nx,1:ny) = f(1:nx,1:ny,0)
+  call MPI_Sendrecv(tmpzs,icnt,mpi_drk,nb_pe(0,0,-1),555, &
+                    tmpzr,icnt,mpi_drk,nb_pe(0,0, 1),555, &
+                    MPI_COMM_WORLD,status,mpi_err)
+  f(1:nx,1:ny,nz) = f(1:nx,1:ny,nz) + tmpzr(1:nx,1:ny)
+
+  tmpzs(1:nx,1:ny) = f(1:nx,1:ny,nz+1)
+  call MPI_Sendrecv(tmpzs,icnt,mpi_drk,nb_pe(0,0, 1),666, &
+                    tmpzr,icnt,mpi_drk,nb_pe(0,0,-1),666, &
+                    MPI_COMM_WORLD,status,mpi_err)
+  f(1:nx,1:ny,1) = f(1:nx,1:ny,1) + tmpzr(1:nx,1:ny)
+
+  return
+End Subroutine bound_rho_j
+
+!-----------------------------------------------------------------------------
+!                         alternate 3D-boundary condition
+!-----------------------------------------------------------------------------
+
+! Modified transfer of charge or current density from boundary layer
+! to adjacent box.  Almost the same as bound_rho_j, but for Klein boundaries
+! reverse sign of y components
+
+Subroutine bound_rho_j_alt(f)
+  Use pe_env ! Contains also mpif.h
+  Implicit None
+
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: f
+  Real(kind=drk), Dimension(0:ny+1,0:nz+1) :: tmpxs, tmpxr
+  Real(kind=drk), Dimension(1:nx,  0:nz+1) :: tmpys, tmpyr
+  Real(kind=drk), Dimension(1:nx,  1:ny  ) :: tmpzs, tmpzr
+  Logical :: non_periodic
+  Integer :: x, y, z, icnt, i, j
   Type(mpi_status) :: status
   Integer :: mpi_err
 
@@ -923,13 +1060,34 @@ Subroutine bound_rho_j(f)
   call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0,-1,0),333, &
                     tmpyr,icnt,mpi_drk,nb_pe(0, 1,0),333, &
                     MPI_COMM_WORLD,status,mpi_err)
-  f(1:nx,ny,0:nz+1) = f(1:nx,ny,0:nz+1) + tmpyr(1:nx,0:nz+1)
-
+#if (boundary_condition == klein)
+  if (my_pey==(pey-1))then
+    do i = 1, nx
+      f(i,ny,0:nz+1) = f(i,ny,0:nz+1) - tmpyr(nx-i+1,0:nz+1)
+    end do
+  else
+    f(1:nx,ny,0:nz+1) = f(1:nx,ny,0:nz+1) + tmpyr(1:nx,0:nz+1)
+  endif
+#else
+    f(1:nx,ny,0:nz+1) = f(1:nx,ny,0:nz+1) + tmpyr(1:nx,0:nz+1)
+#endif
+      
   tmpys(1:nx,0:nz+1) = f(1:nx,ny+1,0:nz+1)
   call MPI_Sendrecv(tmpys,icnt,mpi_drk,nb_pe(0, 1,0),444, &
                     tmpyr,icnt,mpi_drk,nb_pe(0,-1,0),444, &
                     MPI_COMM_WORLD,status,mpi_err)
-  f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
+
+#if (boundary_condition == klein)
+  if (my_pey==0)then
+    do i = 1, nx
+      f(i,1,0:nz+1) = f(i,1,0:nz+1) - tmpyr(nx-i+1,0:nz+1)
+    end do      
+  else
+    f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
+  endif
+#else
+    f(1:nx,1,0:nz+1) = f(1:nx,1,0:nz+1) + tmpyr(1:nx,0:nz+1)
+#endif
 
 ! Exchange in Z-Direction
   icnt = nx*ny
@@ -947,7 +1105,8 @@ Subroutine bound_rho_j(f)
   f(1:nx,1:ny,1) = f(1:nx,1:ny,1) + tmpzr(1:nx,1:ny)
 
   return
-End Subroutine bound_rho_j
+End Subroutine bound_rho_j_alt
+
 
 !-----------------------------------------------------------------------------
 !                      redistribute particles on PEs
@@ -1102,6 +1261,11 @@ Subroutine redistribute(rv,np)
                          MPI_LOR,MPI_COMM_WORLD,mpi_err)
       if (bigjump) slow_ex = .true.
     endif
+
+! Klein BCs have issues that slow_ex fixes.  Should be fixed, eventually.
+#if (boundary_condition == klein)
+    slow_ex = .true.
+#endif
 
 ! NEW.  If the slow exchange model is necessary, step over every processor.
       procval  = size(uniq_border_pes)

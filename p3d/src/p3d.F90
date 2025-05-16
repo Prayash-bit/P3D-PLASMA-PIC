@@ -63,7 +63,7 @@ Program p3d
   if (myproc == 0) then
     call date_and_time(DATE=date,TIME=systemtime)
     write(6,*) 'Run began on ',date,' at time ',systemtime
-    write(6,*) 'Code for this run originated from release v3.1.1.'
+    write(6,*) 'Code originated from version 3.1.2.'
     write(6,*) '(But may have been since modified by the user.)'
   endif
 

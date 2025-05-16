@@ -287,7 +287,7 @@ Subroutine diagparticles(pparperp,vmax,mass,charge,weight,inchannel)
   Type(bufftype) :: buffer
  
   Real(kind=drk) :: vmax,tot
-  Real(kind=prk) :: gamma,vbyc_sq
+  Real(kind=prk) :: gamma,pbyc_sq
   Integer :: np,pos,n_pes_in,ch,i,j,parbin,perpbin
   Integer :: mass,charge,weight,massp,chargep,weightp
   
@@ -370,20 +370,20 @@ Subroutine diagparticles(pparperp,vmax,mass,charge,weight,inchannel)
             bmag = sqrt(bxint**2 + byint**2 + bzint**2)
             if (bmag .le. 1.e-4) bmag = 1.e-4
 
-            vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
+            pbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
 #ifdef relativistic
-            if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
-            gamma = 1./sqrt(1.-vbyc_sq)
+!            if (vbyc_sq .ge. 1) write(6,*) 'Problem:',rv%inf(1:6,i)
+            gamma = sqrt(1.+pbyc_sq)
 #else
             gamma = 1.
 #endif
 
-            vpartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
+            ppartemp = (rv%inf(4,i)*bxint + rv%inf(5,i)*byint + &
                  rv%inf(6,i)*bzint) / bmag
-            ppartemp = gamma*vpartemp
+            vpartemp = ppartemp/gamma
 !        pperptemp = sqrt( gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
 !                        rv%inf(6,i)**2) - ppartemp**2)
-            pperptemp = gamma**2*(rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
+            pperptemp = (rv%inf(4,i)**2 + rv%inf(5,i)**2 + &
                  rv%inf(6,i)**2) - ppartemp**2
 
             parbin=int(abs(ppartemp)/vmax*vbin+0.5)*sign(real(1.0,drk),ppartemp)

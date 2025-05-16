@@ -70,8 +70,8 @@ Program vdist_par
 #ifndef hybrid
     write(6,*) 'vmax_i/c:',vmaxi
     write(6,*) 'vmax_e/c:',vmaxe
-    write(6,*) 'emax_i/(gamma-1)c^2:',emaxi
-    write(6,*) 'emax_e/(gamma-1)c^2:',emaxe
+    write(6,*) 'emax_i/[(gamma-1)*mc^2]:',emaxi
+    write(6,*) 'emax_e/[(gamma-1)*mc^2]:',emaxe
 #else
     write(6,*) 'vmax_i:',vmaxi
     write(6,*) 'emax_i/mc^2:',emaxi
@@ -128,7 +128,7 @@ Program vdist_par
 
 #ifndef hybrid
 ! read and diagnose electrons
-    call diagparticles(vex,vey,vez,eenergy,vmaxe,emaxe,masse,chargee,weighte,ch)
+    call diagparticles(vex,vey,vez,eenergy,vmaxe,emaxe,masse,-1*chargee,weighte,ch)
     sumvex = sumvex+vex; sumvey = sumvey+vey; sumvez = sumvez+vez
     sumeen = sumeen+eenergy
 #endif
@@ -192,7 +192,8 @@ Program vdist_par
     write(6,*)
     write(6,"(A)") '** Ion energy: Kinetic energy, KE(v) **'
     do i=0,vbin
-      write(6,"(G13.5,E13.5)") (i*(emaxi*c_2))/vbin,ienergy(i)
+      write(6,"(G13.5,E13.5)") (i*emaxi)/vbin,ienergy(i)
+!      write(6,"(G13.5,E13.5)") (i*(emaxi*massi*c_2))/vbin,ienergy(i)
     enddo
 
 #ifndef hybrid
@@ -204,7 +205,8 @@ Program vdist_par
     write(6,*)
     write(6,"(A)") '** Electron energy: Kinetic energy, KE(v) **'
     do i=0,vbin
-      write(6,"(G13.5,E13.5)") (i*(emaxe*m_e*c_2))/vbin,eenergy(i)
+!      write(6,"(G13.5,E13.5)") (i*(emaxe*m_e*masse*c_2))/vbin,eenergy(i)
+      write(6,"(G13.5,E13.5)") (i*emaxe)/vbin,eenergy(i)
     enddo
 #endif
   endif
@@ -251,17 +253,24 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,mass,charge,weight,inchannel)
     Integer(kind=8), Dimension(bufsize) :: tag
   End type bufftype
   Type(bufftype) :: buffer
- 
+  Integer :: inchannel,fudge
+  Logical :: is_electron
+  
   Real(kind=drk) :: vmax,emax,tot
   Integer :: mass,charge,weight,massp,chargep,weightp
   Integer :: np,pos,n_pes_in,ch,i,j,bin
 
   Real(kind=drk), Dimension(0:vbin) :: energy
   Integer :: bin_en
-  Real(kind=drk) :: kin_en,vbyc_sq,gamma
-
-  Integer :: inchannel,fudge
-
+  Real(kind=prk) :: kin_en,pbyc_sq,gamma,vxfrompx,vyfrompy,vzfrompz
+  
+! Check for electrons
+  is_electron = .false.
+  if (charge .lt. 0) then  
+    is_electron = .true.
+    charge = -1*charge
+  endif
+  
 ! delete velocity bins
   do i=-vbin,vbin
     vx(i)=0.; vy(i)=0.; vz(i)=0.
@@ -310,26 +319,33 @@ Subroutine diagparticles(vx,vy,vz,energy,vmax,emax,mass,charge,weight,inchannel)
           chargep = ibits(rv%tag(i),60,3)
           massp = ibits(rv%tag(i),56,4)
           if (massp .eq. mass .and. chargep .eq. charge) then
- 
-            bin=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
-            if (bin .ge. -vbin .and. bin .le. vbin) vx(bin)=vx(bin)+weight
-            bin=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
-            if (bin .ge. -vbin .and. bin .le. vbin) vy(bin)=vy(bin)+weight
-            bin=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))
-            if (bin .ge. -vbin .and. bin .le. vbin) vz(bin)=vz(bin)+weight
-! Add bit to calculate energy.  Relativistic KE/mc^2 = (gamma-1) = 
-! gamma^2*beta^2/(gamma+1).
-! MS: In non-relativistic case, KE (normalized to mc^2) is beta^2/2
-            vbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
-#ifdef relativistic
-            if (vbyc_sq .ge. 1) write(6,*) 'Problem with v/c:',rv%inf(1:6,i)
-            gamma = 1./sqrt(1.-vbyc_sq)
-            kin_en = gamma**2*vbyc_sq/(gamma+1)
-#else
-            kin_en = vbyc_sq/2.
-#endif
 
+#ifdef relativistic
+            gamma = sqrt(1+ (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+#else
+            gamma = 1.
+#endif
+            vxfrompx = rv%inf(4,i)/gamma
+            vyfrompy = rv%inf(5,i)/gamma
+            vzfrompz = rv%inf(6,i)/gamma
+             
+            bin=int(abs(vxfrompx)/vmax*vbin+0.5)*sign(real(1.0,prk),vxfrompx)
+            if (bin .ge. -vbin .and. bin .le. vbin) vx(bin)=vx(bin)+weight
+            bin=int(abs(vyfrompy)/vmax*vbin+0.5)*sign(real(1.0,prk),vyfrompy)
+            if (bin .ge. -vbin .and. bin .le. vbin) vy(bin)=vy(bin)+weight
+            bin=int(abs(vzfrompz)/vmax*vbin+0.5)*sign(real(1.0,prk),vzfrompz)
+            if (bin .ge. -vbin .and. bin .le. vbin) vz(bin)=vz(bin)+weight
+
+! MS: In non-relativistic case, KE (normalized to mc^2) is beta^2/2
+            pbyc_sq = (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2
+#ifdef relativistic
+            kin_en = pbyc_sq/(gamma+1)
+#else
+            kin_en = pbyc_sq/2.
+#endif
             kin_en = mass*kin_en
+            if (is_electron) kin_en = m_e*kin_en
+
             bin_en = int(kin_en/emax*vbin+0.5)
             if (bin_en .le. vbin) energy(bin_en)=energy(bin_en)+weight
           endif

@@ -11,8 +11,9 @@
 #define MIN (-32768)
 #define STEPS 65535
 #elif defined four_byte
-#define MIN (-2147483648)
-#define STEPS 4294967295
+! gfortran wants the _8 extension; unclear why _4 is not acceptable for MIN
+#define MIN (-2147483648_8)
+#define STEPS 4294967295_8
 #else
 #define MIN 0
 #define STEPS 255

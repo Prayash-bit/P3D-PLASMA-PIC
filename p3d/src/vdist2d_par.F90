@@ -10,7 +10,7 @@
 ! These values are hard-coded here (bad coder) and represent the number of bins
 ! in velocity and configuration space for the various distribution functions.
 ! At some point this should be moved to the script.
-#define vbin 100
+#define vbin 200
 #define xbin 200
 #define ybin 200
 #define zbin 200
@@ -359,6 +359,7 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchann
   End type bufftype
   Type(bufftype) :: buffer
   Real(kind=drk) :: vmax,tot,xlen,ylen,zlen
+  Real(kind=prk) :: gamma,vxfrompx,vyfrompy,vzfrompz
   Integer :: np,ppe,pos,n_pes_in,ch,i,j,binx,biny,binz,rbinx,rbiny,rbinz
   Integer :: mass,charge,weight,massp,chargep,weightp
   
@@ -412,9 +413,6 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchann
       if (rv%inf(1,i) .ge. xmin*lx .and. rv%inf(1,i) .le. xmax*lx .and. &
           rv%inf(2,i) .ge. ymin*ly .and. rv%inf(2,i) .le. ymax*ly .and. &
           rv%inf(3,i) .ge. zmin*lz .and. rv%inf(3,i) .le. zmax*lz) then
-        binx=int(abs(rv%inf(4,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(4,i))
-        biny=int(abs(rv%inf(5,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(5,i))
-        binz=int(abs(rv%inf(6,i))/vmax*vbin+0.5)*sign(real(1.0,prk),rv%inf(6,i))  
 
 ! If weights are defined then perhaps refine search by weight.
 ! Include particles only if weight is -1 (i.e., no weight refining) or
@@ -428,6 +426,19 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchann
           if (massp .eq. mass .and. chargep .eq. charge) then
 
 
+#ifdef relativistic
+            gamma = sqrt(1+ (rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+#else
+            gamma = 1.
+#endif
+            vxfrompx = rv%inf(4,i)/gamma
+            vyfrompy = rv%inf(5,i)/gamma
+            vzfrompz = rv%inf(6,i)/gamma
+             
+            binx=int(abs(vxfrompx)/vmax*vbin+0.5)*sign(real(1.0,prk),vxfrompx)
+            biny=int(abs(vyfrompy)/vmax*vbin+0.5)*sign(real(1.0,prk),vyfrompy)
+            binz=int(abs(vzfrompz)/vmax*vbin+0.5)*sign(real(1.0,prk),vzfrompz)
+             
             if (abs(binx) .le. vbin .and. abs(biny) .le. vbin) &
               vxy(binx,biny)=vxy(binx,biny)+weight
             if (abs(biny) .le. vbin .and. abs(binz) .le. vbin) &

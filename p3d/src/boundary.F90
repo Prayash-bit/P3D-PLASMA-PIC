@@ -12,11 +12,14 @@
 #define periodic 0
 #define gem_reconnection 1
 #define gem_3d 2
+#define klein 3
 
 !------------------------------------------------------------------------------
 !        boundary conditions for electric and magnetic field,
 !        potential phi, current density, charge density, electron pressure
 !        ion pressure, density
+!        MS: Call to boundary trades boundary layers of all PEs.  A following
+!        call to dirichlet/von_neumann/etc. overwrites for boundary PEs.
 !------------------------------------------------------------------------------
 
 Subroutine bound_e(ex,ey,ez)
@@ -38,6 +41,12 @@ Subroutine bound_e(ex,ey,ez)
   call dirichlet(0,0,ex)
   call von_neumann(0,0,ey)
   call dirichlet(0,0,ez)
+! klein bottle topology setup , 3D case with conducting wall
+#elif (boundary_condition == klein)
+  call kleinbc2(0,0,ex)
+  call kleinbc(0,0,ey)
+  call kleinbc2(0,0,ez)
+!    call klein(0,0,ez)
 #else
   we never should get here
 #endif
@@ -50,7 +59,36 @@ Subroutine bound_b(bx,by,bz)
   Use pe_env
   Implicit None
   Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: bx,by,bz
+  Real(kind=drk) :: sumbz0,sumbz1,avgbz0,avgbz1
+  Integer :: mpi_err
 
+! A fix for Klein boundaries with a guide field: Subtract off the
+! average value before applying BCs and then add back in.
+#if (boundary_condition == klein)
+  sumbz0 = 0.d0
+  sumbz1 = 0.d0
+  if (my_pey == 0) then
+    sumbz0 = sum(bz(1:nx,1,1:nz))/nx/nz
+  endif
+  if (my_pey == pey-1) then
+    sumbz1 = sum(bz(1:nx,ny,1:nz))/nx/nz
+  endif
+  call MPI_Allreduce(sumbz0,avgbz0,1,mpi_drk,&
+       MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  call MPI_Allreduce(sumbz1,avgbz1,1,mpi_drk,&
+        MPI_SUM,MPI_COMM_WORLD,mpi_err)
+  avgbz0 = avgbz0/pex/pez
+  avgbz1 = avgbz1/pex/pez
+
+! Subtract off average guide field  
+  if (my_pey == 0) then
+    bz(:,1,:) = bz(:,1,:) - avgbz0
+  endif
+  if (my_pey == pey-1) then
+    bz(:,ny,:) = bz(:,ny,:) - avgbz1
+  endif
+#endif     
+  
   call boundary(0,0,bx); call boundary(0,0,by); call boundary(0,0,bz)
 #if (boundary_condition == periodic)
 ! periodic boundary conditions (nothing to be done)
@@ -64,11 +102,83 @@ Subroutine bound_b(bx,by,bz)
   call von_neumann(0,0,bx)
   call dirichlet(0,0,by)
   call von_neumann(0,0,bz)
+! klein bottle topology setup , 3D case with conducting wall  
+#elif (boundary_condition == klein)
+  call kleinbc2(0,0,bx)
+  call kleinbc(0,0,by)
+  call kleinbc2(0,0,bz)
+
+! Add back average guide field
+  if (my_pey == 0) then
+     bz(:,0:1,:) = bz(:,0:1,:) + avgbz0
+  endif
+  if (my_pey == pey-1) then
+    bz(:,ny:ny+1,:) = bz(:,ny:ny+1,:) + avgbz1
+  endif
 #else
   we never should get here
 #endif
 End Subroutine bound_b
 
+Subroutine kleinbc(levelxy,levelz,f)
+  ! Apply klein boundary conditions.  The ghost cell values have
+  ! already been filled in by the call to boundary.  However, for
+  ! Klein the cells need to be reversed in x within a processor as
+  ! well.  (Note: No flip is currently done in z, but probably should
+  ! be for 3D runs.)
+  Use pe_env
+  Implicit None
+
+  Integer :: levelxy,levelz,nnx,nny,nnz,x,z
+  Real(kind=drk), Dimension(0:nx/2**levelxy+1,0:ny/2**levelxy+1,0:nz/2**levelz+1) :: f
+  Real(kind=drk), Dimension(0:nx/2**levelxy+1,0:nz/2**levelz+1) :: dummy
+
+  nnx=nx/2**levelxy; nny=ny/2**levelxy; nnz=nz/2**levelz
+  if (my_pey == 0) then
+    dummy(:, :) = f(:, 0, :)
+    do x = 0, nnx+1
+      f(x, 0, :) = dummy(nnx+1-x, :)
+    enddo
+  endif
+
+  if (my_pey == (pey - 1)) then
+    dummy(:, :) = f(:, nny+1, :)
+    do x = 0, nnx+1
+      f(x, nny+1, :) = dummy(nnx+1-x, :)
+    enddo
+  endif
+End Subroutine kleinbc
+
+Subroutine kleinbc2(levelxy,levelz,f)
+  ! Apply klein boundary conditions.  The ghost cell values have
+  ! already been filled in by the call to boundary.  However, for
+  ! Klein the cells need to be reversed in x within a processor as
+  ! well -- and with a flip in sign here.  (Note: No flip is currently
+  ! done in z, but probably should be for 3D runs.)
+  Use pe_env
+  Implicit None
+
+  Integer :: levelxy,levelz,nnx,nny,nnz,x,z
+  Real(kind=drk), Dimension(0:nx/2**levelxy+1,0:ny/2**levelxy+1,0:nz/2**levelz+1) :: f
+  Real(kind=drk), Dimension(0:nx/2**levelxy+1,0:nz/2**levelz+1) :: dummy
+  
+  nnx=nx/2**levelxy; nny=ny/2**levelxy; nnz=nz/2**levelz
+
+  if (my_pey == 0) then
+    dummy(:, :) = f(:, 0, :)
+    do x = 0, nnx+1
+      f(x, 0, :) = -dummy(nnx+1-x, :)
+    enddo
+  endif
+
+  if (my_pey == (pey - 1)) then
+    dummy(:, :) = f(:, nny+1, :)
+    do x = 0, nnx+1
+      f(x, nny+1, :) = -dummy(nnx+1-x, :)
+    enddo
+  endif
+End Subroutine kleinbc2
+  
 !------------------------------------------------------------------------------
 
 Subroutine bound_phi(levelxy,levelz,phi)
@@ -90,6 +200,7 @@ Subroutine bound_phi(levelxy,levelz,phi)
 ! MS: A perfect conductor should be an equipotential
 ! Although true, that may not be relevant
 !  call von_neumann(levelxy,levelz,phi)
+#elif (boundary_condition  == klein)
 #else
   we never should get here
 #endif
@@ -116,6 +227,7 @@ Subroutine bound_j(jx,jy,jz)
   call dirichlet(0,0,jx)
   call von_neumann(0,0,jy)
   call dirichlet(0,0,jz)
+#elif (boundary_condition  == klein)
 #else
   we never should get here
 #endif
@@ -142,7 +254,8 @@ Subroutine bound_rho(levelxy,levelz,rho)
 ! MS: Changed from dirichlet.  Charge density should have
 ! zero derivative at the wall, not be equal to zero.)
 ! Again, this is not obvious since routine is never called ...
-!  call von_neumann(levelxy,levelz,rho)
+  !  call von_neumann(levelxy,levelz,rho)
+#elif (boundary_condition  == klein)
 #else
   we never should get here
 #endif
@@ -227,6 +340,8 @@ Subroutine virtual_charge(mc)
 #elif (boundary_condition == gem_3d)
 ! gem reconnection setup of harris sheet, 3D case with conducting wall
   mc=-1                            ! virtual charge with opposite sign
+#elif (boundary_condition  == klein)
+  mc=0
 #else
   we never should get here
 #endif
@@ -258,6 +373,10 @@ Subroutine virtual_current(mcx,mcy,mcz)
   mcx =-1                         ! virtual particle: opposite momentum 
   mcy = 1                         ! in x and z, same momentum in y   
   mcz =-1
+#elif (boundary_condition  == klein)
+  mcx=0
+  mcy=0
+  mcz=0
 #else
   we never should get here
 #endif
@@ -292,6 +411,10 @@ Subroutine virtual_pressure(mpx,mpy,mpz)
   mpx = 1
   mpy = -1
   mpz = 1
+#elif (boundary_condition  == klein)
+  mpx = 0
+  mpy = 0
+  mpz = 0
 #else
   we never should get here
 #endif
@@ -312,6 +435,9 @@ Function non_periodic()
 #elif (boundary_condition == gem_3d)
 ! gem reconnection setup of harris sheet, 3D case with conducting wall
   non_periodic=.true.
+#elif (boundary_condition == klein)
+! gem reconnection setup of harris sheet, 3D case with conducting wall
+  non_periodic=.false.
 #else
   we never should get here
 #endif
@@ -342,6 +468,7 @@ Subroutine bound_particle(ix,iy,iz)
   ix = 1                             ! leave momentum in x and z unchanged
   iy =-1                             ! invert momentum in y
   iz = 1
+#elif (boundary_condition  == klein)
 #else
   we never should get here
 #endif

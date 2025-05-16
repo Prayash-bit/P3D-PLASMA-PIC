@@ -1,8 +1,8 @@
 ! Precision of Real Numbers
 ! default:
-#define drk 8
+#define drk selected_real_kind(8)
 ! Particles:
-#define prk 4
+#define prk selected_real_kind(4)
 
 ! box dimensions
 ! processors in each space directions

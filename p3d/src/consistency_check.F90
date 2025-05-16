@@ -11,6 +11,7 @@
 #define periodic 0
 #define gem_reconnection 1
 #define gem_3d 2
+#define klein 3
 
 #define initgem 1
 
@@ -310,5 +311,14 @@ if (pez .eq. 2 .and. nz .le. 2) then
    write(6,*) '*************************************************'
    write(6,*)
 endif
-    
+
+#if (boundary_condition != gem_reconnection && boundary_condition != gem_3d && boundary_condition != periodic && boundary_condition != klein)
+  write(6,*)
+  write(6,*) '*************************************************'
+  write(6,*) '*** No recognizable boundary condition in param  '
+  write(6,*) '*** file.  Check for typos                       '
+  write(6,*) '*************************************************'
+  write(6,*)
+#endif
+
 End Program consistency_check

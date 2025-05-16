@@ -15,7 +15,8 @@ nbins = (1l*nbins[0])^(1/3.)
 
 ;IF (fix(nbins)-nbins ne 0.) THEN BEGIN
 ;  print,'There is a discrepancy in the number of velocity bins.'
-;  print,'Four shalt thou not count, nor either count thou two, excepting that thou then; proceed to three. Five is right out.'
+;  print,'Four shalt thou not count, nor either count thou two,
+;  excepting that thou then proceed to three. Five is right out.'
 ;ENDIF 
 nbins=long(nbins)
 
@@ -85,14 +86,18 @@ close,/all
 xi = (-1. + 2.*findgen(nbins)/(nbins-1))*vibyc
 xe = (-1. + 2.*findgen(nbins)/(nbins-1))*vebyc
 
+;print,'*************************************'
+;print,'Enter the number of the desired distribution function.'
+;print,'1. Ion xyz (fi_xyz)   2. Electron xyz (fe_xyz)'
+;read,dfunc
+;dfunc=fix(dfunc)
+;
+;IF (dfunc eq 1) THEN axis = xi ELSE axis = xe
+
+
 print,'*************************************'
-print,'Enter the number of the desired distribution function.'
-print,'1. Ion xyz (fi_xyz)   2. Electron xyz (fe_xyz)'
-read,dfunc
-dfunc=fix(dfunc)
-
-IF (dfunc eq 1) THEN axis = xi ELSE axis = xe
-
+print,'Ions are stored in fi_xyz, electrons in fe_xyz.'
+print,'Velocity axes are xi and xe.'
 
 stop
 end

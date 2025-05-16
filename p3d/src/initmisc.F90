@@ -20,7 +20,7 @@ Subroutine maxwellian(t,m,vx,vy,vz)
   Implicit None
 
   Real(kind=drk), Intent(In) :: t,m
-  Real(kind=drk) :: A,v,f,ekin,gamma,tmp,gaussian,beta,beta_max
+  Real(kind=drk) :: Amax,v,f,ekin,gamma,tmp,gaussian,beta,beta_max
   Real(kind=prk) :: rand_num
   Real(kind=prk), Intent(Out) :: vx,vy,vz
   Logical :: reject
@@ -33,10 +33,10 @@ Subroutine maxwellian(t,m,vx,vy,vz)
   ekin(beta)=m*c_2*( gamma(beta)*beta )**2 / (gamma(beta) + 1)
 
 ! Corrected version of the velocity dependence of the relativistic
-! Maxwellian.  The whole shebang is f(gamma) = A/K_2(A)*gamma*
-! sqrt(gamma^2-1)*exp(-gamma*A) where A is mc^2/kT and K_2 is an
-! modified Bessel function.  In the limits of A large, K_2(A) is 
-! exp(-A)*sqrt(pi/(2*A)).  
+! Maxwellian.  The whole shebang is f(gamma) = Amax/K_2(Amax)*gamma*
+! sqrt(gamma^2-1)*exp(-gamma*Amax) where Amax is mc^2/kT and K_2 is an
+! modified Bessel function.  In the limits of Amax large, K_2(Amax) is 
+! exp(-Amax)*sqrt(pi/(2*Amax)).  
 
 ! Since beta varies between 0 and 1, use it instead.  Converting 
 ! to f(v) gives a gamma^5*beta^2.  f(beta) = 
@@ -48,19 +48,19 @@ Subroutine maxwellian(t,m,vx,vy,vz)
 
 ! We want to normalize f(beta) so that the maximum value is one.
 ! This is a pain as df/d(beta) is a cubic: 
-! 4+8*beta^2-(A^2+3)*beta^4-9*beta^6=0.
+! 4+8*beta^2-(Amax^2+3)*beta^4-9*beta^6=0.
 
-! WARNING: If A is larger than 10^5 the result becomes inaccurate
+! WARNING: If Amax is larger than 10^5 the result becomes inaccurate
 ! (loss of precision in the trig functions) and if it exceeds 10^8
 ! beta_max can be zero.
 
-  A = m*c_2/t
-  if (A .le. 1e5) then
+  Amax = m*c_2/t
+  if (Amax .le. 1e5) then
 
-    tmp = sqrt(225 + 6*A**2 + A**4) * &
-      cos( atan2( 54*sqrt(3.)*A*sqrt(375+13*A**2+A**4),  &
-                  3375 - A**2*(351+9*A**2+A**4)        ) / 3)
-    beta_max = sqrt( (-3 - A**2 + 2*tmp) /27. )
+    tmp = sqrt(225 + 6*Amax**2 + Amax**4) * &
+      cos( atan2( 54*sqrt(3.)*Amax*sqrt(375+13*Amax**2+Amax**4),  &
+                  3375 - Amax**2*(351+9*Amax**2+Amax**4)        ) / 3)
+    beta_max = sqrt( (-3 - Amax**2 + 2*tmp) /27. )
 ! Make sure norm is non-zero first time through.
     norm = 1.
     norm = 1./f(beta_max)
@@ -74,7 +74,10 @@ Subroutine maxwellian(t,m,vx,vy,vz)
 
 ! Randomly distribute direction of velocity vector
     call unisph(beta*sqrt(c_2),vx,vy,vz)
-
+    vx = vx*gamma(beta)
+    vy = vy*gamma(beta)
+    vz = vz*gamma(beta)
+    
   else
 ! Revert to the non-relativistic case.  This unfortunately duplicates
 ! code below, but it seems overkill to create a new subroutine.
@@ -143,7 +146,7 @@ End Subroutine unisph
 Module distribution
   Implicit None
 
-  Real(kind=drk) :: magu,gammau,pu,A,Agam,pm,gammapar
+  Real(kind=drk) :: magu,gammau,pu,Amax,Amaxgam,pm,gammapar
 
 Contains
   Subroutine maxwellian2(t,m,ux,uy,uz,vx,vy,vz)
@@ -167,7 +170,7 @@ Contains
     Real(kind=drk) :: outpar,outperp,vpar,vperp,outps,theta
     Real(kind=drk), External :: rtsafe
 
-    A = m*real(c_2,drk)/t
+    Amax = m*real(c_2,drk)/t
 
     magu = sqrt((ux**2+uy**2+uz**2)/real(c_2,drk))
     if (magu**2 .ge. 1.) then
@@ -188,8 +191,8 @@ Contains
 !    into maxwellian2) needs to be raised by a factor of gammau to
 !    give the correct results.  Rather than expect the user to realize
 !    this, take care of it here.  It has the nice side benefit of
-!    making Agam = A Agam = A*gammau
-    Agam = A
+!    making Amaxgam = Amax Amaxgam = Amax*gammau
+    Amaxgam = Amax
 
 ! Newton-Raphson tolerance
     tol = 1.d-12
@@ -197,7 +200,7 @@ Contains
     if (magu .eq. 0.) then ! The simpler case: No drift
 
 ! The maximum p of the distribution
-      pm = sqrt( 2*(1 + sqrt(1+A**2)) ) / A
+      pm = sqrt( 2*(1 + sqrt(1+Amax**2)) ) / Amax
 ! Newton-Raphson to find points where f = f(pm)/e
 
 ! pminus and pplus are the points at which the distribution is down by
@@ -216,8 +219,8 @@ Contains
       outpar = devroye(piso,pplus,pminus)
 
 ! Convert momentum to velocity and restore units.
-      vpar = outpar / sqrt( 1 + outpar**2 )
-      vpar = vpar*sqrt(real(c_2,drk))
+!      vpar = outpar / sqrt( 1 + outpar**2 )
+      vpar = outpar*sqrt(real(c_2,drk))
 ! Randomly distribute direction
       call unisph(vpar,vx,vy,vz)
 
@@ -225,19 +228,19 @@ Contains
 
 ! Mode of the parallel distribution.  Positive-definite in this branch
 ! since magu is greater than 0.
-      pm = pu/A*( 1 + sqrt(magu**2+A**2) )
+      pm = pu/Amax*( 1 + sqrt(magu**2+Amax**2) )
       gammam = sqrt(1+pm**2)
 
 ! pm is always greater than zero since magu is greater than zero.
-      plow = pm - (sqrt( (2*A + 1)/A**2)*exp(2.d0) + &
-      	   gammau*sqrt(1/A**2*(3+2*A**2)/(1+A/3)))
+      plow = pm - (sqrt( (2*Amax + 1)/Amax**2)*exp(2.d0) + &
+      	   gammau*sqrt(1/Amax**2*(3+2*Amax**2)/(1+Amax/3)))
       phigh = pm
       error = tol*(abs(plow)+abs(phigh))
       pminus = rtsafe(ppar, plow, phigh, error)
 
       plow = pm
-      phigh = pm + (sqrt( (2*A + 1)/A**2)*exp(2.d0) + &
-      	   3.d0*gammau*sqrt(1/A**2*(3+2*A**2)/(1+A/3)))
+      phigh = pm + (sqrt( (2*Amax + 1)/Amax**2)*exp(2.d0) + &
+      	   3.d0*gammau*sqrt(1/Amax**2*(3+2*Amax**2)/(1+Amax/3)))
       error = tol*(abs(plow)+abs(phigh))
       pplus = rtsafe(ppar, plow, phigh, error)
      
@@ -246,7 +249,8 @@ Contains
 
 ! Given p_parallel we now need to calculate the two components of pperp
 ! conditional on that value.
-      pm = 1/(Agam*gammapar)*sqrt( ( 1+sqrt(1+(2*Agam*gammapar)**2))/2.)
+      pm = 1/(Amaxgam*gammapar) * &
+                 sqrt( ( 1+sqrt(1+(2*Amaxgam*gammapar)**2))/2.)
 
 ! Newton again
       plow = pm/exp(2.d0); phigh = pm
@@ -285,20 +289,23 @@ Contains
       pz = outpar * uhat(3) + outperp * ( perp1(3)*cos(theta) + perp2(3)*sin(theta))
 
 ! Convert from momentum to velocity.
-      vx = px / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
-      vy = py / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
-      vz = pz / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
+!      vx = px / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
+!      vy = py / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
+!      vz = pz / sqrt(1 + px**2+py**2+pz**2) * sqrt(real(c_2,drk))
+      vx = px * sqrt(real(c_2,drk))
+      vy = py * sqrt(real(c_2,drk))
+      vz = pz * sqrt(real(c_2,drk))
 
     endif ! End of u .ne. 0 branch.
 
 ! Sanity check.
-    #ifdef relativistic
-      if ((vx**2+vy**2+vz**2) .ge. c_2) then
-        write(6,*) 'maxwellian2: Output velocity greater than or equal to c'
-        write(6,*) '(perhaps due to loss of precision).'
-        write(6,*) 'vx,vy,vz:',vx,vy,vz
-      endif
-    #endif
+!    #ifdef relativistic
+!      if ((vx**2+vy**2+vz**2) .ge. c_2) then
+!        write(6,*) 'maxwellian2: Output velocity greater than or equal to c'
+!        write(6,*) '(perhaps due to loss of precision).'
+!        write(6,*) 'vx,vy,vz:',vx,vy,vz
+!      endif
+!    #endif
 
     return
   End Subroutine maxwellian2
@@ -366,9 +373,10 @@ Contains
 
     ! Given an input momentum p_in, return the function and derivative
     ! of the log of the stationary relativistic Maxwellian.  f(p) =
-    ! p^2*exp(-A*sqrt(1+p^2)), so ln(f) = 2ln(p) - A*sqrt(1+p^2). Note
-    ! that this ignores the exp(-A) term in f (see equation 5 in
-    ! Swisdak) since it is just a multiplicative constant.
+    ! p^2*exp(-Amax*sqrt(1+p^2)), so ln(f) = 2ln(p) -
+    ! Amax*sqrt(1+p^2). Note that this ignores the exp(-Amax) term in
+    ! f (see equation 5 in Swisdak) since it is just a multiplicative
+    ! constant.
 
     ! Because of sneakery, the above is not quite true.  This routine
     ! actually returns log(f) - (log(f(pm)) - 1) and the derivative,
@@ -380,8 +388,9 @@ Contains
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
 
-    func = 2*log(p_in/pm) - A*(p_in**2-pm**2)/(sqrt(1+p_in**2)+sqrt(1+pm**2)) + 1
-    deriv = 2/p_in - A*p_in/sqrt(1+p_in**2)
+    func = 2*log(p_in/pm) - &
+             Amax*(p_in**2-pm**2)/(sqrt(1+p_in**2)+sqrt(1+pm**2)) + 1
+    deriv = 2/p_in - Amax*p_in/sqrt(1+p_in**2)
 
     return
   End Subroutine piso
@@ -395,9 +404,10 @@ Contains
     Real(kind=drk), Intent(In) :: p_in
     Real(kind=drk), Intent(Out) :: func,deriv
   
-    func = log( (1 + Agam*sqrt(1+p_in**2)) / (1 + Agam*sqrt(1+pm**2)) ) - &
-          Agam*(p_in-pm)*( (p_in+pm)/(sqrt(1+p_in**2)+sqrt(1+pm**2)) - magu) + 1
-    deriv = -Agam**2*p_in / (1 + Agam*sqrt(1+p_in**2)) + Agam*magu
+    func = log( (1 + Amaxgam*sqrt(1+p_in**2)) / (1 + Amaxgam*sqrt(1+pm**2)) ) - &
+         Amaxgam*(p_in-pm)*( (p_in+pm)/(sqrt(1+p_in**2)+sqrt(1+pm**2)) - magu) &
+         + 1
+    deriv = -Amaxgam**2*p_in / (1 + Amaxgam*sqrt(1+p_in**2)) + Amaxgam*magu
 
     return
   End Subroutine ppar
@@ -413,8 +423,9 @@ Contains
     Real(kind=drk), Intent(Out) :: func,deriv
   
     func = log( p_in / pm ) - &
-            Agam*gammapar*(p_in**2-pm**2)/( sqrt(1+p_in**2) + sqrt(1+pm**2) ) + 1
-    deriv = 1/p_in - Agam *gammapar * p_in/sqrt(1+p_in**2)
+         Amaxgam*gammapar*(p_in**2-pm**2)/( sqrt(1+p_in**2) + sqrt(1+pm**2) )&
+         + 1
+    deriv = 1/p_in - Amaxgam *gammapar * p_in/sqrt(1+p_in**2)
 
     return
   End Subroutine pperp
@@ -786,7 +797,7 @@ Subroutine interpolate(position,quantity,output)
             quantity(xval+1,yval+1,zval)      *xm*ym*zp + &
             quantity(xval+1,yval+1,zval+1)    *xm*ym*zm)
 
-  return
+     return
 End Subroutine interpolate
 
 !------------------------------------------------------------------------------
@@ -818,7 +829,7 @@ Contains
 
     Real(kind=drk), Intent(In) :: t,m,kappa,ux,uy,uz
     Real(kind=prk), Intent(Out) :: vx,vy,vz
-    Real(kind=prk) :: rand_num
+    Real(kind=prk) :: rand_num, gamma
     Real(kind=drk), Parameter :: twopi = 6.283185307
     Real(kind=drk) :: nu,a1,a2,b,vthsq
     Logical :: reject
@@ -857,6 +868,12 @@ Contains
       if ( (vx**2+vy**2+vz**2) .lt. c_2) reject=.false.
     enddo
 
+! Convert to momenta    
+    gamma = 1/sqrt(1-(vx**2+vy**2+vz**2)/c_2)
+    vx = vx*gamma
+    vy = vy*gamma
+    vz = vz*gamma
+    
     return
   End Subroutine kappavel
 
@@ -887,7 +904,7 @@ Contains
 
     Real(kind=drk), Intent(In) :: tx,ty,tz,m,kappa,ux,uy,uz
     Real(kind=prk), Intent(Out) :: vx,vy,vz
-    Real(kind=prk) :: rand_num
+    Real(kind=prk) :: rand_num, gamma
     Real(kind=drk), Parameter :: twopi = 6.283185307
     Real(kind=drk) :: nu,a1,a2,b,vxthsq, vythsq, vzthsq
     Logical :: reject
@@ -928,6 +945,12 @@ Contains
       if ( (vx**2+vy**2+vz**2) .lt. c_2) reject=.false.
     enddo
 
+! Convert to momenta    
+    gamma = 1/sqrt(1-(vx**2+vy**2+vz**2)/c_2)
+    vx = vx*gamma
+    vy = vy*gamma
+    vz = vz*gamma
+    
     return
   End Subroutine kappavel2
 
@@ -1054,9 +1077,9 @@ Contains
     enddo
 
     mod_momentum = sqrt(x*(x+2))
-    mod_vel = (mod_momentum / sqrt(1+mod_momentum**2))*sqrt(c_2)
+!    mod_vel = (mod_momentum / sqrt(1+mod_momentum**2))*sqrt(c_2)
 
-    call unisph(mod_vel,vx,vy,vz)
+    call unisph(mod_momentum,vx,vy,vz)
 
     return
   End Subroutine relkappa

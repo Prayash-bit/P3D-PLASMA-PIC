@@ -119,7 +119,8 @@ Subroutine initialize()
     endif
 
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
-    call maxwellian(real(T_i,drk), real(1.,drk), &
+    call maxwellian2(real(T_i,drk), real(1.,drk),real(0.,drk),&
+         real(0.,drk),real(0.,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
 ! Place electrons on top of ions.
@@ -131,10 +132,14 @@ Subroutine initialize()
     call interpolate(rve%inf(1:3,np_i),curl_y,inter_jy)
     call interpolate(rve%inf(1:3,np_i),curl_z,inter_jz)
 
-    call maxwellian(real(T_e,drk), real(m_e,drk), &
-                    rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i))
-    call veloadd(rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i), &
-    	 	real(0.,drk),real(0.,drk),-1*real(inter_jz,drk))
+!    call maxwellian(real(T_e,drk), real(m_e,drk), &
+!         rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i))
+!    call veloadd(rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i), &
+!    	 	real(0.,drk),real(0.,drk),-1*real(inter_jz,drk))
+
+    call maxwellian2(real(T_e,drk), real(m_e,drk), real(0.,drk), &
+         real(0.,drk),-1*real(inter_jz,drk),&
+         rve%inf(4,np_i), rve%inf(5,np_i), rve%inf(6,np_i))
 
     rvi%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)
     rve%tag(np_i) = ishft(ishft(int(1,8),4)+int(1,8),56)

@@ -52,9 +52,9 @@ readf,2,peparperp
 close,/all
 
 ; Note: Bin 0 of the perpendicular distribution is half the value of
-; trend extrapolated from higher bins.  My guess is that it's a
-; by-product of the integration, but have not bother to figure out the
-; details.  If it bothers you, just apply the obvious correction
+; trend extrapolated from higher bins.  My guess is that it is a
+; by-product of the integration, but have not bothered to figure out
+; the details.  If it bothers you, just apply the obvious correction
 ; factor.
 
 

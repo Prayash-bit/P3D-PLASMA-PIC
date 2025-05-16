@@ -136,8 +136,8 @@ switch (`\echo $NERSC_HOST`)
     source $LMOD_PKG/init/csh
 # The default version as of April 2023, 11.2.0, causes much badness in
 # conjunction with "Use mpi_f08".  Moving to a later version fixes the
-# issue.
-    module load gcc/12.1.0
+# issue.  Later update: This is no longer necessary.
+#    module load gcc/12.1.0
     breaksw
   default:  	    
     echo I do not know on which machine I am running: abort.
