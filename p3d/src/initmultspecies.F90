@@ -144,7 +144,7 @@ Subroutine initialize()
 
     call maxwellian(real(T_i,drk), real(1.,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
-    call veloadd(rvi%inf(4,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
+    call veloadd(rvi%inf(5,np_i),rvi%inf(5,np_i),rvi%inf(6,np_i), T_i/(T_i+T_e)*&
 	inter_jx/n_0, T_i/(T_i+T_e)*inter_jy/n_0, &
 	T_i/(T_i+T_e)*(inter_jz-j(real(rvi%inf(2,np_i),drk)))/n_0 )
 
@@ -161,7 +161,7 @@ Subroutine initialize()
     endif
 
     call location(rvi%inf(1,np_i),rvi%inf(2,np_i),rvi%inf(3,np_i))
-    call maxwellian(real(T_i,drk), real(massi2,drk), &
+    call maxwellian(real(T_i,drk), real(massi3,drk), &
                     rvi%inf(4,np_i), rvi%inf(5,np_i), rvi%inf(6,np_i))
 
     rvi%tag(np_i) = ishft(ishft(int(abs(qi2),8),4)+int(massi2,8),56)

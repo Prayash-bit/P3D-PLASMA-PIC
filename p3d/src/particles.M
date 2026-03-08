@@ -870,6 +870,879 @@ Subroutine calc_p(rv,np,charge,mass_in,reset,stress_tensor)
 End Subroutine calc_p
 
 !-----------------------------------------------------------------------------
+!                      calculate charge density
+!-----------------------------------------------------------------------------
+
+Subroutine calc_rho2(rv,np,charge,mass,reset)
+
+! calculates charge density due to particle species with charge "charge"
+! rv vector with positions and velocities, np number of particles on PE
+! charge is added to rho(x,y,z), rho is initialized to zero if reset=.true.
+! MS: "mass" only matters if mult_species is set.
+
+  Use pe_env
+  Use partfield
+  Use timer
+  Implicit none
+  Type(rvtype) :: rv
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, xpr, xpl, ypr, ypl, zpr, zpl
+  Integer :: np,i,x,y,z,mc
+  Logical :: reset
+  Integer :: charge,mass
+  Integer :: tag_fact,mpi_err
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif
+
+  call start_timer()
+
+! reset array for charge density
+  if (reset) then
+    rho = 0.
+  else
+! reset boundary layers only
+    rho(:,:,0) = 0.; rho(:,:,nz+1) = 0.
+    rho(:,0,:) = 0.; rho(:,ny+1,:) = 0.
+    rho(0,:,:) = 0.; rho(nx+1,:,:) = 0.
+  endif
+
+  call virtual_charge(mc)
+! calculate charge density
+  tag_fact = 1
+  if (charge .lt. 0) tag_fact = -1
+
+  do i=1,np
+! When mult_species is called, only calculate rho for those species
+! whose charge matches the input.  If mult_species is not defined,
+! include every particle.  Note that the endif associated with this
+! statement is 10 lines down.
+
+#ifdef useweights
+      weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#endif
+#ifdef mult_species
+    if (abs(weight - weight2) < 0.04) then
+#endif
+      x = GRIDX
+      y = GRIDY
+      z = GRIDZ
+							   
+      TOGRIDTEMPLATE(`rho(',charge*weight,`)')
+
+! Include surface charges in rho.
+      if (mc .ne. 0) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+          tmp=yp; yp=ym; ym=tmp
+	  TOGRIDTEMPLATE(`rho(',charge*weight*mc,`)')
+        endif
+      endif
+
+! Closing the if statement begun above.
+#ifdef mult_species
+    endif
+#endif
+  enddo
+
+! transfer charge in boundary layer to adjacent PEs
+  call bound_rho_j(rho)
+!  call MPI_Barrier(MPI_COMM_WORLD,mpi_err)
+  call stop_timer(t_calc_rho,n_calc_rho)
+End Subroutine calc_rho2
+
+!-----------------------------------------------------------------------------
+!                      calculate current density
+!-----------------------------------------------------------------------------
+
+Subroutine calc_j2(rv,np,charge,mass,reset)
+! calculates current density due to particle species with charge "charge"
+! rv vector with positions and velocities, np number of particles on PE
+! current is added to jx,y,z(x,y,z), initialized to zero if reset=.true.
+
+! MS: If mult_species is defined, both charge and mass are used to
+! discriminate between species.  If mult_species is not defined, mass
+! plays no role and only charge matters.
+
+  Use pe_env
+  Use partfield
+  Use timer
+  Implicit none
+  Type(rvtype) :: rv
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, xpr, xpl, ypr, ypl, zpr, zpl
+  Integer :: np,i,x,y,z,mcx,mcy,mcz
+  Logical :: reset
+  Real(kind=drk), Dimension(3) :: aux
+  Integer :: charge,mass
+  Integer :: tag_fact
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif
+  
+  call start_timer()
+! reset arrays for current density
+  if (reset) then
+    curden = 0.
+  else
+! reset boundary layers only
+    curden(:,:,0,:) = 0.; curden(:,:,nz+1,:) = 0.
+    curden(:,0,:,:) = 0.; curden(:,ny+1,:,:) = 0.
+    curden(0,:,:,:) = 0.; curden(nx+1,:,:,:) = 0.
+  endif
+
+  call virtual_current(mcx,mcy,mcz)
+
+! calculate current density
+
+  tag_fact = 1
+  if (charge .lt. 0) tag_fact = -1
+
+  do i=1,np
+! When mult_species is called, only calculate for those species
+! whose charge matches the input.  If mult_species is not defined,
+! include every particle.  Note that the endif associated with this
+! statement is 10 lines down.
+#ifdef useweights
+      weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#endif
+#ifdef mult_species
+    if (abs(weight - weight2) < 0.04) then
+#endif
+
+      x = GRIDX
+      y = GRIDY
+      z = GRIDZ
+      aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
+
+      TOGRIDTEMPLATE(`curden(',charge*weight*aux(:),`,:)')
+
+! Include surface currents in J.
+      if ((mcx.ne.0) .or. (mcy.ne.0) .or. (mcz.ne.0)) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+          tmp=yp; yp=ym; ym=tmp
+          aux = aux*(/ mcx,mcy,mcz/)
+          TOGRIDTEMPLATE(`curden(',charge*weight*aux(:),`,:)')
+        endif
+      endif
+#ifdef mult_species
+    endif
+#endif
+  enddo
+! transfer current in boundary layer to adjacent PEs
+  call bound_rho_j(curden(:,:,:,1))
+  call bound_rho_j(curden(:,:,:,2))
+  call bound_rho_j(curden(:,:,:,3))
+
+  call stop_timer(t_calc_j,n_calc_j)
+End Subroutine calc_j2
+
+!-----------------------------------------------------------------------------
+!                      Calculate Pressure Tensor
+!-----------------------------------------------------------------------------
+Subroutine calc_p2(rv,np,charge,mass_in,reset,stress_tensor)
+
+! calculates pressure tensor due to particle species with
+! rv vector with positions and velocities; initialized to
+! zero if reset=.true.  Originally written by M. Shay based on
+! calc_rho and calc_j.  Here modified by M. Swisdak to fix a few bugs.
+! Helpful reference: Relativistic distribution functions and
+! applications to electron beams, Thomas P. Wright and G. Ronald
+! Hadley, PRA, 12, 2, 686--697, (1975). **** See note below ****
+
+! MS: Original version of this program had rho and j as inputs and
+! used them in subtracting off the convective contribution.  However
+! this causes problems in the conducting wall case because rho and j
+! include contributions from the surface charges and surface currents
+! induced on the conductor.  Those surface contributions should not
+! contribute to the pressure, and hence the boundary values of rho and
+! j do not work here.  Unfortunately that means we need to repeat the
+! calculation here, although if calc_p is found to take up too much
+! time, one could rewrite this routine to again have rho and j as
+! inputs and just recalculate the boundary terms.
+
+! Note a further implication: p as calculated here will not (at the
+! boundaries) be given by the code version of density times
+! temperature because the code version of density includes surface
+! charge effects.  One can, I think, calculate p to include the
+! effects of image particles, but that is not what is done here.
+
+! MS: 10/2013.  Added flag to output the full stress tensor rather
+! than the pressure tensor, the difference being the inclusion of the
+! convective velocity in the former.  Note: Triggering this flag is
+! potentially dangerous as there will be no indication in the name of
+! the movie file that something different has been plotted.  A note
+! will be written in p3d.stdout
+
+! MS: 8/2014.  Add calculation of the heat flux vector.  The
+! calculation is only valid in the non-relativistic limit and is
+! controlled by a flag in the param file.  
+
+! MS: 12/2017: Corrected the pressure tensor calculation so that the 
+! result is symmetric (P_ij = P_ji).  Version promoted in Wright and 
+! Hadley was not because the terms subtracted off the (symmetric) 
+! stress tensor were not.  The new version agree with calculations 
+! based on moments of the Vlasov equation (see my rel_fluid.pdf).
+
+  Use pe_env
+  Use partfield
+  Use timer
+  Implicit none
+  Type(rvtype) :: rv
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: momentum  
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: velocity
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: density
+#ifdef heatfluxmovies
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: vel2
+#endif
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, gamma, mass, xpr, xpl, ypr, ypl, zpr, zpl
+  Integer :: np,i,x,y,z,mpx,mpy,mpz
+  Logical :: reset,stress_tensor
+  Real(kind=drk), Dimension(6) :: aux
+  Real(kind=drk), Dimension(3) :: aux2,aux3
+  Integer :: mass_in,charge
+  Integer :: tag_fact
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif  
+
+  call start_timer()
+
+  if (myproc .eq. 0 .and. stress_tensor) &
+     write(6,*) 'WARNING: Pressure tensor calculation actually gives stress tensor.'
+
+! reset arrays 
+  if (reset) then
+    pressure = 0.; momentum = 0.; velocity = 0.; density = 0.
+#ifdef heatfluxmovies
+    heatflux = 0.; vel2 = 0.
+#endif
+  else
+! reset boundary layers only
+    pressure(:,:,0,:) = 0.; pressure(:,:,nz+1,:) = 0.
+    pressure(:,0,:,:) = 0.; pressure(:,ny+1,:,:) = 0.
+    pressure(0,:,:,:) = 0.; pressure(nx+1,:,:,:) = 0.
+    momentum(:,:,0,:) = 0.; momentum(:,:,nz+1,:) = 0.
+    momentum(:,0,:,:) = 0.; momentum(:,ny+1,:,:) = 0.
+    momentum(0,:,:,:) = 0.; momentum(nx+1,:,:,:) = 0.
+    velocity(:,:,0,:) = 0.; velocity(:,:,nz+1,:) = 0.
+    velocity(:,0,:,:) = 0.; velocity(:,ny+1,:,:) = 0.
+    velocity(0,:,:,:) = 0.; velocity(nx+1,:,:,:) = 0.
+    density (  :,:,0) = 0.; density (  :,:,nz+1) = 0.
+    density (  :,0,:) = 0.; density (  :,ny+1,:) = 0.
+    density (  0,:,:) = 0.; density (  nx+1,:,:) = 0.
+#ifdef heatfluxmovies 
+    heatflux(:,:,0,:) = 0.; heatflux(:,:,nz+1,:) = 0.
+    heatflux(:,0,:,:) = 0.; heatflux(:,ny+1,:,:) = 0.
+    heatflux(0,:,:,:) = 0.; heatflux(nx+1,:,:,:) = 0.
+    vel2    (  :,:,0) = 0.; vel2    (  :,:,nz+1) = 0.
+    vel2    (  :,0,:) = 0.; vel2    (  :,ny+1,:) = 0.
+    vel2    (  0,:,:) = 0.; vel2    (  nx+1,:,:) = 0.
+#endif
+  endif
+
+! Negative charged particles have mass normalized to m_e
+  tag_fact = 1
+  mass = real(mass_in,kind=drk)
+  if (charge .lt. 0) then
+    mass = m_e*mass
+    tag_fact = -1
+  endif
+
+  call virtual_pressure(mpx,mpy,mpz)
+! calculate pressure tensors
+  do i=1,np
+! When mult_species is called, only calculate for those species
+! whose charge and mass match the input.  If mult_species is not defined,
+! include every particle.  Note that the endif associated with this
+! statement is 30 lines down.
+#ifdef useweights
+      weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+#endif
+#ifdef mult_species
+    if (abs(weight - weight2) < 0.04) then
+#endif
+
+      x = GRIDX
+      y = GRIDY
+      z = GRIDZ
+      aux = (/ rv%inf(4,i)*rv%inf(4,i),rv%inf(5,i)*rv%inf(5,i),&
+               rv%inf(6,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(5,i),&
+               rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
+! For relativistically correct pressure, gamma is needed
+#ifdef relativistic
+      gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+#else
+      gamma = 1.
+#endif
+
+      TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
+
+! Calculate the fluid velocity and momentum.  To be subtracted off below.
+! Note that "velocity" is actually "density*velocity", etc.
+      aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
+    
+      TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
+      TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+      TOGRIDTEMPLATE(`density(',weight*1.,`)')
+
+#ifdef heatfluxmovies
+      aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+      TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
+#endif
+ 
+      if ((mpx.ne.0) .or. (mpy.ne.0) .or. (mpz.ne.0)) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+          tmp=yp; yp=ym; ym=tmp
+! MS: Since pressure is only output to the movies this bit of code
+! (which treats image particles in non-periodic boundaries) largely
+! does not matter.  The idea is that mpx, mpy, and mpz give the parity
+! of the velocities of the image particles.  Note that none of the
+! terms includes the charge.
+          aux = aux*(/ mpx*mpx,mpy*mpy,mpz*mpz,mpx*mpy,mpy*mpz,mpx*mpz /)
+          aux2 = aux2*(/ mpx,mpy,mpz /)
+          TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
+          TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
+	  TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+          TOGRIDTEMPLATE(`density(',weight,`)')
+#ifdef heatfluxmovies
+          aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+          TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
+#endif
+        endif
+      endif
+#ifdef mult_species
+    endif
+#endif
+  enddo
+
+! transfer pressure in boundary layer to adjacent PEs
+! Keep old, misleading routine name for historical continuity.
+  do i = 1,3
+    call bound_rho_j(pressure(:,:,:,i))
+    call bound_rho_j(pressure(:,:,:,i+3))
+    call bound_rho_j(momentum(:,:,:,i))
+    call bound_rho_j(velocity(:,:,:,i))
+#ifdef heatfluxmovies
+    call bound_rho_j(heatflux(:,:,:,i))
+#endif
+  enddo
+  call bound_rho_j(density)
+
+! The previous calculations have actually found the stress tensor
+! (saved in the variable pressure) and Q, the energy flux density.
+! Both include contributions from advective motions and are less
+! useful than the pressure tensor and heat flux vector, which are
+! calculated in the rest frame of the plasma (i.e., the frame with no
+! net advective motions).  Making that transformation in the most
+! straightforward way involves dividing by the density, hence the need
+! for a check if density = 0.
+
+! It is sometimes useful (particularly for sparse components such as a
+! second ion species) to avoid this subtraction because it produces a
+! great deal of noise.  Hence, if the stress_tensor flag is set when
+! calling this routine the output variables are the stress tensor and
+! energy flux density instead.
+
+! Note that the heatflux calculation, in the form used below, must come 
+! first because it depends on whether the "pressure" variable is
+! actually the stress tensor or the pressure tensor.  As written the
+! pressure variable in the calculation of the heatflux is the stress
+! tensor, but, of course, it could be redone.
+
+! Finally, the heatflux calculation is not relativistically correct
+! (the pressure calculation is).  
+
+  if (.not. stress_tensor) then
+
+! Convert the equivalent of the heat flux stress tensor to the heat flux 
+! we want.  Note that the "pressure" is actually the stress tensor in this 
+! calculation.
+#ifdef heatfluxmovies
+    vel2 = sum(velocity**2,4)
+    do z=0,nz+1; do y=0,ny+1; do x=0,nx+1
+      if (density(x,y,z) .ne. 0.) then
+	heatflux(x,y,z,1) = heatflux(x,y,z,1) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,1)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,1)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,1) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,4) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,6) )/density(x,y,z)
+	heatflux(x,y,z,2) = heatflux(x,y,z,2) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,2)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,2)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,2)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,2)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,4) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,2) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,5) )/density(x,y,z)
+	heatflux(x,y,z,3) = heatflux(x,y,z,3) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,3)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,3)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,3)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,3)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,6) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,5) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,3) )/density(x,y,z)
+      else
+        heatflux(x,y,z,:) = 0.
+      endif
+    enddo; enddo; enddo
+#endif
+
+! Convert the stress tensor to the pressure tensor.  Off-diagonal terms need to 
+! have symmetric dyad subtracted off, hence the multiple terms.  Diagonal 
+! components are simpler.
+    do z=0,nz+1; do y=0,ny+1; do x=0,nx+1
+      if (density(x,y,z) .ne. 0.) then
+	pressure(x,y,z,1) = pressure(x,y,z,1) - &
+			    velocity(x,y,z,1)*momentum(x,y,z,1)/density(x,y,z)
+	pressure(x,y,z,2) = pressure(x,y,z,2) - &
+			    velocity(x,y,z,2)*momentum(x,y,z,2)/density(x,y,z)
+        pressure(x,y,z,3) = pressure(x,y,z,3) - &
+			    velocity(x,y,z,3)*momentum(x,y,z,3)/density(x,y,z)
+	pressure(x,y,z,4) = pressure(x,y,z,4) - ( &
+			    velocity(x,y,z,2)*momentum(x,y,z,1) + &
+			    velocity(x,y,z,1)*momentum(x,y,z,2))*0.5/density(x,y,z)
+	pressure(x,y,z,5) = pressure(x,y,z,5) - ( &
+			    velocity(x,y,z,2)*momentum(x,y,z,3) + &
+			    velocity(x,y,z,3)*momentum(x,y,z,2))*0.5/density(x,y,z)
+	pressure(x,y,z,6) = pressure(x,y,z,6) - ( &
+			    velocity(x,y,z,1)*momentum(x,y,z,3) + &
+			    velocity(x,y,z,3)*momentum(x,y,z,1))*0.5/density(x,y,z)
+      else
+        pressure(x,y,z,:) = 0.
+      endif
+    enddo; enddo; enddo
+  endif
+
+  call stop_timer(t_calc_p,n_calc_p)
+End Subroutine calc_p2
+
+!-----------------------------------------------------------------------------
+!                      calculate charge density
+!-----------------------------------------------------------------------------
+
+Subroutine calc_rho3(rv,np,charge,mass,reset)
+  Use pe_env
+  Use partfield
+  Use timer
+  Implicit none
+  Type(rvtype) :: rv
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, xpr, xpl, ypr, ypl, zpr, zpl
+  Integer :: np,i,x,y,z,mc
+  Logical :: reset
+  Integer :: charge,mass
+  Integer :: tag_fact,mpi_err
+#ifdef useweights
+  Real(kind=drk) :: weight
+#endif
+  call start_timer()
+
+  if (reset) then
+    rho = 0.
+  else
+    rho(:,:,0) = 0.; rho(:,:,nz+1) = 0.
+    rho(:,0,:) = 0.; rho(:,ny+1,:) = 0.
+    rho(0,:,:) = 0.; rho(nx+1,:,:) = 0.
+  endif
+  call virtual_charge(mc)
+
+  tag_fact = 1
+  if (charge .lt. 0) tag_fact = -1
+  
+do i=1,np
+#ifdef mult_species 
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
+#endif
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+    if (weight > weight2+0.25) then
+#endif
+    x = GRIDX
+    y = GRIDY
+    z = GRIDZ
+    TOGRIDTEMPLATE(`rho(',charge*weight,`)')
+    if (mc .ne. 0) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+            tmp=yp; yp=ym; ym=tmp
+            TOGRIDTEMPLATE(`rho(',charge*weight*mc,`)')
+        endif
+    endif
+#ifdef useweights
+    endif
+#endif
+#ifdef mult_species
+    endif
+#endif
+enddo
+
+  call bound_rho_j(rho)
+  call stop_timer(t_calc_rho,n_calc_rho)
+End Subroutine calc_rho3
+
+!-----------------------------------------------------------------------------
+!                      calculate current density
+!-----------------------------------------------------------------------------
+
+Subroutine calc_j3(rv,np,charge,mass,reset)
+! calculates current density due to particle species with charge "charge"
+! rv vector with positions and velocities, np number of particles on PE
+! current is added to jx,y,z(x,y,z), initialized to zero if reset=.true.
+
+! MS: If mult_species is defined, both charge and mass are used to
+! discriminate between species.  If mult_species is not defined, mass
+! plays no role and only charge matters.
+
+  Use pe_env
+  Use partfield
+  Use timer
+  Implicit none
+  Type(rvtype) :: rv
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, xpr, xpl, ypr, ypl, zpr, zpl
+  Integer :: np,i,x,y,z,mcx,mcy,mcz
+  Logical :: reset
+  Real(kind=drk), Dimension(3) :: aux
+  Integer :: charge,mass
+  Integer :: tag_fact
+#ifdef useweights
+  Real(kind=drk) :: weight, effective_weight
+#endif
+
+  call start_timer()
+! reset arrays for current density
+  if (reset) then
+    curden = 0.
+  else
+! reset boundary layers only
+    curden(:,:,0,:) = 0.; curden(:,:,nz+1,:) = 0.
+    curden(:,0,:,:) = 0.; curden(:,ny+1,:,:) = 0.
+    curden(0,:,:,:) = 0.; curden(nx+1,:,:,:) = 0.
+  endif
+
+  call virtual_current(mcx,mcy,mcz)
+
+! calculate current density
+
+  tag_fact = 1
+  if (charge .lt. 0) tag_fact = -1
+
+do i=1,np
+#ifdef mult_species 
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass        .eq.          ibits(rv%tag(i),56,4)) then
+#endif
+#ifdef useweights
+      weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+      if (weight > weight2+0.25) then
+#endif
+        x = GRIDX
+        y = GRIDY
+        z = GRIDZ
+        aux = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
+        TOGRIDTEMPLATE(`curden(',charge*weight*aux(:),`,:)')
+! Include surface currents in J.
+        if ((mcx.ne.0) .or. (mcy.ne.0) .or. (mcz.ne.0)) then
+          if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+            tmp=yp; yp=ym; ym=tmp
+            aux = aux*(/ mcx,mcy,mcz/)
+            TOGRIDTEMPLATE(`curden(',charge*weight*aux(:),`,:)')
+          endif
+        endif
+#ifdef useweights
+      endif
+#endif
+#ifdef mult_species
+    endif
+#endif
+enddo
+
+! transfer current in boundary layer to adjacent PEs
+  call bound_rho_j(curden(:,:,:,1))
+  call bound_rho_j(curden(:,:,:,2))
+  call bound_rho_j(curden(:,:,:,3))
+
+  call stop_timer(t_calc_j,n_calc_j)
+End Subroutine calc_j3
+
+!-----------------------------------------------------------------------------
+!                      Calculate Pressure Tensor
+!-----------------------------------------------------------------------------
+Subroutine calc_p3(rv,np,charge,mass_in,reset,stress_tensor)
+
+! calculates pressure tensor due to particle species with
+! rv vector with positions and velocities; initialized to
+! zero if reset=.true.  Originally written by M. Shay based on
+! calc_rho and calc_j.  Here modified by M. Swisdak to fix a few bugs.
+! Helpful reference: Relativistic distribution functions and
+! applications to electron beams, Thomas P. Wright and G. Ronald
+! Hadley, PRA, 12, 2, 686--697, (1975). **** See note below ****
+
+! MS: Original version of this program had rho and j as inputs and
+! used them in subtracting off the convective contribution.  However
+! this causes problems in the conducting wall case because rho and j
+! include contributions from the surface charges and surface currents
+! induced on the conductor.  Those surface contributions should not
+! contribute to the pressure, and hence the boundary values of rho and
+! j do not work here.  Unfortunately that means we need to repeat the
+! calculation here, although if calc_p is found to take up too much
+! time, one could rewrite this routine to again have rho and j as
+! inputs and just recalculate the boundary terms.
+
+! Note a further implication: p as calculated here will not (at the
+! boundaries) be given by the code version of density times
+! temperature because the code version of density includes surface
+! charge effects.  One can, I think, calculate p to include the
+! effects of image particles, but that is not what is done here.
+
+! MS: 10/2013.  Added flag to output the full stress tensor rather
+! than the pressure tensor, the difference being the inclusion of the
+! convective velocity in the former.  Note: Triggering this flag is
+! potentially dangerous as there will be no indication in the name of
+! the movie file that something different has been plotted.  A note
+! will be written in p3d.stdout
+
+! MS: 8/2014.  Add calculation of the heat flux vector.  The
+! calculation is only valid in the non-relativistic limit and is
+! controlled by a flag in the param file.  
+
+! MS: 12/2017: Corrected the pressure tensor calculation so that the 
+! result is symmetric (P_ij = P_ji).  Version promoted in Wright and 
+! Hadley was not because the terms subtracted off the (symmetric) 
+! stress tensor were not.  The new version agree with calculations 
+! based on moments of the Vlasov equation (see my rel_fluid.pdf).
+
+  Use pe_env
+  Use partfield
+  Use timer
+  Implicit none
+  Type(rvtype) :: rv
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: momentum  
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1,3) :: velocity
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: density
+#ifdef heatfluxmovies
+  Real(kind=drk), Dimension(0:nx+1,0:ny+1,0:nz+1) :: vel2
+#endif
+  Real(kind=drk), Parameter :: dx=lx/(nx*pex), dy=ly/(ny*pey), dz=lz/(nz*pez)
+  Real(kind=drk) :: xm, ym, zm, xp, yp, zp, tmp, gamma, mass, xpr, xpl, ypr, ypl, zpr, zpl
+  Integer :: np,i,x,y,z,mpx,mpy,mpz
+  Logical :: reset,stress_tensor
+  Real(kind=drk), Dimension(6) :: aux
+  Real(kind=drk), Dimension(3) :: aux2,aux3
+  Integer :: mass_in,charge
+  Integer :: tag_fact
+#ifdef useweights
+  Real(kind=drk) :: weight,effective_weight
+#endif  
+
+  call start_timer()
+
+  if (myproc .eq. 0 .and. stress_tensor) &
+     write(6,*) 'WARNING: Pressure tensor calculation actually gives stress tensor.'
+
+! reset arrays 
+  if (reset) then
+    pressure = 0.; momentum = 0.; velocity = 0.; density = 0.
+#ifdef heatfluxmovies
+    heatflux = 0.; vel2 = 0.
+#endif
+  else
+! reset boundary layers only
+    pressure(:,:,0,:) = 0.; pressure(:,:,nz+1,:) = 0.
+    pressure(:,0,:,:) = 0.; pressure(:,ny+1,:,:) = 0.
+    pressure(0,:,:,:) = 0.; pressure(nx+1,:,:,:) = 0.
+    momentum(:,:,0,:) = 0.; momentum(:,:,nz+1,:) = 0.
+    momentum(:,0,:,:) = 0.; momentum(:,ny+1,:,:) = 0.
+    momentum(0,:,:,:) = 0.; momentum(nx+1,:,:,:) = 0.
+    velocity(:,:,0,:) = 0.; velocity(:,:,nz+1,:) = 0.
+    velocity(:,0,:,:) = 0.; velocity(:,ny+1,:,:) = 0.
+    velocity(0,:,:,:) = 0.; velocity(nx+1,:,:,:) = 0.
+    density (  :,:,0) = 0.; density (  :,:,nz+1) = 0.
+    density (  :,0,:) = 0.; density (  :,ny+1,:) = 0.
+    density (  0,:,:) = 0.; density (  nx+1,:,:) = 0.
+#ifdef heatfluxmovies 
+    heatflux(:,:,0,:) = 0.; heatflux(:,:,nz+1,:) = 0.
+    heatflux(:,0,:,:) = 0.; heatflux(:,ny+1,:,:) = 0.
+    heatflux(0,:,:,:) = 0.; heatflux(nx+1,:,:,:) = 0.
+    vel2    (  :,:,0) = 0.; vel2    (  :,:,nz+1) = 0.
+    vel2    (  :,0,:) = 0.; vel2    (  :,ny+1,:) = 0.
+    vel2    (  0,:,:) = 0.; vel2    (  nx+1,:,:) = 0.
+#endif
+  endif
+
+! Negative charged particles have mass normalized to m_e
+  tag_fact = 1
+  mass = real(mass_in,kind=drk)
+  if (charge .lt. 0) then
+    mass = m_e*mass
+    tag_fact = -1
+  endif
+
+  call virtual_pressure(mpx,mpy,mpz)
+! calculate pressure tensors
+do i=1,np
+#ifdef mult_species 
+    if (charge      .eq. tag_fact*ibits(rv%tag(i),60,3) .and. &
+        mass_in     .eq.          ibits(rv%tag(i),56,4)) then
+#endif
+#ifdef useweights
+    weight = 1 - ibits(rv%tag(i),48,8)/250.d0
+    if (weight > weight2+0.25) then
+#endif
+    x = GRIDX
+    y = GRIDY
+    z = GRIDZ
+    aux = (/ rv%inf(4,i)*rv%inf(4,i),rv%inf(5,i)*rv%inf(5,i),&
+             rv%inf(6,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(5,i),&
+             rv%inf(5,i)*rv%inf(6,i),rv%inf(4,i)*rv%inf(6,i) /)
+#ifdef relativistic
+    gamma=1/sqrt(1-(rv%inf(4,i)**2+rv%inf(5,i)**2+rv%inf(6,i)**2)/c_2)
+#else
+    gamma = 1.
+#endif
+    TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
+    aux2 = (/ rv%inf(4,i),rv%inf(5,i),rv%inf(6,i) /)
+    TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
+    TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+    TOGRIDTEMPLATE(`density(',weight*1.,`)')
+#ifdef heatfluxmovies
+    aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+    TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
+#endif
+    if ((mpx.ne.0) .or. (mpy.ne.0) .or. (mpz.ne.0)) then
+        if ((my_pey==0 .and. y==0) .or. (my_pey==pey-1 .and. y==ny)) then
+            tmp=yp; yp=ym; ym=tmp
+            aux = aux*(/ mpx*mpx,mpy*mpy,mpz*mpz,mpx*mpy,mpy*mpz,mpx*mpz /)
+            aux2 = aux2*(/ mpx,mpy,mpz /)
+            TOGRIDTEMPLATE(`pressure(',mass*weight*gamma*aux(:),`,:)')
+            TOGRIDTEMPLATE(`momentum(',mass*weight*gamma*aux2(:),`,:)')
+            TOGRIDTEMPLATE(`velocity(',weight*aux2(:),`,:)')
+            TOGRIDTEMPLATE(`density(',weight,`)')
+#ifdef heatfluxmovies
+            aux3 = aux2 * (rv%inf(4,i)**2 + rv%inf(5,i)**2 + rv%inf(6,i)**2)
+            TOGRIDTEMPLATE(`heatflux(',0.5*mass*weight*aux3(:),`,:)')
+#endif
+        endif
+    endif
+#ifdef useweights
+    endif
+#endif
+#ifdef mult_species
+    endif
+#endif
+enddo
+
+! transfer pressure in boundary layer to adjacent PEs
+! Keep old, misleading routine name for historical continuity.
+  do i = 1,3
+    call bound_rho_j(pressure(:,:,:,i))
+    call bound_rho_j(pressure(:,:,:,i+3))
+    call bound_rho_j(momentum(:,:,:,i))
+    call bound_rho_j(velocity(:,:,:,i))
+#ifdef heatfluxmovies
+    call bound_rho_j(heatflux(:,:,:,i))
+#endif
+  enddo
+  call bound_rho_j(density)
+
+! The previous calculations have actually found the stress tensor
+! (saved in the variable pressure) and Q, the energy flux density.
+! Both include contributions from advective motions and are less
+! useful than the pressure tensor and heat flux vector, which are
+! calculated in the rest frame of the plasma (i.e., the frame with no
+! net advective motions).  Making that transformation in the most
+! straightforward way involves dividing by the density, hence the need
+! for a check if density = 0.
+
+! It is sometimes useful (particularly for sparse components such as a
+! second ion species) to avoid this subtraction because it produces a
+! great deal of noise.  Hence, if the stress_tensor flag is set when
+! calling this routine the output variables are the stress tensor and
+! energy flux density instead.
+
+! Note that the heatflux calculation, in the form used below, must come 
+! first because it depends on whether the "pressure" variable is
+! actually the stress tensor or the pressure tensor.  As written the
+! pressure variable in the calculation of the heatflux is the stress
+! tensor, but, of course, it could be redone.
+
+! Finally, the heatflux calculation is not relativistically correct
+! (the pressure calculation is).  
+
+  if (.not. stress_tensor) then
+
+! Convert the equivalent of the heat flux stress tensor to the heat flux 
+! we want.  Note that the "pressure" is actually the stress tensor in this 
+! calculation.
+#ifdef heatfluxmovies
+    vel2 = sum(velocity**2,4)
+    do z=0,nz+1; do y=0,ny+1; do x=0,nx+1
+      if (density(x,y,z) .ne. 0.) then
+	heatflux(x,y,z,1) = heatflux(x,y,z,1) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,1)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,1)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,1) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,4) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,6) )/density(x,y,z)
+	heatflux(x,y,z,2) = heatflux(x,y,z,2) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,2)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,2)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,2)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,2)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,4) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,2) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,5) )/density(x,y,z)
+	heatflux(x,y,z,3) = heatflux(x,y,z,3) + &
+			    mass*vel2(x,y,z)*velocity(x,y,z,3)/density(x,y,z)**2 - &
+			    (velocity(x,y,z,3)*pressure(x,y,z,1)*0.5 + &
+			     velocity(x,y,z,3)*pressure(x,y,z,2)*0.5 + &
+			     velocity(x,y,z,3)*pressure(x,y,z,3)*0.5 + &
+			     velocity(x,y,z,1)*pressure(x,y,z,6) + &
+			     velocity(x,y,z,2)*pressure(x,y,z,5) + &
+			     velocity(x,y,z,3)*pressure(x,y,z,3) )/density(x,y,z)
+      else
+        heatflux(x,y,z,:) = 0.
+      endif
+    enddo; enddo; enddo
+#endif
+
+! Convert the stress tensor to the pressure tensor.  Off-diagonal terms need to 
+! have symmetric dyad subtracted off, hence the multiple terms.  Diagonal 
+! components are simpler.
+    do z=0,nz+1; do y=0,ny+1; do x=0,nx+1
+      if (density(x,y,z) .ne. 0.) then
+	pressure(x,y,z,1) = pressure(x,y,z,1) - &
+			    velocity(x,y,z,1)*momentum(x,y,z,1)/density(x,y,z)
+	pressure(x,y,z,2) = pressure(x,y,z,2) - &
+			    velocity(x,y,z,2)*momentum(x,y,z,2)/density(x,y,z)
+        pressure(x,y,z,3) = pressure(x,y,z,3) - &
+			    velocity(x,y,z,3)*momentum(x,y,z,3)/density(x,y,z)
+	pressure(x,y,z,4) = pressure(x,y,z,4) - ( &
+			    velocity(x,y,z,2)*momentum(x,y,z,1) + &
+			    velocity(x,y,z,1)*momentum(x,y,z,2))*0.5/density(x,y,z)
+	pressure(x,y,z,5) = pressure(x,y,z,5) - ( &
+			    velocity(x,y,z,2)*momentum(x,y,z,3) + &
+			    velocity(x,y,z,3)*momentum(x,y,z,2))*0.5/density(x,y,z)
+	pressure(x,y,z,6) = pressure(x,y,z,6) - ( &
+			    velocity(x,y,z,1)*momentum(x,y,z,3) + &
+			    velocity(x,y,z,3)*momentum(x,y,z,1))*0.5/density(x,y,z)
+      else
+        pressure(x,y,z,:) = 0.
+      endif
+    enddo; enddo; enddo
+  endif
+
+  call stop_timer(t_calc_p,n_calc_p)
+End Subroutine calc_p3
+
+!-----------------------------------------------------------------------------
 !                         3D-boundary condition
 !-----------------------------------------------------------------------------
 

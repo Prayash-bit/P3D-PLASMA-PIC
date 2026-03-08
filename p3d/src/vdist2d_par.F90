@@ -10,10 +10,10 @@
 ! These values are hard-coded here (bad coder) and represent the number of bins
 ! in velocity and configuration space for the various distribution functions.
 ! At some point this should be moved to the script.
-#define vbin 100
-#define xbin 200
-#define ybin 200
-#define zbin 200
+#define vbin 500
+#define xbin 1000
+#define ybin 1000
+#define zbin 1000
 
 Module channels
   Implicit  None
@@ -341,6 +341,8 @@ End Subroutine skipfield
 
 !------------------------------------------------------------------------------
 
+!------------------------------------------------------------------------------
+
 Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchannel)
   Use channels
   Implicit None
@@ -348,21 +350,32 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchann
   Real(kind=drk), Dimension(0:xbin ,-vbin:vbin) :: xvx
   Real(kind=drk), Dimension(0:ybin,-vbin:vbin) :: yvy
   Real(kind=drk), Dimension(0:zbin,-vbin:vbin) :: zvz
+  
+  ! Modified to use allocatable arrays instead of static arrays
   Type dertyperv
-    Real(kind=prk), Dimension(6,maxparticles) :: inf
-    Integer(kind=8), Dimension(maxparticles) :: tag
+    Real(kind=prk), Allocatable, Dimension(:,:) :: inf
+    Integer(kind=8), Allocatable, Dimension(:) :: tag
   End type dertyperv
-  Type(dertyperv), Save :: rv
+  
+  Type(dertyperv) :: rv
+  
   Type bufftype
     Real(kind=prk), Dimension(6,bufsize) :: inf
     Integer(kind=8), Dimension(bufsize) :: tag
   End type bufftype
+  
   Type(bufftype) :: buffer
   Real(kind=drk) :: vmax,tot,xlen,ylen,zlen
   Integer :: np,ppe,pos,n_pes_in,ch,i,j,binx,biny,binz,rbinx,rbiny,rbinz
   Integer :: mass,charge,weight,massp,chargep,weightp
+  Integer :: inchannel, fudge, ierr
   
-  Integer :: inchannel, fudge
+  ! Allocate the arrays in rv
+  Allocate(rv%inf(6,maxparticles), rv%tag(maxparticles), stat=ierr)
+  if (ierr /= 0) then
+    write(6,*) '***** vdist2d_par: allocation failed *****'
+    stop
+  endif
 
 ! define length of interest along position axes
   xlen=(xmax-xmin)*lx
@@ -373,6 +386,7 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchann
   do i=-vbin,vbin; do j=-vbin,vbin
     vxy(i,j)=0.; vyz(i,j)=0.; vxz(i,j)=0.
   enddo; enddo
+
 ! delete position bins
   do i=0,xbin ; do j=-vbin,vbin
     xvx(i,j)=0.
@@ -426,8 +440,6 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchann
           chargep = ibits(rv%tag(i),60,3)
           massp = ibits(rv%tag(i),56,4)
           if (massp .eq. mass .and. chargep .eq. charge) then
-
-
             if (abs(binx) .le. vbin .and. abs(biny) .le. vbin) &
               vxy(binx,biny)=vxy(binx,biny)+weight
             if (abs(biny) .le. vbin .and. abs(binz) .le. vbin) &
@@ -451,9 +463,12 @@ Subroutine diagparticles(vxy,vyz,vxz,vmax,xvx,yvy,zvz,mass,charge,weight,inchann
       endif
     enddo
   enddo
+
+  ! Deallocate the arrays before returning
+  Deallocate(rv%inf, rv%tag)
+  
   return 
 End Subroutine diagparticles
-
 
 Subroutine our_getarg(num,buf)
 

@@ -208,7 +208,7 @@ Program p3d
   ! initialize rho
   call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
-  call calc_rho(rvi,np_i,qi2,massi2,.false.)
+!  call calc_rho(rvi,np_i,qi2,massi2,.false.)
 !    call calc_rho(rvi,np_i,qi3,massi3,.false.)
 #endif
   call calc_rho(rve,np_e,-1,1,.false.)
@@ -223,7 +223,7 @@ Program p3d
 #ifndef electrostatic
   call calc_j(rvi,np_i,1,1,.true.)
 #ifdef mult_species
-  call calc_j(rvi,np_i,qi2,massi2,.false.)
+!  call calc_j(rvi,np_i,qi2,massi2,.false.)
 !    call calc_j(rvi,np_i,qi3,massi3,.false.)
 #endif
   call calc_j(rve,np_e,-1,1,.false.)
@@ -301,7 +301,7 @@ Program p3d
     if (mod(n,skip_poisson)==0) then
       call calc_rho(rvi,np_i,1,1,.true.)
 #ifdef mult_species
-      call calc_rho(rvi,np_i,qi2,massi2,.false.)
+!      call calc_rho(rvi,np_i,qi2,massi2,.false.)
 !      call calc_rho(rvi,np_i,qi3,massi3,.false.)
 #endif
       call calc_rho(rve,np_e,-1,1,.false.)
@@ -327,7 +327,7 @@ Program p3d
 #ifndef electrostatic
     call calc_j(rvi,np_i,1,1,.true.)
   #ifdef mult_species
-    call calc_j(rvi,np_i,qi2,massi2,.false.)
+!    call calc_j(rvi,np_i,qi2,massi2,.false.)
 !        call calc_j(rvi,np_i,qi3,massi3,.false.)
   #endif
     call calc_j(rve,np_e,-1,1,.false.)

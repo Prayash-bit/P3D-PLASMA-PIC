@@ -6,7 +6,7 @@
 #OPTIMIZE    = -Ofast
 OPTIMIZE    = -O4
 #CF90FLAGS   = -ffree-form -fallow-argument-mismatch -std=legacy $(OPTIMIZE)
-CF90FLAGS   = -ffree-form -ffree-line-length-none -fallow-argument-mismatch -std=legacy $(OPTIMIZE)
+CF90FLAGS   = -ffree-form -ffree-line-length-none -fallow-argument-mismatch -std=legacy -fPIC $(OPTIMIZE)
 #CF          = ftn $(CF90FLAGS) -static
 CF          = ftn $(CF90FLAGS) -dynamic
 #SER_F       = ftn -static
