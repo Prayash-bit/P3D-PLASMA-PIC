@@ -136,6 +136,153 @@ Subroutine unisph(v,vx,vy,vz)
 End Subroutine unisph
 
 
+
+!------------------------------------------------------------------------------
+!   Generate a ring / donut velocity distribution around the local B field
+!------------------------------------------------------------------------------
+!
+!   Inputs:
+!     v_ring    = central perpendicular ring speed
+!     sig_perp  = spread (thickness) in perpendicular speed
+!     sig_par   = spread in parallel speed
+!     Bx,By,Bz  = local magnetic field at the particle position
+!
+!   Outputs:
+!     vx,vy,vz  = velocity kick for this particle
+!
+!   The ring is constructed so that:
+!     - the main velocity lies in the plane perpendicular to B
+!     - the gyro-angle around B is random
+!     - the ring can have finite thickness through sig_perp and sig_par
+!
+!------------------------------------------------------------------------------
+
+Subroutine uniringB(v_ring, sig_perp, sig_par, Bx, By, Bz, vx, vy, vz)
+  Use pe_env
+  Implicit none
+
+  !------------------------------------------------------------------
+  ! Arguments
+  !------------------------------------------------------------------
+  Real(kind=drk), Intent(In)  :: v_ring
+  Real(kind=drk), Intent(In)  :: sig_perp, sig_par
+  Real(kind=drk), Intent(In)  :: Bx, By, Bz
+  Real(kind=prk), Intent(Out) :: vx, vy, vz
+
+  !------------------------------------------------------------------
+  ! External functions (declared with their return types)
+  !------------------------------------------------------------------
+  Real(kind=drk) :: gaussian
+  Real(kind=prk) :: rand_num
+
+  !------------------------------------------------------------------
+  ! Local variables
+  !------------------------------------------------------------------
+  Real(kind=drk) :: Bmag
+  Real(kind=drk) :: bhx, bhy, bhz
+  Real(kind=drk) :: ax, ay, az
+  Real(kind=drk) :: e1x, e1y, e1z
+  Real(kind=drk) :: e2x, e2y, e2z
+  Real(kind=drk) :: cx, cy, cz, cmag
+  Real(kind=drk) :: phi, pi
+  Real(kind=drk) :: vperp, vpar
+
+  !-------------------------------------------
+  ! Step 1: compute magnitude of local B field
+  !-------------------------------------------
+  Bmag = sqrt(Bx*Bx + By*By + Bz*Bz)
+
+  !------------------------------------------------------------
+  ! Step 2: if B is too small, fall back to isotropic shell
+  !------------------------------------------------------------
+  if (Bmag .lt. 1.0d-12) then
+    call unisph(v_ring, vx, vy, vz)
+    return
+  endif
+
+  !----------------------------------------------------
+  ! Step 3: define unit vector bhat = B / |B|
+  !----------------------------------------------------
+  bhx = Bx / Bmag
+  bhy = By / Bmag
+  bhz = Bz / Bmag
+
+  !------------------------------------------------------------------
+  ! Step 4: choose a reference vector 'a' not parallel to bhat
+  !
+  ! If bhat is too close to x-axis, use y-axis; otherwise use x-axis.
+  !------------------------------------------------------------------
+  if (abs(bhx) .gt. 0.9d0) then
+    ax = 0.0d0
+    ay = 1.0d0
+    az = 0.0d0
+  else
+    ax = 1.0d0
+    ay = 0.0d0
+    az = 0.0d0
+  endif
+
+  !-------------------------------------------------------------
+  ! Step 5: construct first perpendicular unit vector e1
+  !         e1 = (a x bhat) / |a x bhat|
+  !-------------------------------------------------------------
+  cx = ay*bhz - az*bhy
+  cy = az*bhx - ax*bhz
+  cz = ax*bhy - ay*bhx
+  cmag = sqrt(cx*cx + cy*cy + cz*cz)
+
+  e1x = cx / cmag
+  e1y = cy / cmag
+  e1z = cz / cmag
+
+  !-------------------------------------------------------------
+  ! Step 6: construct second perpendicular unit vector e2
+  !         e2 = bhat x e1
+  !
+  ! {e1, e2, bhat} is now a right-handed orthonormal triad.
+  ! No normalisation needed since bhat and e1 are already unit vectors.
+  !-------------------------------------------------------------
+  e2x = bhy*e1z - bhz*e1y
+  e2y = bhz*e1x - bhx*e1z
+  e2z = bhx*e1y - bhy*e1x
+
+  !-------------------------------------------------------------
+  ! Step 7: choose random gyro-phase phi uniformly in [0, 2*pi)
+  !-------------------------------------------------------------
+  pi  = 3.14159265358979323846264338327950288d0
+  phi = 2.0d0 * pi * real(rand_num(), drk)
+
+  !-------------------------------------------------------------
+  ! Step 8: choose perpendicular and parallel speeds
+  !
+  ! Thin ring  (sig_perp = 0):  vperp = v_ring,  vpar = 0
+  ! Thick ring (sig_perp > 0):  vperp = v_ring + Gaussian spread
+  !                              vpar  = Gaussian spread
+  !-------------------------------------------------------------
+  vperp = v_ring
+  vpar  = 0.0d0
+
+  if (sig_perp .gt. 0.0d0) vperp = v_ring + sig_perp * gaussian()
+  if (sig_par  .gt. 0.0d0) vpar  = sig_par * gaussian()
+
+  !-------------------------------------------------------------
+  ! Step 9: keep perpendicular speed non-negative
+  !-------------------------------------------------------------
+  if (vperp .lt. 0.0d0) vperp = -vperp
+
+  !-------------------------------------------------------------
+  ! Step 10: build the ring velocity in Cartesian coordinates
+  !
+  ! v = vperp*(cos(phi)*e1 + sin(phi)*e2) + vpar*bhat
+  !-------------------------------------------------------------
+  vx = real( vperp*(cos(phi)*e1x + sin(phi)*e2x) + vpar*bhx, prk )
+  vy = real( vperp*(cos(phi)*e1y + sin(phi)*e2y) + vpar*bhy, prk )
+  vz = real( vperp*(cos(phi)*e1z + sin(phi)*e2z) + vpar*bhz, prk )
+
+  return
+End Subroutine uniringB
+
+
 !------------------------------------------------------------------------------
 !                Correct relativistic Maxwellian distribution
 !------------------------------------------------------------------------------
